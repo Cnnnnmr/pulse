@@ -39,11 +39,28 @@ let attachedWin: electronType.BrowserWindow | null = null;
 let loggedFirstSync = false;
 /** 用户正在看嵌入页 (tab 可见且未被浮层遮挡) */
 let userViewing = false;
+/** 最近一次可见 sync 的矩形 (看门狗回收后恢复显示用) */
+let lastSyncRect: GoofishSyncPayload["rect"] = null;
 /**
  * guest 当前停在 /im 只是为了后台挂 WS，并非用户主动进消息页。
  * 用户再次打开闲鱼 tab 时应回到首页，避免「一打开就是消息」。
  */
 let imKeepaliveOnly = false;
+/**
+ * 主视图最近一次 loadURL 目标 (did-navigate/did-fail 到达前视为 pending)。
+ * 实测 goofish /im 偶发「导航永不 commit」: 无 did-finish-load、无 did-fail-load、
+ * getURL() 停在旧页 → 页面永远白屏、页内 sync 全灭 → 连锁误报「登录过期」。
+ * 这里记录 pending 目标, 供看门狗超时重试与 maybeLeaveKeepaliveIm 兜底判断。
+ */
+let mainNav: { url: string; at: number; retries: number } | null = null;
+
+/** 主视图导航统一入口: 记录 pending 目标 (看门狗用) */
+function mainLoad(url: string): void {
+  if (!view || view.webContents.isDestroyed()) return;
+  const retried = mainNav && mainNav.url === url ? mainNav.retries : 0;
+  mainNav = { url, at: Date.now(), retries: retried };
+  void view.webContents.loadURL(url).catch(() => {});
+}
 /**
  * 用户主动切到首页后，view 不再保留 /im → 官方 IM WebSocket 断 → 收不到实时消息。
  * viewKeepaliveIm 是独立屏外 WebContentsView，始终挂在 /im 挂 WS；用户视图（view）
@@ -65,6 +82,194 @@ function embedLog(msg: string): void {
     /* noop */
   }
 }
+
+// ── 临时排障 (白屏排查): 视图健康转储 ─────────────────────────────
+function viewHealthLine(
+  tag: string,
+  v: electronType.WebContentsView | null,
+): string {
+  try {
+    if (!v) return `${tag}=none`;
+    const wc = v.webContents as electronType.WebContents | undefined;
+    if (!wc || typeof wc.isDestroyed !== "function") return `${tag}=no-wc`;
+    if (wc.isDestroyed()) return `${tag}=destroyed`;
+    let url = "";
+    try {
+      url = String(wc.getURL() || "");
+    } catch {
+      url = "getURL-threw";
+    }
+    return `${tag}=url=${url}`;
+  } catch (err: unknown) {
+    return `${tag}=threw:${err instanceof Error ? err.message : String(err)}`;
+  }
+}
+
+/** JS 探针: 3s 内 executeJavaScript 不返回即视为 renderer 挂起 */
+async function jsProbe(
+  wc: electronType.WebContents | null,
+): Promise<string> {
+  if (!wc || wc.isDestroyed()) return "no-wc";
+  try {
+    const out = await Promise.race([
+      wc.executeJavaScript("1+1", true).then(
+        () => "ok",
+        (err: unknown) => `err:${err instanceof Error ? err.message : String(err)}`,
+      ),
+      new Promise((r) => setTimeout(() => r("TIMEOUT>3s"), 3000)),
+    ]);
+    return String(out);
+  } catch (err: unknown) {
+    return `throw:${err instanceof Error ? err.message : String(err)}`;
+  }
+}
+
+let healthTimerStarted = false;
+/**
+ * 看门狗: 主视图偶发 wedged (Electron43+macOS26) — 白屏 / loadURL 挂起 /
+ * executeJavaScript 不返回, 但进程不死、无 render-process-gone。
+ * 实录: 2026-09-18 17:30 起多个实例先后卡死, 页内 sync 全灭 → 连锁误报
+ * SESSION_EXPIRED「登录过期」风暴; 重启即愈。30s JS 探针检测, 连续 2 次
+ * 超时即销毁重建主视图自愈 (keepalive view 健康, 不动)。
+ */
+let mainProbeFailStreak = 0;
+function startGoofishHealthDump(): void {
+  if (healthTimerStarted) return;
+  healthTimerStarted = true;
+  const timer = setInterval(() => {
+    embedLog("health tick");
+    // 导航看门狗: pending 超过 20s 没有 commit/did-fail → 重试目标 (最多 3 次)
+    try {
+      if (mainNav && Date.now() - mainNav.at > 20_000) {
+        if (mainNav.retries >= 2 || !view || view.webContents.isDestroyed()) {
+          embedLog(`nav-watchdog: give up on ${mainNav.url}`);
+          mainNav = null;
+        } else {
+          mainNav.retries += 1;
+          mainNav.at = Date.now();
+          embedLog(
+            `nav-watchdog: no commit ${mainNav.url} retry#${mainNav.retries}`,
+          );
+          void view.webContents.loadURL(mainNav.url).catch(() => {});
+        }
+      }
+    } catch (err: unknown) {
+      embedLog(
+        `nav-watchdog threw: ${
+          err instanceof Error ? err.message : String(err)
+        }`,
+      );
+    }
+    try {
+      embedLog(
+        `health ${viewHealthLine("main", view)} | ${viewHealthLine(
+          "keepalive",
+          viewKeepaliveIm,
+        )}`,
+      );
+    } catch (err: unknown) {
+      embedLog(
+        `health line threw: ${
+          err instanceof Error ? err.message : String(err)
+        }`,
+      );
+    }
+    try {
+      const wcMain =
+        view && !view.webContents.isDestroyed() ? view.webContents : null;
+      void jsProbe(wcMain).then((r) => {
+        if (r === "ok") {
+          if (mainProbeFailStreak > 0) {
+            embedLog("watchdog: main js-probe recovered");
+          }
+          mainProbeFailStreak = 0;
+          return;
+        }
+        if (r === "TIMEOUT>3s") {
+          mainProbeFailStreak += 1;
+          embedLog(
+            `watchdog: main js-probe TIMEOUT (streak=${mainProbeFailStreak})`,
+          );
+          if (mainProbeFailStreak >= 2) {
+            mainProbeFailStreak = 0;
+            recycleMainView();
+          }
+          return;
+        }
+        // 其它错误 (destroyed / 导航中瞬态): 记日志, 不累计
+        if (r !== "no-wc") embedLog(`health js-probe main=${r}`);
+      });
+      const wcKeep =
+        viewKeepaliveIm && !viewKeepaliveIm.webContents.isDestroyed()
+          ? viewKeepaliveIm.webContents
+          : null;
+      void jsProbe(wcKeep).then((r) => {
+        if (r !== "ok") embedLog(`health js-probe keepalive=${r}`);
+      });
+    } catch {
+      /* noop */
+    }
+  }, 30_000);
+  // 不 unref — 常驻托盘进程无所谓; 且疑似 unref 定时器在本机曾被饥饿 (见 21:57 实例)
+}
+
+/** 销毁重建 wedged 的主视图; 用户正在看时由下一次 goofish:sync 自动恢复显示 */
+function recycleMainView(): void {
+  try {
+    if (!view) return;
+    embedLog("watchdog: recycle wedged main view");
+    const stale = view;
+    view = null;
+    imKeepaliveOnly = false;
+    try {
+      stale.webContents.close();
+    } catch {
+      /* noop */
+    }
+    if (attachedWin && !attachedWin.isDestroyed()) {
+      try {
+        attachedWin.contentView.removeChildView(stale);
+      } catch {
+        /* noop */
+      }
+      // 清空 attachedWin 让 ensureView 走完整的 addChildView 挂载分支
+      const win2 = attachedWin;
+      attachedWin = null;
+      ensureView(win2);
+    }
+    // 用户正在看时: 直接按上次矩形恢复显示并回首页 (renderer 稳态不去重不发
+    // sync, 等它翻转可能永远等不到)。行为对齐「打开 tab」= 离开 keepalive /im。
+    const wasViewing = userViewing;
+    userViewing = false;
+    // view 被 TS 窄化成 never (模块级 let 跨函数调用不重置窄化), 显式断言
+    const fresh = view as electronType.WebContentsView | null;
+    if (
+      wasViewing &&
+      fresh &&
+      lastSyncRect &&
+      attachedWin &&
+      !attachedWin.isDestroyed()
+    ) {
+      imKeepaliveOnly = false;
+      mainLoad(GOOFISH_HOME);
+      fresh.setBounds({
+        x: Math.round(lastSyncRect.x),
+        y: Math.round(lastSyncRect.y),
+        width: Math.round(lastSyncRect.width),
+        height: Math.round(lastSyncRect.height),
+      });
+      fresh.setVisible(true);
+      userViewing = true;
+    }
+  } catch (err: unknown) {
+    embedLog(
+      `watchdog recycle failed: ${
+        err instanceof Error ? err.message : String(err)
+      }`,
+    );
+  }
+}
+// ── 临时排障 + 看门狗结束 ─────────────────────────────────────────
 
 /** 闲鱼 web 端未读数走标题前缀: "(2) 闲鱼 - ..." / "（3）..." / "【1】..."（单测保留） */
 export function parseUnreadFromTitle(title: unknown): number {
@@ -104,11 +309,17 @@ function ensureImKeepalive(): void {
       void view.webContents
         .executeJavaScript(VISIBILITY_SPOOF, true)
         .then(() => embedLog("keepalive soft-wake /im"))
-        .catch(() => {});
+        .catch((err: unknown) =>
+          embedLog(
+            `soft-wake exec failed: ${
+              err instanceof Error ? err.message : String(err)
+            }`,
+          ),
+        );
       return;
     }
     imKeepaliveOnly = true;
-    void view.webContents.loadURL(GOOFISH_IM).catch(() => {});
+    mainLoad(GOOFISH_IM);
     embedLog("keepalive → /im");
   } catch {
     /* noop */
@@ -119,11 +330,13 @@ function ensureImKeepalive(): void {
 function maybeLeaveKeepaliveIm(): void {
   try {
     if (!imKeepaliveOnly || !view || view.webContents.isDestroyed()) return;
-    const url = String(view.webContents.getURL() || "");
+    // 导航未 commit 时 getURL() 停在旧页 (甚至 about:blank), 用 pending 目标兜底
+    const url =
+      String(view.webContents.getURL() || "") || (mainNav?.url ?? "");
     imKeepaliveOnly = false;
     // 深链会话保留；裸 /im 才回首页
     if (/\/im(?:\?|$|#)/i.test(url) && !/[?&]peerUserId=/i.test(url)) {
-      void view.webContents.loadURL(GOOFISH_HOME).catch(() => {});
+      mainLoad(GOOFISH_HOME);
       embedLog("user open → home (leave keepalive /im)");
     }
   } catch {
@@ -643,6 +856,10 @@ function ensureView(win: electronType.BrowserWindow): electronType.WebContentsVi
       };
       view.webContents.on("did-navigate", onNav);
       view.webContents.on("did-navigate-in-page", onNav);
+      // 导航 commit → 清 pending (导航看门狗)
+      view.webContents.on("did-navigate", () => {
+        mainNav = null;
+      });
       // 页面 loadURL 完成（包括 /im → 首页切换）立刻读一次右侧「消息」角标，
       // 否则定时器最快也要 ~1.2s+0.28s 后才同步，期间有 WS 帧到达也会因新页 DOM
       // 没出来读到陈旧值。
@@ -666,12 +883,11 @@ function ensureView(win: electronType.BrowserWindow): electronType.WebContentsVi
       // 先停靠屏外, 等 goofish:sync 给真实矩形再亮出来 — 避免 warm-start / 创建瞬间闪屏
       parkOffscreen();
       imKeepaliveOnly = true;
-      view.webContents
-        .loadURL(GOOFISH_IM)
-        .then(() => embedLog("guest /im loaded"))
-        .catch(() => {});
+      mainLoad(GOOFISH_IM);
+      embedLog(`guest /im load armed (${GOOFISH_IM})`);
       view.webContents.on("did-fail-load", (_e, code, desc, url) => {
-        if (code === -3) return; // ERR_ABORTED: 导航被打断, 非错误
+        if (code === -3) return; // ERR_ABORTED: 导航被打断(含重试挤掉旧加载), 非错误
+        mainNav = null; // 真失败: 清 pending, 避免看门狗对着死目标重试
         try {
           const { mainLog } = require("./log.ts");
           mainLog.warn(`[goofish-embed] guest load failed ${code} ${desc} ${url}`);
@@ -679,6 +895,15 @@ function ensureView(win: electronType.BrowserWindow): electronType.WebContentsVi
           /* noop */
         }
       });
+      view.webContents.on(
+        "render-process-gone",
+        (_e, details) => {
+          embedLog(
+            `main renderer gone: reason=${details?.reason} exitCode=${details?.exitCode}`,
+          );
+        },
+      );
+      startGoofishHealthDump();
     }
     if (attachedWin !== win) {
       // 窗口切换 (dev 下单实例, 主要是窗口重建场景): 从旧窗摘下再挂新窗
@@ -745,6 +970,14 @@ function ensureKeepaliveImView(win: electronType.BrowserWindow): void {
         if (code === -3) return;
         embedLog(`keepalive /im load fail code=${code}`);
       });
+      viewKeepaliveIm.webContents.on(
+        "render-process-gone",
+        (_e, details) => {
+          embedLog(
+            `keepalive renderer gone: reason=${details?.reason} exitCode=${details?.exitCode}`,
+          );
+        },
+      );
     }
     if (!viewKeepaliveImAttached && !viewKeepaliveIm.webContents.isDestroyed()) {
       // 屏外停靠；务必 visible=true，否则 chromium 冻结后台 view
@@ -874,6 +1107,7 @@ export function goofishEmbedSync(
     const v = ensureView(win);
     if (!v) return { ok: false, reason: "view_unavailable" };
     userViewing = true;
+    lastSyncRect = rect;
     maybeLeaveKeepaliveIm();
     // 打开面板时立刻对一下角标（已读后应尽快降下来）
     goofishEmbedKickRailProbe();
@@ -905,15 +1139,20 @@ export function goofishEmbedNav(
     );
     if (action === "home") {
       imKeepaliveOnly = false;
-      target.webContents.loadURL(GOOFISH_HOME).catch(() => {});
+      mainLoad(GOOFISH_HOME);
     } else if (action === "reload") {
-      target.webContents.reload();
+      // 挂起的导航 reload() 无效, 直接重试原目标; 正常页面 reload 保持原地刷新
+      if (mainNav) {
+        mainLoad(mainNav.url);
+      } else {
+        target.webContents.reload();
+      }
     } else if (action === "load") {
       if (!isSafeGoofishLoadUrl(payload.url)) {
         return { ok: false, reason: "unsafe_url" };
       }
       imKeepaliveOnly = false;
-      target.webContents.loadURL(String(payload.url)).catch(() => {});
+      mainLoad(String(payload.url));
     } else {
       return { ok: false, reason: "unknown_action" };
     }
@@ -929,11 +1168,22 @@ export async function goofishEmbedSnapshot(): Promise<{
   dataUrl?: string;
 }> {
   try {
-    if (!view || !attachedWin || attachedWin.isDestroyed()) return { ok: false };
+    if (!view || !attachedWin || attachedWin.isDestroyed()) {
+      embedLog("snapshot skip: no view/win");
+      return { ok: false };
+    }
     const img = await view.webContents.capturePage();
-    if (!img || img.isEmpty()) return { ok: false };
-    return { ok: true, dataUrl: img.toDataURL() };
-  } catch {
+    if (!img || img.isEmpty()) {
+      embedLog("snapshot empty (capturePage 白图)");
+      return { ok: false };
+    }
+    const dataUrl = img.toDataURL();
+    embedLog(`snapshot ok len=${dataUrl.length}`);
+    return { ok: true, dataUrl };
+  } catch (err: unknown) {
+    embedLog(
+      `snapshot throw: ${err instanceof Error ? err.message : String(err)}`,
+    );
     return { ok: false };
   }
 }
@@ -1011,6 +1261,9 @@ export function __resetGoofishEmbedForTest(): void {
   userViewing = false;
   loggedFirstSync = false;
   imKeepaliveOnly = false;
+  lastSyncRect = null;
+  mainProbeFailStreak = 0;
+  mainNav = null;
   view = null;
   attachedWin = null;
   destroyKeepaliveImView();

@@ -95,6 +95,48 @@ function domCoveringFrame(frame: HTMLElement): boolean {
   return false;
 }
 
+/**
+ * 遮挡证据 (goofish:sync debug 字段, 临时排障): 与上面两路检测同口径重放一遍,
+ * 把"谁压住了框"落成文本 — body 多出来的顶层节点 + 命中的采样点及元素简述。
+ */
+function occlusionDebug(frame: HTMLElement): string {
+  const parts: string[] = [];
+  const body = typeof document === "undefined" ? null : document.body;
+  if (body) {
+    const extra: string[] = [];
+    for (const el of Array.from(body.children)) {
+      const tag = el.tagName;
+      if (tag === "SCRIPT" || tag === "STYLE") continue;
+      const id = el.id;
+      if (id === "app" || id === "titlebar") continue;
+      const cls =
+        typeof el.className === "string" && el.className
+          ? `.${el.className.trim().split(/\s+/)[0]}`
+          : "";
+      extra.push(`${tag.toLowerCase()}${id ? `#${id}` : ""}${cls}`);
+    }
+    if (extra.length) parts.push(`body+=${extra.join(",")}`);
+  }
+  const r = frame.getBoundingClientRect();
+  const cols = [0.03, 0.5, 0.97];
+  const rows = [0.12, 0.25, 0.5, 0.75, 0.88];
+  for (const gx of cols) {
+    for (const gy of rows) {
+      const el = document.elementFromPoint(r.x + r.width * gx, r.y + r.height * gy);
+      if (!el) continue;
+      if (frame.contains(el) || el.contains(frame)) continue;
+      const cls =
+        typeof el.className === "string" && el.className
+          ? `.${el.className.trim().split(/\s+/).slice(0, 2).join(".")}`
+          : "";
+      parts.push(
+        `hit@${gx},${gy}=${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""}${cls}`,
+      );
+    }
+  }
+  return parts.slice(0, 6).join(" | ") || "clear";
+}
+
 export function GoofishLayout(_props: { onCheck?: () => void }) {
   const frameRef = useRef<HTMLDivElement>(null);
   const [currentUrl, setCurrentUrl] = useState(GOOFISH_HOME);
@@ -112,9 +154,9 @@ export function GoofishLayout(_props: { onCheck?: () => void }) {
     let live = true; // 嵌入视图当前是否在显示 (与 frozen 对应)
     const frozenRef = { url: null as string | null };
 
-    const send = (rect: Rect, visible: boolean) => {
+    const send = (rect: Rect, visible: boolean, debug?: string) => {
       api
-        .goofishSync({ rect, visible })
+        .goofishSync(debug ? { rect, visible, debug } : { rect, visible })
         .catch(() => {
           /* noop */
         });
@@ -133,12 +175,13 @@ export function GoofishLayout(_props: { onCheck?: () => void }) {
         if (covered) {
           // 有浮层压框: 先抓当前画面冻结到 DOM 里, 再隐藏原生视图 →
           // 抽屉/弹窗浮在上面, 视觉上页面"停住"而不是变成空白
+          const dbg = occlusionDebug(frame);
           if (frozenRef.url) {
-            send(rect, false);
+            send(rect, false, dbg);
             return;
           }
           if (typeof api.goofishSnapshot !== "function") {
-            send(rect, false);
+            send(rect, false, dbg);
             return;
           }
           api
@@ -149,10 +192,10 @@ export function GoofishLayout(_props: { onCheck?: () => void }) {
                 frozenRef.url = s.dataUrl;
                 setFrozenUrl(s.dataUrl);
               }
-              send(rect, false);
+              send(rect, false, dbg);
             })
             .catch(() => {
-              send(rect, false);
+              send(rect, false, dbg);
             });
         } else {
           // 遮挡消失: 先恢复原生视图, 再撤掉冻结图
