@@ -2,6 +2,20 @@
 
 ---
 
+## v3.3.12 (🐟 guest 导航挂起看门狗自愈：白框/假「登录过期」风暴根治) — 2026-09-18
+
+**现象**：闲鱼嵌入框整块空白，点「重新登录」「刷新」无效；同时徽标误报「登录过期·请重新扫码」。2026-09-18 实录：17:30 起多个实例先后复现，每次重启即愈、跑一会儿又坏。
+
+- **根因定位**：主视图（WebContentsView）对 goofish 的导航**间歇性永不 commit**——无 `did-finish-load`、无 `did-fail-load`、`getURL()` 停在旧页。页面不 paint → 白框；页内 mtop sync 全灭 → `SESSION_EXPIRED` 风暴。**但 keepalive 视图的 WS 同期仍在收真实聊天消息并弹通知**——「登录过期」是假警报；v3.3.5 的「SESSION_EXPIRED = Havana 终态」假设在这种场景下不成立（挂死的是页面不是会话）
+- **导航看门狗**：所有主视图导航统一走 `mainLoad()` 记录 pending 目标；30s 体检发现 pending >20s 未 commit 即重试（最多 3 次）；`did-navigate` commit / `did-fail-load` 真失败（非 ERR_ABORTED）清 pending。`reload` 对挂起导航改为重试原目标（`reload()` 对未 commit 的加载无效）；`maybeLeaveKeepaliveIm` 判断 URL 用 pending 目标兜底——挂起时 `getURL()` 是旧页，此前导致打开 tab 不回首页
+- **卡死看门狗**：30s `executeJavaScript("1+1")` 探针（3s 竞速超时），连续 2 次超时 → `recycleMainView()` 销毁重建主视图并按 `lastSyncRect` 恢复显示（recycle 前置 `attachedWin=null` 才能走完整 addChildView 挂载分支）
+- **health 转储加固**：`viewHealthLine` 全程 guard（实测 `WebContentsView.webContents` 可能为 undefined 报 "main=no-wc"；`isLoading()/isCrashed()` 是同步 IPC、在挂起导航上有卡死嫌疑，不再调用）；定时器回调分段 try + 裸 `health tick` 心跳，防止单点抛错静默吞掉整个定时器（21:57 实例曾整段静默 8 分钟）
+- **遮挡诊断落盘**（GoofishLayout）：遮挡门控证据经 `goofish:sync` 的 debug 字段进主进程日志——body 多余顶层节点 + 采样命中点及元素简述（如 `hit@0.03,0.12=span.nav-drawer-label`），一次定位 NavDrawer 盖框类问题；snapshot 增加结果日志（skip/empty/throw/ok len）
+- **测试基线**：typecheck 5 tsconfig 0 errors；goofish 相关 5 文件 68 用例全过
+- 已知遗留：`main=no-wc` 时 jsProbe 看门狗对主视图暂失效（Electron 43 层面问题，导航看门狗不受影响）；mtop 会话自愈仍依赖 guest 页存活，建议后续加独立通道
+
+---
+
 ## v3.3.11 (🛡️ 助手 harness 硬化：取消贯通/预算闭环/模型自纠 + 4 个 P0 契约修复) — 2026-09-17
 
 - **abort 贯通全链路（此前取消只在 SSE 流层生效，非流式请求发出后不可停）**：`withRetryBackoff` 支持 AbortSignal（退避可打断、重试前检查取消）；`HttpClient.post` 支持 signal 取消即销毁 socket 返 `error:cancelled`（真实 socket 测试锁定，不再干等到超时）；非流式 FC 请求接入上两层，取消不再误记 `llm_failed` 触发熔断；历史摘要 LLM 4s 超时竞速向底层发 AbortSignal（shared-llm→CloudSummarizer→HTTP 全透传）；工具执行 15s 硬超时竞速加取消轮询，点停止后挂起工具立即以「已取消」收尾，不再白等满 15s

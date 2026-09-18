@@ -1,6 +1,6 @@
 {
   "name": "pulse",
-  "version": "3.3.11",
+  "version": "3.3.12",
   "description": "macOS 菜单栏更新监测器 — Pulse",
   "main": "dist/main/index.js",
   "scripts": {
