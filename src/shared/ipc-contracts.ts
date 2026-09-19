@@ -2932,6 +2932,27 @@ export interface VaultApiContract {
 }
 
 /** Invoke-side channel map for the migrated domains. */
+
+/** Tray QuickLook 快照（镜像 main/tray-quicklook.ts QuickLookSnapshot + ok 包装） */
+export type TrayQuickLookSnapshotResponse =
+  | ({
+      ok: true;
+      total: number;
+      updatable: number;
+      updates: Array<{ name: string; installed: string; latest: string }>;
+      upToDateCount: number;
+      errorCount: number;
+      lastCheckAt: number | null;
+      hasChecked: boolean;
+    })
+  | { ok: false; reason: "snapshot_failed"; error: string };
+
+/** Tray QuickLook 动作（tray-ql 窗口 → main 单向） */
+export type TrayQuickLookActionInput = {
+  action: "open-panel" | "check" | "focus-update" | "hide";
+  rowName?: string;
+};
+
 export interface IpcChannelMap {
   "get-config": { args: []; result: AppConfig };
   "get-cached-state": { args: []; result: CachedState | null };
@@ -3199,6 +3220,15 @@ export interface IpcChannelMap {
   "vault:export": { args: []; result: VaultExportResponse };
   "vault:import-load": { args: []; result: VaultImportLoadResponse };
   "vault:import-apply": { args: [importId: string]; result: VaultImportApplyResponse };
+  // ── tray / quicklook / share-card 页面通道（独立 preload 桥 + one-way send）──
+  // tray:open-config / tray:close-config 双向同名: renderer send → main ipcMain.on;
+  // main webContents.send → renderer ipcRenderer.on（tray 按钮推 modal 开关信号）。
+  "tray-ql:snapshot": { args: []; result: TrayQuickLookSnapshotResponse };
+  "tray-ql:action": { args: [payload: TrayQuickLookActionInput]; result: void };
+  "tray-ql:refresh": { args: [snapshot: TrayQuickLookSnapshotResponse]; result: void };
+  "tray:open-config": { args: []; result: void };
+  "tray:close-config": { args: []; result: void };
+  "share-card:ready": { args: []; result: void };
 }
 
 export type IpcChannel = keyof IpcChannelMap;

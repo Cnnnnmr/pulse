@@ -33,6 +33,7 @@
     "lint:css": "stylelint \"src/renderer/components/**/*.css\"",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
+    "verify:ipc": "node scripts/verify-ipc-contract.cjs",
     "baseline:q4": "node scripts/q4-baseline.js",
     "typecheck": "tsc -p tsconfig.preload.json && tsc -p tsconfig.app.json && tsc -p tsconfig.app.strict.json && tsc -p tsconfig.renderer.json && tsc -p tsconfig.tests.json"
   },

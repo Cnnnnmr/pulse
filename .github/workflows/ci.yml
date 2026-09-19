@@ -68,6 +68,11 @@ jobs:
       - name: Typecheck
         run: pnpm run typecheck
 
+      # IPC 三端契约静态校验：IpcChannelMap 声明 ↔ preload 引用 ↔ main handler/send。
+      # E 级问题（未声明通道/缺 handler）直接阻断合并。
+      - name: Verify IPC contract
+        run: pnpm run verify:ipc
+
       - name: Run unit tests
         # pnpm test 的 pretest 会先生成 dist/main 与 dist/workers，供
         # worker-pool 的真实 worker_threads 集成测试加载。
@@ -78,11 +83,10 @@ jobs:
       - name: Lint component CSS
         run: pnpm run lint:css
 
-      # ESLint: warn 为主，CI 当前不阻断（|| true），仅报告问题。
-      # 31 个历史 error + 212 个 warning 待逐步清理；清理完后可移除 || true 让 CI 阻断。
-      # 开发者本地 npm run lint 可看到全部问题。
+      # ESLint: error 已全部清零（2026-09-20，tray-quicklook globals + no-useless-escape
+      # + 不可达代码），移除 || true — error 回归直接阻断 CI。406 个 warning 仍不阻断。
       - name: Lint JS
-        run: pnpm run lint -- --max-warnings=9999 || true
+        run: pnpm run lint -- --max-warnings=9999
 
       - name: Build renderer bundle
         run: npm run build:renderer
