@@ -26,14 +26,15 @@ function errMsg(err: unknown): string {
 
 import { promises as fs } from "fs";
 import * as path from "path";
-import { getLeaderboard, onRawRefreshed } from "../ai-leaderboard/index";
+import { getLeaderboard, onRawRefreshed, SOURCE_KEYS as LEADERBOARD_SOURCE_KEYS } from "../ai-leaderboard/index";
 import { CATEGORY_META, DIMENSION_META, VENDOR_META } from "../ai-leaderboard/types";
 import { budget } from "../ai-leaderboard/rate-limiter";
 
 // ── 请求级缓存（Map + TTL）────────────────────────────────────────
 const CACHE_TTL_MS = 5 * 60 * 1000; // 5 分钟
 const CACHE_MAX = 32;
-const LEADERBOARD_SOURCE_KEYS = ["arena", "aa", "openrouter", "livebench", "modelsdev", "huggingface"];
+// LEADERBOARD_SOURCE_KEYS 来自 ai-leaderboard 注册表 (SOURCE_KEYS) — 单一事实源,
+// 新增数据源不再需要同步这份硬编码列表.
 /** @type {Map<string, {result:object, fetchedAt:number}>} */
 const _cache = new Map();
 

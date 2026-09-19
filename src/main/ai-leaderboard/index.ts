@@ -8,7 +8,7 @@
  */
 "use strict";
 
-import { getLeaderboard, matchesCategory, onRawRefreshed } from "./aggregator";
+import { getLeaderboard, matchesCategory, onRawRefreshed, SOURCE_KEYS } from "./aggregator";
 import { registerLeaderboardScheduler } from "./scheduler";
 
 let _scheduler: any = null;
@@ -39,6 +39,6 @@ async function triggerLeaderboardSync(): Promise<void> {
   await getLeaderboard({ force: false });
 }
 
-export { getLeaderboard, matchesCategory, onRawRefreshed };
+export { getLeaderboard, matchesCategory, onRawRefreshed, SOURCE_KEYS };
 export { registerLeaderboardSchedulerWrapped as registerLeaderboardScheduler };
 
