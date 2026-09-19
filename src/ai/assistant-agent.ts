@@ -814,12 +814,5 @@ export async function runAssistantAgent(
       });
     }
   }
-
-  return {
-    ok: true,
-    text: finalText,
-    actions: finalizeRendererActions(history, allRendererActions, finalText, ctx?.activeNav),
-    toolResults: allToolResults.length > 0 ? allToolResults : undefined,
-  };
 }
 

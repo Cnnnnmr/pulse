@@ -196,4 +196,23 @@ export default [
       ...ESLINT_10_NEW_RULES,
     },
   },
+
+  // ── 根目录下的浏览器环境脚本（tray-quicklook.js 等）──
+  // 这些文件在 Webview/QuickLook 页面运行，拥有 browser globals (document/window)
+  {
+    files: ["tray-quicklook.js", "fouc.js"],
+    languageOptions: {
+      ecmaVersion: 2022,
+      sourceType: "script",
+      parser: tseslintParser,
+      globals: {
+        ...globals.browser,
+      },
+    },
+    rules: {
+      "no-console": "off",
+      "no-unused-vars": ["warn", { argsIgnorePattern: "^_" }],
+      ...ESLINT_10_NEW_RULES,
+    },
+  },
 ];

@@ -50,14 +50,14 @@ function collectUsedTokens() {
       }
       if (!/\.(ts|tsx|js|jsx)$/.test(e.name)) continue;
       const t = fs.readFileSync(fp, "utf8");
-      for (const m of t.matchAll(/[\"'`]([a-zA-Z_][\w-]*)[\"'`]/g)) {
+      for (const m of t.matchAll(/["'`]([a-zA-Z_][\w-]*)["'`]/g)) {
         used.add(m[1]);
       }
       // class={`foo bar--${x}`} / "foo-" + y
-      for (const m of t.matchAll(/[\"'`]([a-zA-Z_][\w-]*[-_])[${]/g)) {
+      for (const m of t.matchAll(/["'`]([a-zA-Z_][\w-]*[-_])[${]/g)) {
         prefixes.add(m[1]);
       }
-      for (const m of t.matchAll(/[\"'`]([a-zA-Z_][\w-]*)--\$\{/g)) {
+      for (const m of t.matchAll(/["'`]([a-zA-Z_][\w-]*)--\$\{/g)) {
         prefixes.add(m[1] + "--");
       }
     }
