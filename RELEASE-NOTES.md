@@ -2,6 +2,21 @@
 
 ---
 
+## v3.4.0 (🧹 模块瘦身：下线投资/闲鱼/密钥库面板，导航收窄至 7 项) — 2026-11-12
+
+**范围**：本次下线删除 252 个文件、移除约 4.7 万行。投资三模块（基金/贵金属/选股）、闲鱼嵌入、密钥库面板整体移除；主进程、preload、IPC 契约、渲染层、AI 助手、早报/搜索/关注列表/托盘同步收口。
+
+- **导航单一真源收窄**：`NAV_REGISTRY` 只剩 news / ai-leaderboard / github / movies / concerts / ai-usage / versions 7 项（home 为显示态，不落盘）；`invest` / `goofish` / `vault` 及 funds/metals/stocks 别名从 `NavKey`、`LEGACY_NAV_ALIAS`、助手导航推断、侧边栏 prefs 中删除。旧 state.json 的 `last_active_nav`、侧边栏 order/hidden、托盘 segments 里的已删 key 由白名单 + `RETIRED_KEYS` 静默丢弃，不迁移不报错
+- **theme API 迁出**：`window.metalsApi` contextBridge 整体删除；`themeGet` / `themeSet` / `onThemeChanged` 统一走顶层 `window.api`，`theme-manager` 的启动校正、同步与订阅全部改用新入口
+- **IPC / preload 收缩**：Goofish*、Funds*、Metals*、Stocks* 通道与类型删除；vault 仅保留 `list/set/delete` 最小面（GitHub / TMDB / AA / HF 的密钥基础设施仍在），`reveal/copy/export/import` 与过期提醒轮询随面板移除；`preload.ts` 同步瘦身
+- **数据兼容**：`funds` / `metals` / `stockScreener` / `aiStockAdviseCache` / `stockDetailCache` / `goofish` 进入 state-store `RETIRED_KEYS`，不再 preserve，下次写盘自然消失；`userData/vault/` 密文保留，不主动删除
+- **跨模块收口**：助手删 `query_funds` / `query_metals` / `query_stocks` / `advise_stocks` / `query_stock_diagnosis` 工具及 prompt/fewshot/页面上下文；早报去掉 funds 段；全局搜索去掉 fund 源；关注列表去掉基金/贵金属类型；托盘 `metals` 段、`⌘⇧F` / `⌘⇧M` 快捷键一并移除
+- **构建与测试**：`tests/_setup/require-main.cjs` / `build-main-ts.cjs` 删掉 metals/funds/stocks 编译目录与 helper；约 60 个共享测试入口同步；playwright visual specs 与孤儿 snapshot 清理；AGENTS.md 仓库布局更新；同时清掉指向已删模块的死 `vi.mock`
+- **随版 detector 修复**：`sanitizeConfig` 白名单补齐 `path_template` / `content_pattern` / `arch_suffix` / `seed_version` / `max_probe`，修复 ZCode 等源「配置被丢 → 源全死」；platform 别名归一（`win`→`win32`、`mac`→`darwin`），此前 11 处 winget_show 与 mac-only 源在两端静默跳过；新增 Xiaomi MiMo、Kimi Code 两个监控源
+- 验证基线：typecheck 5 tsconfig 0 errors；vitest 465 文件 4248 pass / 4 skip / 0 fail；eslint 0 errors（328 个预存在 warning）
+
+---
+
 ## v3.3.12 (🐟 guest 导航挂起看门狗自愈：白框/假「登录过期」风暴根治) — 2026-09-18
 
 **现象**：闲鱼嵌入框整块空白，点「重新登录」「刷新」无效；同时徽标误报「登录过期·请重新扫码」。2026-09-18 实录：17:30 起多个实例先后复现，每次重启即愈、跑一会儿又坏。
