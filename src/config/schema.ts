@@ -37,6 +37,7 @@ export const VALID_DETECTOR_TYPES = new Set([
   "qclaw_api",
   "app_update_yml",
   "html_changelog",
+  "rss_changelog",
   "winget_show",
   "github_release",
   "hilo_changelog_manifest",
@@ -240,6 +241,20 @@ export function sanitizeConfig(input: any) {
         // 把它静默丢弃 → 运行期 enrich_only 永远为 false → 多源聚合 / enrich
         // fallback 整条链路不生效 (html_changelog 当普通 detector 抢先 stop chain).
         if (d.enrich_only === true) out.enrich_only = true;
+        // 2026-09-22: 补齐 detector 构造函数实际会读、但此前不在白名单的配置项.
+        // 缺失时 sanitize 静默丢弃 → 运行期退回默认行为 (e.g. ZCode 的
+        // electron_zip_probe 丢掉 path_template 后恒探扁平 URL → 源全死).
+        // 现在起: detector 新增构造参数必须同步加到本白名单, 由
+        // tests/config/detector-config-integrity.test.ts 守护.
+        if (isNonEmptyString(d.path_template))
+          out.path_template = d.path_template;
+        if (isNonEmptyString(d.content_pattern))
+          out.content_pattern = d.content_pattern;
+        if (isNonEmptyString(d.arch_suffix)) out.arch_suffix = d.arch_suffix;
+        if (isNonEmptyString(d.seed_version))
+          out.seed_version = d.seed_version;
+        if (typeof d.max_probe === "number" && d.max_probe > 0)
+          out.max_probe = d.max_probe;
         // 数组字段: 透传非空字符串数组 (hilo_changelog_manifest.urls 等).
         // 仅过滤字符串项, 非字符串项静默丢弃 — 避免脏数据传进 detector.
         if (Array.isArray(d.urls) && d.urls.length > 0) {

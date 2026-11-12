@@ -74,6 +74,34 @@ function breakerKey(detCfg: any) {
 }
 
 /**
+ * 2026-09-22: platform 别名归一化.
+ *
+ * 历史坑: config.json 里 11 处 winget_show 写了 `"platform": "win"`, 而下面的
+ * 比较是拿它直接比 `process.platform` (`"win32"`) → 恒不相等 → 那些 detector
+ * 在 macOS 和 Windows 上都**从未执行过**, 且只在 trace 里留一行 skip, 完全不报错.
+ * 归一化两边后, `win`/`windows`/`mac`/`macos` 等写法都能正确命中.
+ *
+ * 注意: config 侧仍应写规范值 `darwin`/`win32` (由
+ * tests/config/detector-config-integrity.test.ts 守护); 本函数是容错网.
+ */
+const PLATFORM_ALIASES: Record<string, string> = {
+  win: "win32",
+  windows: "win32",
+  win32: "win32",
+  mac: "darwin",
+  macos: "darwin",
+  osx: "darwin",
+  darwin: "darwin",
+  linux: "linux",
+};
+
+export function normalizePlatform(p: any) {
+  if (typeof p !== "string") return p;
+  const k = p.trim().toLowerCase();
+  return PLATFORM_ALIASES[k] || k;
+}
+
+/**
  * 拆出 pre-release 后缀: "5.2.6-rc1" → { core: "5.2.6", pre: "rc1" }.
  * 无后缀 → { core, pre: null }. 只切第一个 "-", 保留 build 号里的 ".".
  */
@@ -311,7 +339,7 @@ export async function runDetectorChain(appCfg: any, deps: any) {
   const { arch, http, logger, platform, incremental, forceRefresh } = deps;
   // forceRefresh 由检测链上游透传 (手动刷新路径为 true), 单 app 内所有
   // detector 共享 — 即"手动刷新时绕过熔断冷却强制重试权威源一次".
-  const currentPlatform = platform || process.platform;
+  const currentPlatform = normalizePlatform(platform) || process.platform;
   const detectors = Array.isArray(appCfg.detectors) ? appCfg.detectors : [];
   const trace: any[] = [];
   let firstHit = null;
@@ -339,7 +367,7 @@ export async function runDetectorChain(appCfg: any, deps: any) {
       trace.push({ det: detCfg.type, ms: 0, skipped: "incremental" });
       continue;
     }
-    if (detCfg.platform && detCfg.platform !== currentPlatform) {
+    if (detCfg.platform && normalizePlatform(detCfg.platform) !== currentPlatform) {
       trace.push({ det: detCfg.type, ms: 0, skipped: "platform" });
       continue;
     }

@@ -106,9 +106,17 @@ describe("Marvis detector (config.json)", () => {
 describe("ZCode detector (config.json)", () => {
   const zc = cfg.apps.find((a) => a.name === "ZCode");
   const zip = zc && zc.detectors.find((d) => d.type === "electron_zip_probe");
+  const cl = zc && zc.detectors.find((d) => d.type === "html_changelog");
 
-  it("electron_zip_probe 优先于 changelog (CDN 常领先官网 changelog 页)", () => {
-    expect(zc.detectors[0].type).toBe("electron_zip_probe");
+  it("版本号以 electron_zip_probe (CDN) 为准, changelog 页只作 enrich", () => {
+    // 2026-09-22 改法: 原先靠"zip_probe 排第一 + 非 enrich"独占版本来源. 但那样
+    // 首个命中即 stop chain → html_changelog 永不执行 → changelog 恒 0B.
+    // 现改为 changelog 排第一 + enrich_only(不参与版本竞争), zip_probe 排第二
+    // 作为唯一权威源 → 两者兼得. "CDN 领先 changelog 页" 的意图由
+    // enrich_only 保证(不再由顺序保证).
+    expect(cl.enrich_only).toBe(true);
+    expect(zc.detectors.indexOf(cl)).toBeLessThan(zc.detectors.indexOf(zip));
+    expect(zip.platform).toBe("darwin");
     expect(zip.baseUrl).toContain("cdn-zcode.z.ai");
     expect(zip.path_template).toContain("{version}");
   });

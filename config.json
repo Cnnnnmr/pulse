@@ -9,27 +9,27 @@
       "bundle": "Cursor.app",
       "win_bundle": "Cursor",
       "download_url": "https://www.cursor.com/downloads",
-      "release_notes_url": "https://www.cursor.com/changelog",
+      "release_notes_url": "https://cursor.com/changelog",
       "detectors": [
         {
-          "type": "html_changelog",
-          "url": "https://www.cursor.com/changelog",
-          "section_pattern": "<article>",
-          "section_end": "</article>",
-          "version_pattern": "<span class=\"label\">([0-9.]+)</span>"
+          "type": "rss_changelog",
+          "url": "https://cursor.com/changelog/rss.xml",
+          "enrich_only": true
         },
         {
           "type": "cursor_redirect",
-          "url": "https://api2.cursor.sh/updates/download/golden/darwin-{arch_short}/cursor/3.6"
+          "url": "https://api2.cursor.sh/updates/download/golden/darwin-{arch_short}/cursor/3.6",
+          "platform": "darwin"
         },
         {
           "type": "brew_formulae",
-          "cask": "cursor"
+          "cask": "cursor",
+          "platform": "darwin"
         },
         {
           "type": "winget_show",
           "id": "Anysphere.Cursor",
-          "platform": "win"
+          "platform": "win32"
         }
       ],
       "winget_id": "Anysphere.Cursor"
@@ -39,26 +39,22 @@
       "bundle": "Kimi.app",
       "win_bundle": "Kimi",
       "download_url": "https://kimi.moonshot.cn",
-      "release_notes_url": "https://kimi.moonshot.cn/docs/changelog",
+      "release_notes_url": "https://www.kimi.com/docs/changelog",
       "detectors": [
         {
-          "type": "html_changelog",
-          "url": "https://kimi.moonshot.cn/docs/changelog",
-          "section_pattern": "<section",
-          "section_end": "</section>"
-        },
-        {
           "type": "redirect_filename",
-          "url": "https://appsupport.moonshot.cn/api/app/pkg/latest/macos/download"
+          "url": "https://appsupport.moonshot.cn/api/app/pkg/latest/macos/download",
+          "platform": "darwin"
         },
         {
           "type": "brew_formulae",
-          "cask": "kimi"
+          "cask": "kimi",
+          "platform": "darwin"
         },
         {
           "type": "winget_show",
           "id": "MoonshotAI.Kimi",
-          "platform": "win"
+          "platform": "win32"
         }
       ],
       "winget_id": "MoonshotAI.Kimi"
@@ -78,12 +74,13 @@
       "detectors": [
         {
           "type": "app_store_lookup",
-          "url": "https://itunes.apple.com/lookup?id=6737188438&country=cn"
+          "url": "https://itunes.apple.com/lookup?id=6737188438&country=cn",
+          "platform": "darwin"
         },
         {
           "type": "winget_show",
           "id": "Tencent.ima",
-          "platform": "win"
+          "platform": "win32"
         }
       ],
       "winget_id": "Tencent.ima"
@@ -104,17 +101,19 @@
         },
         {
           "type": "electron_yml",
-          "url": "https://filecdn.minimax.chat/public/minimax-agent-prod/release/latest-mac.yml"
+          "url": "https://filecdn.minimax.chat/public/minimax-agent-prod/release/latest-mac.yml",
+          "platform": "darwin"
         },
         {
           "type": "electron_zip_probe",
           "baseUrl": "https://filecdn.minimax.chat/public/minimax-agent-prod/release",
-          "product": "MiniMax Code"
+          "product": "MiniMax Code",
+          "platform": "darwin"
         },
         {
           "type": "winget_show",
           "id": "MiniMax.MiniMaxCode",
-          "platform": "win"
+          "platform": "win32"
         }
       ],
       "winget_id": "MiniMax.MiniMaxCode"
@@ -140,7 +139,7 @@
         {
           "type": "winget_show",
           "id": "MiniMax.MiniMaxHub",
-          "platform": "win"
+          "platform": "win32"
         }
       ],
       "winget_id": "MiniMax.MiniMaxHub"
@@ -162,12 +161,13 @@
         },
         {
           "type": "api_json",
-          "url": "https://www.codebuddy.cn/v2/update?platform=workbuddy-darwin-{arch}"
+          "url": "https://www.codebuddy.cn/v2/update?platform=workbuddy-darwin-{arch}",
+          "platform": "darwin"
         },
         {
           "type": "winget_show",
           "id": "Tencent.WorkBuddy",
-          "platform": "win"
+          "platform": "win32"
         }
       ],
       "winget_id": "Tencent.WorkBuddy"
@@ -186,7 +186,7 @@
         {
           "type": "winget_show",
           "id": "Tencent.QClaw",
-          "platform": "win"
+          "platform": "win32"
         }
       ],
       "winget_id": "Tencent.QClaw"
@@ -225,21 +225,23 @@
       "release_notes_url": "https://zcode.z.ai/en/changelog",
       "detectors": [
         {
-          "type": "electron_zip_probe",
-          "baseUrl": "https://cdn-zcode.z.ai/zcode/electron/releases",
-          "product": "ZCode",
-          "path_template": "{baseUrl}/{version}/macos-{arch}/{product}-{version}-mac-{arch}.zip"
-        },
-        {
           "type": "html_changelog",
           "url": "https://zcode.z.ai/en/changelog",
           "section_pattern": "<div class=\"flex flex-col gap-6 border-b border-neutral-800 pb-16\">",
-          "version_pattern": "<span class=\"w-fit rounded-full[^\"]*font-mono[^\"]*\">([0-9.]+)</span>"
+          "version_pattern": "<span class=\"w-fit rounded-full[^\"]*font-mono[^\"]*\">([0-9.]+)</span>",
+          "enrich_only": true
+        },
+        {
+          "type": "electron_zip_probe",
+          "baseUrl": "https://cdn-zcode.z.ai/zcode/electron/releases",
+          "product": "ZCode",
+          "path_template": "{baseUrl}/{version}/macos-{arch}/{product}-{version}-mac-{arch}.zip",
+          "platform": "darwin"
         },
         {
           "type": "winget_show",
           "id": "Zhipu.ZCode",
-          "platform": "win"
+          "platform": "win32"
         }
       ],
       "winget_id": "Zhipu.ZCode"
@@ -253,12 +255,13 @@
       "detectors": [
         {
           "type": "electron_yml",
-          "url": "https://static.qoder.com.cn/qoder-work-cn/releases/latest-mac.yml"
+          "url": "https://static.qoder.com.cn/qoder-work-cn/releases/latest-mac.yml",
+          "platform": "darwin"
         },
         {
           "type": "winget_show",
           "id": "Qoder.QoderWork",
-          "platform": "win"
+          "platform": "win32"
         }
       ],
       "winget_id": "Qoder.QoderWork"
@@ -272,16 +275,18 @@
       "detectors": [
         {
           "type": "sparkle_appcast",
-          "url": "https://raw.githubusercontent.com/steipete/CodexBar/main/appcast.xml"
+          "url": "https://raw.githubusercontent.com/steipete/CodexBar/main/appcast.xml",
+          "platform": "darwin"
         },
         {
           "type": "brew_formulae",
-          "cask": "codexbar"
+          "cask": "codexbar",
+          "platform": "darwin"
         },
         {
           "type": "winget_show",
           "id": "Steipeteme.CodexBar",
-          "platform": "win"
+          "platform": "win32"
         }
       ],
       "winget_id": "Steipeteme.CodexBar"
@@ -295,7 +300,13 @@
       "detectors": [
         {
           "type": "sparkle_appcast",
-          "url": "https://persistent.oaistatic.com/codex-app-prod/appcast.xml"
+          "url": "https://persistent.oaistatic.com/codex-app-prod/appcast.xml",
+          "platform": "darwin"
+        },
+        {
+          "type": "winget_show",
+          "id": "OpenAI.Codex",
+          "platform": "win32"
         }
       ],
       "winget_id": "OpenAI.Codex"
@@ -313,15 +324,64 @@
         },
         {
           "type": "brew_formulae",
-          "cask": "cc-switch"
+          "cask": "cc-switch",
+          "platform": "darwin"
         },
         {
           "type": "winget_show",
           "id": "CCSwitch.CCSwitch",
-          "platform": "win"
+          "platform": "win32"
         }
       ],
       "winget_id": "CCSwitch.CCSwitch"
+    },
+    {
+      "name": "Xiaomi MiMo",
+      "bundle": "Xiaomi MiMo.app",
+      "win_bundle": "Xiaomi MiMo",
+      "download_url": "https://mimo.mi.com/download",
+      "release_notes_url": "https://mimo.mi.com/docs/zh-CN/updates/feature/desktop",
+      "detectors": [
+        {
+          "type": "api_json",
+          "url": "https://mimocode-cdn.xiaomimimo.com/mimocode/mimodesktop/manifest.json",
+          "field": "platforms.mac-arm64.version",
+          "platform": "darwin"
+        },
+        {
+          "type": "api_json",
+          "url": "https://mimocode-cdn.xiaomimimo.com/mimocode/mimodesktop/manifest.json",
+          "field": "platforms.win-x64.version",
+          "platform": "win32"
+        }
+      ]
+    },
+    {
+      "name": "Kimi Code",
+      "bundle": "Kimi Code.app",
+      "win_bundle": "Kimi Code",
+      "download_url": "https://www.kimi.com/code/",
+      "release_notes_url": "https://www.kimi.com/code/docs/kimi-code-desktop/changelog.html",
+      "detectors": [
+        {
+          "type": "html_changelog",
+          "url": "https://www.kimi.com/code/docs/kimi-code-desktop/changelog.html",
+          "section_pattern": "<h2 id=\"_",
+          "section_end": "<h2 id=\"_",
+          "version_pattern": ">([0-9.]+)\\s*[（(]\\s*\\d{4}",
+          "enrich_only": true
+        },
+        {
+          "type": "electron_yml",
+          "url": "https://cdn.kimi.com/kimi-code/desktop/latest-mac.yml",
+          "platform": "darwin"
+        },
+        {
+          "type": "electron_yml",
+          "url": "https://cdn.kimi.com/kimi-code/desktop/latest.yml",
+          "platform": "win32"
+        }
+      ]
     }
   ]
 }
