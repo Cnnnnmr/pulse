@@ -44,17 +44,6 @@ export const ASSISTANT_FEW_SHOT_EXAMPLES: AssistantFewShotExample[] = [
     },
   },
   {
-    user: "我的基金盈亏怎样？",
-    action: { tool: "query_funds", params: {} },
-  },
-  {
-    user: "打开基金页面",
-    action: {
-      tool: "pulse_open",
-      params: { href: "pulse://nav/invest?tab=funds" },
-    },
-  },
-  {
     user: DIGEST_QUERY_PROMPT,
     action: { tool: "query_digest", params: {} },
     note: "问内容用 query_digest，不要 open_digest",

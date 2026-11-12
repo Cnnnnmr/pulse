@@ -3,17 +3,10 @@
  *
  * 最近活动采集 — 各 tab 调 pushRecent, 主进程负责折叠去重.
  * 2026-08: Worldcup 模块整体下线, 删 trackWorldcupMatchView / trackWorldcupInsight.
+ * v3.4: trackFund* 已随投资模块移除.
  */
 
 import { pushRecent } from "./recentStore.ts";
-
-export function trackFundView() {
-  pushRecent({
-    kind: "fund-view",
-    ref: "funds",
-    label: "查看基金管理",
-  });
-}
 
 export function trackIthomeView(dateKey: any) {
   if (!dateKey) return;
@@ -46,49 +39,6 @@ export function trackIthomeSummary(article: any) {
     kind: "ithome-summary",
     ref: article.id,
     label: `AI 总结：${title.length > 60 ? title.slice(0, 60) + "…" : title}`,
-  });
-}
-
-export function trackFundAdd(code: any, name: any) {
-  if (!code) return;
-  pushRecent({
-    kind: "fund-add",
-    ref: code,
-    label: name ? `新增基金 ${code} · ${name}` : `新增基金 ${code}`,
-  });
-}
-
-export function trackFundUpdate(code: any, name: any, patch: any) {
-  if (!code) return;
-  let detail = "";
-  if (patch && typeof patch === "object") {
-    const keys = Object.keys(patch).filter((k: any) => k !== "id");
-    if (keys.length) detail = keys.join("/");
-  }
-  pushRecent({
-    kind: "fund-update",
-    ref: code,
-    label: name
-      ? `编辑基金 ${code} · ${name}${detail ? ` (${detail})` : ""}`
-      : `编辑基金 ${code}${detail ? ` (${detail})` : ""}`,
-  });
-}
-
-export function trackFundRemove(code: any, name: any) {
-  if (!code) return;
-  pushRecent({
-    kind: "fund-remove",
-    ref: code,
-    label: name ? `移除基金 ${code} · ${name}` : `移除基金 ${code}`,
-  });
-}
-
-export function trackFundNavFetch(count: any) {
-  const n = typeof count === "number" ? count : 0;
-  pushRecent({
-    kind: "fund-nav-fetch",
-    ref: "funds-nav-fetch",
-    label: n > 0 ? `刷新了 ${n} 只基金净值` : "刷新基金净值",
   });
 }
 

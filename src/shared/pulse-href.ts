@@ -36,7 +36,6 @@ export function parsePulseHref(href: string): PulseUiAction | null {
     const nav = parts[1];
     if (!nav) return null;
     const params: Record<string, unknown> = { nav };
-    if (query.tab) params.tab = query.tab;
     if (query.route) params.route = query.route;
     if (query.subTab) params.subTab = query.subTab;
     if (parts[2] === "route" && parts[3]) params.route = parts[3];
@@ -63,14 +62,6 @@ export function parsePulseHref(href: string): PulseUiAction | null {
     if (query.id) params.id = query.id;
     if (query.title) params.title = query.title;
     return { tool: "open_ithome_article", params };
-  }
-
-  if (parts[0] === "invest" && parts[1] === "stocks" && parts[2] === "diagnosis") {
-    const params: Record<string, unknown> = {};
-    if (query.code) params.code = query.code;
-    if (query.name) params.name = query.name;
-    if (query.q) params.q = query.q;
-    return { tool: "open_stock_diagnosis", params };
   }
 
   if (parts[0] === "overlay") {
@@ -102,7 +93,6 @@ export function actionToPulseHref(action: PulseUiAction): string | null {
       if (!nav) return null;
       let href = `pulse://nav/${nav}`;
       const q: string[] = [];
-      if (typeof params.tab === "string") q.push(`tab=${encodeURIComponent(params.tab)}`);
       if (typeof params.route === "string") {
         href = `pulse://nav/${nav}/route/${params.route}`;
       }
@@ -128,12 +118,6 @@ export function actionToPulseHref(action: PulseUiAction): string | null {
       if (typeof params.id === "string") q.push(`id=${encodeURIComponent(params.id)}`);
       if (typeof params.title === "string") q.push(`title=${encodeURIComponent(params.title)}`);
       return q.length > 0 ? `pulse://news/ithome/article?${q.join("&")}` : null;
-    }
-    case "open_stock_diagnosis": {
-      const q: string[] = [];
-      if (typeof params.code === "string") q.push(`code=${encodeURIComponent(params.code)}`);
-      if (typeof params.name === "string") q.push(`name=${encodeURIComponent(params.name)}`);
-      return q.length > 0 ? `pulse://invest/stocks/diagnosis?${q.join("&")}` : null;
     }
     case "open_search":
       return "pulse://overlay/search";
@@ -178,7 +162,6 @@ export const ASSISTANT_UI_TOOLS = [
   "open_movie_detail",
   "open_finance_article",
   "open_ithome_article",
-  "open_stock_diagnosis",
   "pulse_open",
 ] as const;
 
@@ -203,18 +186,14 @@ export const PULSE_URI_CHEATSHEET = [
   "pulse://nav/versions/route/diagnostics — 诊断工具",
   "pulse://nav/github — GitHub 收录",
   "pulse://nav/movies — 电影",
-  "pulse://nav/invest?tab=funds — 基金",
-  "pulse://nav/invest?tab=stocks — 股票",
-  "pulse://nav/invest?tab=metals — 贵金属",
   "pulse://nav/news?subTab=ithome — IT 资讯",
   "pulse://nav/news?subTab=finance — 财经新闻",
   "pulse://nav/news?subTab=wechat-hot — 微博热搜",
   "pulse://movies/detail?title=片名 — 电影详情",
   "pulse://news/finance/article?title=关键词 — 财经文章",
   "pulse://news/ithome/article?title=关键词 — IT 文章",
-  "pulse://invest/stocks/diagnosis?code=600519 — 股票诊断",
   "pulse://overlay/search — 全局搜索",
-  `pulse://overlay/digest — ${DIGEST_UI_TITLE}（应用更新/热搜/资讯/基金/用量）`,
+  `pulse://overlay/digest — ${DIGEST_UI_TITLE}（应用更新/热搜/资讯/用量）`,
   "pulse://overlay/reminders — 提醒",
   "pulse://settings?tab=ai — AI 设置",
   "pulse://concerts — 演出监控",

@@ -1,20 +1,20 @@
 /**
  * tests/_setup/require-main.cjs
  *
- * Phase 3 Batch 9b: load migrated main/platform/utils/config/detectors/metals/funds/stocks/ai
+ * Phase 3 Batch 9b: load migrated main/platform/utils/config/detectors/ai
  * + ai-sessions/ai-usage/workers/release-notes modules from dist-test per-file .cjs
  * (built by build-main-ts globalSetup).
  *
+ * v3.4: metals/funds/stocks (投资模块) 已移除 — requireMetals/requireFunds/
+ * requireStocks helper 同步删除。
+ *
  * Usage (CJS test or createRequire):
- *   const { requireMain, requirePlatform, requireUtils, requireConfig, requireDetector, requireMetals, requireFunds, requireStocks, requireAi, requireAiSessions, requireAiUsage, requireWorkers, requireReleaseNotes } = require("../_setup/require-main.cjs");
+ *   const { requireMain, requirePlatform, requireUtils, requireConfig, requireDetector, requireAi, requireAiSessions, requireAiUsage, requireWorkers, requireReleaseNotes } = require("../_setup/require-main.cjs");
  *   const { getLeaderboard } = requireMain("ai-leaderboard/aggregator");
  *   const win = requirePlatform("windows");
  *   const { cleanVersion } = requireUtils("version-utils");
  *   const category = requireConfig("category");
  *   const { Detector } = requireDetector("base");
- *   const { METALS } = requireMetals("metal-config");
- *   const { fetchFundNav } = requireFunds("fund-fetcher");
- *   const { fetchStocks } = requireStocks("stock-fetcher");
  *   const { chatCompletion } = requireAi("shared-llm");
  *   const { TaskSummaryEngine } = requireAiSessions("engine");
  *   const { detectUsageAnomaly } = requireAiUsage("anomaly-detect");
@@ -29,9 +29,6 @@ const outPlatformDir = path.join(rootDir, "dist-test", "platform");
 const outUtilsDir = path.join(rootDir, "dist-test", "utils");
 const outConfigDir = path.join(rootDir, "dist-test", "config");
 const outDetectorsDir = path.join(rootDir, "dist-test", "detectors");
-const outMetalsDir = path.join(rootDir, "dist-test", "metals");
-const outFundsDir = path.join(rootDir, "dist-test", "funds");
-const outStocksDir = path.join(rootDir, "dist-test", "stocks");
 const outAiDir = path.join(rootDir, "dist-test", "ai");
 const outAiSessionsDir = path.join(rootDir, "dist-test", "ai-sessions");
 const outAiUsageDir = path.join(rootDir, "dist-test", "ai-usage");
@@ -64,18 +61,6 @@ function requireConfig(rel) {
 
 function requireDetector(rel) {
   return require(path.join(outDetectorsDir, cleanRel(rel) + ".cjs"));
-}
-
-function requireMetals(rel) {
-  return require(path.join(outMetalsDir, cleanRel(rel) + ".cjs"));
-}
-
-function requireFunds(rel) {
-  return require(path.join(outFundsDir, cleanRel(rel) + ".cjs"));
-}
-
-function requireStocks(rel) {
-  return require(path.join(outStocksDir, cleanRel(rel) + ".cjs"));
 }
 
 function requireAi(rel) {
@@ -118,18 +103,6 @@ function detectorArtifactPath(rel) {
   return path.join(outDetectorsDir, cleanRel(rel) + ".cjs");
 }
 
-function metalsArtifactPath(rel) {
-  return path.join(outMetalsDir, cleanRel(rel) + ".cjs");
-}
-
-function fundsArtifactPath(rel) {
-  return path.join(outFundsDir, cleanRel(rel) + ".cjs");
-}
-
-function stocksArtifactPath(rel) {
-  return path.join(outStocksDir, cleanRel(rel) + ".cjs");
-}
-
 function aiArtifactPath(rel) {
   return path.join(outAiDir, cleanRel(rel) + ".cjs");
 }
@@ -156,9 +129,6 @@ module.exports = {
   requireUtils,
   requireConfig,
   requireDetector,
-  requireMetals,
-  requireFunds,
-  requireStocks,
   requireAi,
   requireAiSessions,
   requireAiUsage,
@@ -169,9 +139,6 @@ module.exports = {
   utilsArtifactPath,
   configArtifactPath,
   detectorArtifactPath,
-  metalsArtifactPath,
-  fundsArtifactPath,
-  stocksArtifactPath,
   aiArtifactPath,
   aiSessionsArtifactPath,
   aiUsageArtifactPath,

@@ -9,12 +9,6 @@ import { DIGEST_UI_TITLE } from "../shared/digest-labels";
 import type { AssistantAction } from "./assistant-prompt";
 import { MAIN_PROCESS_TOOLS } from "./assistant-prompt";
 import * as stateStore from "../main/state-store";
-import * as fundStore from "../main/funds/fund-store";
-import {
-  zipHoldingsWithNav,
-  calcPortfolioTotal,
-  calcFundMetrics,
-} from "../funds/fundCalc";
 import { aggregate } from "../main/digest/aggregate";
 import { pickPrimaryWindow } from "../ai-usage/derive";
 import { getLeaderboard } from "../main/ai-leaderboard/index";
@@ -23,25 +17,10 @@ import {
   queryCacheKey,
   setQueryCache,
 } from "./assistant-query-cache";
-// ponytail: Phase 7 收尾 — 17 处函数内 CJS require 迁移为顶层 ESM import。
-// 此前 vitest 直连源码模式下 Node 无法解析无扩展名 .ts，12 个工具
-// （金属/股票/提醒/记忆/解读类）在测试里不可达。其中 "../../stocks/*"
-// 两处路径深度写错（src/ai 出发应为 ../stocks），esbuild 解析失败后保留为
-// 运行时 require，prod bundle 里 query_stock_diagnosis 必然
-// MODULE_NOT_FOUND（被 try/catch 吞成英文报错文案）。迁移后依赖进入模块图，
-// 测试侧以 vi.mock 注入（见 tests/ai/assistant-tools.test.ts）。
-import { getTraySnapshot } from "../main/metal-ipc";
-import { METALS } from "../metals/metal-config";
-import * as metalRepo from "../main/metals/metal-repository";
-import { createStockHttpClient } from "../main/chromium-http-client";
-import { searchStocks } from "../stocks/stock-search";
-import { fetchStockDetailAngles } from "../stocks/stock-detail-fetcher";
-import { computeScores } from "../stocks/diagnosis-scorer";
 import * as remindersMod from "../main/reminders";
 import {
   runInterpretFinance,
   runSummarizeIthome,
-  runAdviseStocks,
   runQueryMovies,
   runQueryConcerts,
 } from "./assistant-interpret-tools";
@@ -60,11 +39,6 @@ export type ToolResult = {
   summary: string;
   items?: ToolCardItem[];
 };
-
-function fmtPnl(n: number): string {
-  const sign = n >= 0 ? "+" : "";
-  return `${sign}${n.toFixed(2)}`;
-}
 
 /**
  * 已监控应用名列表 — 供工具策略 guard 校验 `upgrade_app` 的目标是否真实存在。
@@ -149,48 +123,6 @@ function listNav(): ToolResult {
     summary: items.map((i) => `${i.label} — ${i.meta}`).join("\n"),
     items,
   };
-}
-
-function getFundNavMap(scheduler: any): Record<string, unknown> {
-  if (!scheduler || !scheduler._lastNavMap) return {};
-  return { ...scheduler._lastNavMap };
-}
-
-function summarizeFunds(scheduler: any): ToolResult {
-  const { holdings } = fundStore.loadAll();
-  if (!Array.isArray(holdings) || holdings.length === 0) {
-    return {
-      tool: "query_funds",
-      ok: true,
-      summary: "当前没有基金持仓。可以说「打开基金页面」去添加。",
-    };
-  }
-  const navMap = getFundNavMap(scheduler);
-  const rows = zipHoldingsWithNav(holdings, navMap);
-  const total = calcPortfolioTotal(rows);
-  const summary = [
-    `共 ${holdings.length} 只基金，${total.countWithNav} 只有净值数据。`,
-    `总市值 ${total.totalMarketValue.toFixed(2)}，总成本 ${total.totalCost.toFixed(2)}。`,
-    `累计盈亏 ${fmtPnl(total.totalProfit)} (${total.totalProfitPct.toFixed(2)}%)，今日 ${fmtPnl(total.todayProfit)}。`,
-  ].join("\n");
-  const items = holdings.slice(0, 10).map((h: any) => {
-    const row = rows.find((r: any) => r.holding && r.holding.code === h.code);
-    const m = row ? calcFundMetrics(row.holding, row.navSnap) : null;
-    const meta = m && m.marketValue > 0 ? fmtPnl(m.profit) : "净值未拉取";
-    return {
-      label: `${h.name || h.code} (${h.code})`,
-      meta,
-      action: {
-        tool: "open_search_result",
-        params: {
-          source: "fund",
-          nativeId: h.code,
-          payload: { code: h.code },
-        },
-      },
-    };
-  });
-  return { tool: "query_funds", ok: true, summary, items };
 }
 
 function summarizeDigest(): ToolResult {
@@ -328,92 +260,6 @@ async function runSearch(
   }
 }
 
-function summarizeMetals(): ToolResult {
-  const cfg = metalRepo.load();
-  const snap = getTraySnapshot();
-  const quotes = snap.quotes || {};
-  const watched: string[] = Array.isArray(cfg.watchedIds) ? cfg.watchedIds : [];
-  const metaById = Object.fromEntries(METALS.map((m: any) => [m.id, m]));
-  const lines: string[] = [];
-  const items: ToolCardItem[] = [];
-  for (const id of watched) {
-    const meta = metaById[id];
-    if (!meta) continue;
-    const q = quotes[id] || {};
-    const price = q.price ?? q.last ?? q.close ?? null;
-    const chg = q.changePct ?? q.pct ?? q.change ?? null;
-    const priceStr =
-      price != null ? `${price}${meta.unit ? ` ${meta.unit}` : ""}` : "暂无行情";
-    const chgStr = chg != null ? `${Number(chg) >= 0 ? "+" : ""}${chg}%` : "";
-    lines.push(`${meta.shortName || meta.name}: ${priceStr}${chgStr ? ` (${chgStr})` : ""}`);
-    items.push({
-      label: meta.shortName || meta.name,
-      meta: chgStr || priceStr,
-      action: { tool: "navigate", params: { nav: "invest", tab: "metals" } },
-    });
-  }
-  if (lines.length === 0) {
-    return {
-      tool: "query_metals",
-      ok: true,
-      summary: "暂无贵金属行情，请稍后在投资 → 贵金属页刷新。",
-    };
-  }
-  const fetched = snap.fetchedAt
-    ? `更新于 ${new Date(snap.fetchedAt).toLocaleTimeString("zh-CN")}`
-    : "";
-  return {
-    tool: "query_metals",
-    ok: true,
-    summary: [fetched, ...lines].filter(Boolean).join("\n"),
-    items,
-  };
-}
-
-async function summarizeStocks(
-  params: Record<string, unknown>,
-): Promise<ToolResult> {
-  const q = typeof params.q === "string" ? params.q.trim() : "";
-  if (!q) {
-    return {
-      tool: "query_stocks",
-      ok: false,
-      summary: "请提供股票名称或代码，例如 q=\"贵州茅台\"",
-    };
-  }
-  try {
-    const http = createStockHttpClient({ timeout: 6000, maxRetries: 0 });
-    const results = await searchStocks(q, http);
-    if (!results || results.length === 0) {
-      return {
-        tool: "query_stocks",
-        ok: true,
-        summary: `未找到与「${q}」相关的股票。`,
-      };
-    }
-    const items = results.slice(0, 8).map((row: any) => ({
-      label: `${row.name} (${row.code})`,
-      meta: row.industry || "股票",
-      action: {
-        tool: "open_stock_diagnosis",
-        params: { code: row.code, name: row.name },
-      },
-    }));
-    return {
-      tool: "query_stocks",
-      ok: true,
-      summary: `找到 ${results.length} 只股票（显示前 ${items.length} 只）：`,
-      items,
-    };
-  } catch (err: any) {
-    return {
-      tool: "query_stocks",
-      ok: false,
-      summary: err instanceof Error ? err.message : String(err),
-    };
-  }
-}
-
 function summarizeGithub(
   pageData?: Record<string, unknown>,
 ): ToolResult {
@@ -489,82 +335,6 @@ function summarizeAiUsage(): ToolResult {
   };
 }
 
-async function summarizeStockDiagnosis(
-  params: Record<string, unknown>,
-  pageData?: Record<string, unknown>,
-): Promise<ToolResult> {
-  const codeParam = typeof params.code === "string" ? params.code.trim() : "";
-  const ctxStock = pageData?.currentStock as
-    | { code?: string; name?: string }
-    | undefined;
-  const code = codeParam || ctxStock?.code;
-  if (!code) {
-    return {
-      tool: "query_stock_diagnosis",
-      ok: false,
-      summary: "请提供股票代码，或先打开某只股票的诊断页。",
-    };
-  }
-  const angles = [
-    "price_trend",
-    "valuation",
-    "profitability",
-    "capital_flow",
-    "tech_indicators",
-  ];
-  try {
-    const http = createStockHttpClient({ timeout: 8000, maxRetries: 1 });
-    const data = await fetchStockDetailAngles(http, code, angles);
-    if (!data || data.fulfilledCount === 0) {
-      return {
-        tool: "query_stock_diagnosis",
-        ok: false,
-        summary: `未能获取 ${code} 的诊断数据，请稍后再试。`,
-      };
-    }
-    const scores = computeScores(data.perAngle || {});
-    const name = ctxStock?.name || code;
-    const dimLabels: Record<string, string> = {
-      fundamental: "基本面",
-      valuation: "估值",
-      technical: "技术",
-      capital: "资金",
-      sentiment: "情绪",
-    };
-    const dimLines = Object.entries(scores.dimensions || {})
-      .filter(([, v]) => v != null)
-      .map(([k, v]) => `${dimLabels[k] || k} ${v}/10`);
-    const summary = [
-      `${name} (${code}) 诊断`,
-      scores.overall != null ? `综合评分 ${scores.overall}/10` : "综合评分: 数据不足",
-      dimLines.length > 0 ? dimLines.join("，") : "",
-      Array.isArray(scores.rationale) && scores.rationale.length > 0
-        ? scores.rationale.join("；")
-        : "",
-    ]
-      .filter(Boolean)
-      .join("\n");
-    return {
-      tool: "query_stock_diagnosis",
-      ok: true,
-      summary,
-      items: [
-        {
-          label: `查看 ${name} 诊断`,
-          meta: scores.overall != null ? `${scores.overall}/10` : "",
-          action: { tool: "navigate", params: { nav: "invest", tab: "stocks" } },
-        },
-      ],
-    };
-  } catch (err: any) {
-    return {
-      tool: "query_stock_diagnosis",
-      ok: false,
-      summary: err instanceof Error ? err.message : String(err),
-    };
-  }
-}
-
 function fmtTriggerAt(ms: unknown): string {
   if (typeof ms !== "number" || !Number.isFinite(ms)) return "";
   try {
@@ -622,7 +392,6 @@ export async function executeMainTool(
   action: AssistantAction,
   deps: {
     searchIndex?: any;
-    fundScheduler?: any;
     pageData?: Record<string, unknown>;
   } = {},
 ): Promise<ToolResult | null> {
@@ -640,16 +409,10 @@ export async function executeMainTool(
       return cached(() => summarizeApps());
     case "list_nav":
       return listNav();
-    case "query_funds":
-      return cached(() => summarizeFunds(deps.fundScheduler));
     case "query_digest":
       return cached(() => summarizeDigest());
     case "query_leaderboard":
       return summarizeLeaderboard(action.params);
-    case "query_metals":
-      return cached(() => summarizeMetals());
-    case "query_stocks":
-      return summarizeStocks(action.params);
     case "search":
       if (!deps.searchIndex) {
         return { tool: "search", ok: false, summary: "搜索索引未初始化" };
@@ -659,16 +422,12 @@ export async function executeMainTool(
       return summarizeGithub(deps.pageData);
     case "query_ai_usage":
       return summarizeAiUsage();
-    case "query_stock_diagnosis":
-      return summarizeStockDiagnosis(action.params, deps.pageData);
     case "query_reminders":
       return summarizeReminders();
     case "interpret_finance":
       return runInterpretFinance(action.params, deps.pageData);
     case "summarize_ithome":
       return runSummarizeIthome(action.params, deps.pageData);
-    case "advise_stocks":
-      return runAdviseStocks(action.params);
     case "query_movies":
       return runQueryMovies(action.params);
     case "query_concerts":

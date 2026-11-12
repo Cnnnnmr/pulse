@@ -16,7 +16,6 @@ import type {
 const FIELD_LABELS: Record<ConfigField, string> = {
   watchlist: "关注列表",
   reminders: "提醒",
-  funds: "基金持仓",
   ai_prompts: "AI Prompt",
 };
 

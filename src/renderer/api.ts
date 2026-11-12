@@ -41,15 +41,13 @@ import type {
   BriefingApiContract,
   CliPackagesApiContract,
   FinanceApiContract,
-  FundsApiContract,
   RecentApiContract,
   ReleaseNotesApiContract,
   RemindersApiContract,
   SelfUpdateApiContract,
   SearchApiContract,
-  StocksApiContract,
   TokenBudgetApiContract,
-  ThemeSyncApiContract,
+  ThemeControlApiContract,
   UpdateCheckApiContract,
   VersionsApiContract,
   WechatHotApiContract,
@@ -101,17 +99,15 @@ export type RendererApi =
   AiUsageApiContract &
   ConfigPortabilityApiContract &
   DiagnosticsApiContract &
-  FundsApiContract &
   FinanceApiContract &
   AiLeaderboardApiContract &
-  StocksApiContract &
   WechatHotApiContract &
   MoviesApiContract &
   RecentApiContract &
   RemindersApiContract &
   WatchlistApiContract &
   ReleaseNotesApiContract &
-  ThemeSyncApiContract &
+  ThemeControlApiContract &
   SelfUpdateApiContract &
   AiPromptsApiContract &
   TokenBudgetApiContract &
@@ -186,26 +182,8 @@ export function createApi(overrides: Record<string, any> = {}): RendererApi {
     assistantMemoryRemove: pick(overrides, "assistantMemoryRemove"),
     assistantMemoryClear: pick(overrides, "assistantMemoryClear"),
     assistantMemoryAutoExtract: pick(overrides, "assistantMemoryAutoExtract"),
-    // v2.10+ 基金管理
-    fundsList: pick(overrides, "fundsList"),
-    fundsAdd: pick(overrides, "fundsAdd"),
-    fundsUpdate: pick(overrides, "fundsUpdate"),
-    fundsRemove: pick(overrides, "fundsRemove"),
-    fundsRestore: pick(overrides, "fundsRestore"),
-    fundsSearch: pick(overrides, "fundsSearch"),
-    fundsBackfill: pick(overrides, "fundsBackfill"),
-    fundsNavFetch: pick(overrides, "fundsNavFetch"),
-    fundsNavFetchCodes: pick(overrides, "fundsNavFetchCodes"),
-    fundsNavState: pick(overrides, "fundsNavState"),
-    fundsHistoryList: pick(overrides, "fundsHistoryList"),
-    fundsNavHistory: pick(overrides, "fundsNavHistory"),
-    fundsIndexHistory: pick(overrides, "fundsIndexHistory"),
-    fundsSetNavSource: pick(overrides, "fundsSetNavSource"),
-    fundsAlertPrefsGet: pick(overrides, "fundsAlertPrefsGet"),
-    fundsAlertPrefsSet: pick(overrides, "fundsAlertPrefsSet"),
-    onFundsNavFetched: pick(overrides, "onFundsNavFetched"),
-    onFundsNavState: pick(overrides, "onFundsNavState"),
-    onFundsHistoryUpdated: pick(overrides, "onFundsHistoryUpdated"),
+    // v2.10+ 基金管理 pick 已随投资模块移除 (v3.4)
+
     // v2.11 提醒
     remindersList: pick(overrides, "remindersList"),
     remindersCreate: pick(overrides, "remindersCreate"),
@@ -223,19 +201,6 @@ export function createApi(overrides: Record<string, any> = {}): RendererApi {
     onMainError: pick(overrides, "onMainError"),
     // Universal "open URL in system browser" bridge (validates http/https in main).
     openUrl: pick(overrides, "openUrl"),
-    // 闲鱼嵌入 (v3.3: 主进程 WebContentsView)
-    goofishSync: pick(overrides, "goofishSync"),
-    goofishNav: pick(overrides, "goofishNav"),
-    goofishSnapshot: pick(overrides, "goofishSnapshot"),
-    goofishGetPrefs: pick(overrides, "goofishGetPrefs"),
-    goofishSetPrefs: pick(overrides, "goofishSetPrefs"),
-    goofishCheckNow: pick(overrides, "goofishCheckNow"),
-    goofishGetAuth: pick(overrides, "goofishGetAuth"),
-    onGoofishUrl: pick(overrides, "onGoofishUrl"),
-    onGoofishUnread: pick(overrides, "onGoofishUnread"),
-    onGoofishOpenRequest: pick(overrides, "onGoofishOpenRequest"),
-    onGoofishAlert: pick(overrides, "onGoofishAlert"),
-    onGoofishAuth: pick(overrides, "onGoofishAuth"),
     // 微博热搜 (v2.24.1, 原微信热搜 v2.24.0)
     wechatHotLoad: pick(overrides, "wechatHotLoad"),
     wechatHotRefresh: pick(overrides, "wechatHotRefresh"),
@@ -345,19 +310,7 @@ export function createApi(overrides: Record<string, any> = {}): RendererApi {
     cliPackagesFetch: pick(overrides, "cliPackagesFetch"),
     cliPackagesRefresh: pick(overrides, "cliPackagesRefresh"),
     cliPackagesToggleIgnore: pick(overrides, "cliPackagesToggleIgnore"),
-    // 选股分析 (阶段一): 筛选 + 搜索
-    stocksScreen: pick(overrides, "stocksScreen"),
-    stocksSearch: pick(overrides, "stocksSearch"),
-    // 阶段二: AI 推荐筛选条件
-    stocksAiAdvise: pick(overrides, "stocksAiAdvise"),
-    // 阶段三: 个股多角度分析 + AI 详情
-    stocksDetailAngles: pick(overrides, "stocksDetailAngles"),
-    stocksDetailAnalyze: pick(overrides, "stocksDetailAnalyze"),
-    // ponytail: 2026-07-07 P1-2 — 单条 angle 本地重解读
-    stocksAngleRefresh: pick(overrides, "stocksAngleRefresh"),
-    stocksAngleReload: pick(overrides, "stocksAngleReload"),
-    // 2026-07-07 — 诊断报告导出 PNG (主进程 capturePage + showSaveDialog)
-    stocksExportDiagnosisPng: pick(overrides, "stocksExportDiagnosisPng"),
+    // 选股分析 picks 已随投资模块移除 (v3.4)
     // Cmd+K command palette 全局搜索
     versionsCommandSearch: pick(overrides, "versionsCommandSearch"),
     // v2.50 (T5): 旧 renderer 兼容别名, 实际 preload 复用 check-updates 通道
@@ -367,20 +320,15 @@ export function createApi(overrides: Record<string, any> = {}): RendererApi {
     aiParseReadme: pick(overrides, "aiParseReadme"),
   // Release 更新追踪：抓取某仓库 recent releases
   githubFetchRelease: pick(overrides, "githubFetchRelease"),
-  // v2.83 密钥库：明文只在主进程流转
+  // 密钥存储（v2.83 底层保留; v3.4 起面板移除）：GitHub token 加密存取
   vaultList: pick(overrides, "vaultList"),
   vaultSet: pick(overrides, "vaultSet"),
   vaultDelete: pick(overrides, "vaultDelete"),
-  vaultReveal: pick(overrides, "vaultReveal"),
-  vaultCopy: pick(overrides, "vaultCopy"),
-  vaultExport: pick(overrides, "vaultExport"),
-  vaultImportLoad: pick(overrides, "vaultImportLoad"),
-  vaultImportApply: pick(overrides, "vaultImportApply"),
-  aiUseVaultKey: pick(overrides, "aiUseVaultKey"),
   // P-N: 上次停留的 nav
   getLastActiveNav: pick(overrides, "getLastActiveNav"),
   saveLastActiveNav: pick(overrides, "saveLastActiveNav"),
     // P10: 主题
+    themeGet: pick(overrides, "themeGet"),
     themeSet: pick(overrides, "themeSet"),
     onThemeChanged: pick(overrides, "onThemeChanged"),
   // AI 榜单排名模块 (v2.82): 仅两个白名单通道

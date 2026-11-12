@@ -9,12 +9,12 @@ describe("pulse-href", () => {
   it("round-trips navigate actions", () => {
     const href = actionToPulseHref({
       tool: "navigate",
-      params: { nav: "invest", tab: "stocks" },
+      params: { nav: "github" },
     });
-    expect(href).toBe("pulse://nav/invest?tab=stocks");
+    expect(href).toBe("pulse://nav/github");
     expect(parsePulseHref(href!)).toEqual({
       tool: "navigate",
-      params: { nav: "invest", tab: "stocks" },
+      params: { nav: "github" },
     });
   });
 

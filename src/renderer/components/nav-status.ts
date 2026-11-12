@@ -15,15 +15,10 @@
 import { ithomeArticles, ithomeDayStats } from "../ithome/store.ts";
 import { ithomeUnreadBadge } from "../ithome/store.ts";
 import { wechatHotUnreadBadge, wechatHotItems } from "../wechat-hot/store.ts";
-import { fundUnreadBadge, totalMetrics, holdings } from "../funds/fundStore.ts";
 import { aiUsageNavBadge, aiUsageSnapshot, aiUsageActiveProvider } from "../store/ai-usage-store.ts";
 import { githubProjects } from "../store/github-projects-store.ts";
-import { quoteCache } from "../metals/metalStore.ts";
-import { comparePoolCount } from "../stocks/comparePool.ts";
-import { results as stocksResults } from "../stocks/stockStore.ts";
 import { results as checkResults, apps as checkApps } from "../store.ts";
 import { todayShanghaiDateKey, articlesForDate } from "../ithome/news-utils.ts";
-import { goofishUnreadBadge } from "../goofish/store.ts";
 
 // ─── ctx 类型 ──────────────────────────────────────
 
@@ -32,20 +27,11 @@ export interface NavStatusCtx {
   // badge 源
   ithomeUnread: number;
   wechatHotUnread: number;
-  fundUnread: number;
   aiUsageNavBadge: number;
-  /** 闲鱼未读消息 (可选: 测试 emptyCtx 可省略) */
-  goofishUnread?: number;
   // news status 源
   ithomeDayStats: Record<string, { count?: number }> | null;
   ithomeArticles: any;
   wechatHotItems: any;
-  // invest status 源
-  holdings: any;
-  totalMetrics: { todayProfit?: number } | null;
-  quoteCache: any;
-  comparePoolCount: number;
-  stocksResults: any;
   // ai-usage status 源
   aiUsageActiveProvider: any;
   aiUsageSnapshot: any;
@@ -64,17 +50,10 @@ export function collectNavStatusCtx(): NavStatusCtx {
   return {
     ithomeUnread: ithomeUnreadBadge.value || 0,
     wechatHotUnread: wechatHotUnreadBadge.value || 0,
-    fundUnread: fundUnreadBadge.value || 0,
     aiUsageNavBadge: aiUsageNavBadge.value || 0,
-    goofishUnread: goofishUnreadBadge.value || 0,
     ithomeDayStats: ithomeDayStats.value,
     ithomeArticles: ithomeArticles.value,
     wechatHotItems: wechatHotItems.value,
-    holdings: holdings.value,
-    totalMetrics: totalMetrics.value,
-    quoteCache: quoteCache.value,
-    comparePoolCount: comparePoolCount.value || 0,
-    stocksResults: stocksResults.value,
     aiUsageActiveProvider: aiUsageActiveProvider.value,
     aiUsageSnapshot: aiUsageSnapshot.value,
     checkResults: checkResults.value,
@@ -93,12 +72,8 @@ export function getBadge(key: string, ctx: NavStatusCtx): number | null {
   switch (key) {
     case "news":
       return ctx.ithomeUnread + ctx.wechatHotUnread || null;
-    case "invest":
-      return ctx.fundUnread || null;
     case "ai-usage":
       return ctx.aiUsageNavBadge || null;
-    case "goofish":
-      return ctx.goofishUnread || null;
     default:
       return null;
   }
@@ -106,7 +81,7 @@ export function getBadge(key: string, ctx: NavStatusCtx): number | null {
 
 /**
  * 按 section 聚合未读总数 (IconRail section 图标角标用).
- * holdings = invest + ai-usage; system = versions.
+ * holdings = ai-usage; system = versions.
  */
 export function sectionBadge(sectionId: string, ctx: NavStatusCtx): number {
   switch (sectionId) {
@@ -115,9 +90,9 @@ export function sectionBadge(sectionId: string, ctx: NavStatusCtx): number {
       return news;
     }
     case "holdings":
-      return ctx.fundUnread + ctx.aiUsageNavBadge;
+      return ctx.aiUsageNavBadge;
     case "entertainment":
-      return ctx.goofishUnread || 0;
+      return 0;
     case "system":
       return 0; // versions 无未读角标语义
     default:
@@ -140,20 +115,6 @@ export function getStatus(key: string, ctx: NavStatusCtx): string | null {
       if (hotCount > 0) parts.push(`${hotCount} 热搜`);
       if (parts.length === 0) return "—";
       return parts.join(" · ");
-    }
-    case "invest": {
-      // 投资 nav 合并: status 按 funds → metals → stocks 优先级下探.
-      const pool = ctx.comparePoolCount || 0;
-      if (ctx.holdings && ctx.holdings.length > 0) {
-        const pnl = ctx.totalMetrics?.todayProfit ?? 0;
-        const sign = pnl >= 0 ? "+" : "−";
-        return `基金 今日 ${sign}¥${Math.abs(pnl).toFixed(2)} · 对比池 ${pool}`;
-      }
-      const q = ctx.quoteCache?.data?.["AU9999"];
-      if (q) return `黄金 ¥${q.price.toFixed(2)}/克 · 对比池 ${pool}`;
-      const sCount = ctx.stocksResults?.length || 0;
-      if (sCount > 0) return `选股 ${sCount} 条 · 对比池 ${pool}`;
-      return "—";
     }
     case "ai-usage": {
       const provider = ctx.aiUsageActiveProvider;

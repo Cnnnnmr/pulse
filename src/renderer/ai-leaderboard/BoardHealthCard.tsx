@@ -152,8 +152,8 @@ export function BoardHealthCard({
           ))}
           {aaMissingKey && (
             <span class="ai-lb-health__hint" role="note">
-              AA 需要API Key：在密钥库添加条目「artificial-analysis」，或在 .env 配置
-              ARTIFICIAL_ANALYSIS_API_KEY（Free tier 免费）
+              AA 需要API Key：在 .env 配置 ARTIFICIAL_ANALYSIS_API_KEY
+              （dev 启动会自动迁入本机加密存储；Free tier 免费）
             </span>
           )}
         </div>

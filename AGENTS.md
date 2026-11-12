@@ -12,10 +12,10 @@
  - `src/main/` — 主进程；测试通过 `dist-test` 构建产物加载。仅 `http-client`、`state-store`、`token-budget`、`log` 保留 CJS bridge，其余模块按当前 TypeScript/ESM 实现处理。
   - `src/main/ai-leaderboard/` — AI 榜单核心（fetcher 6 个 + aggregator + ranking + scheduler + types + normalize + cache）
   - `src/main/ipc/` — IPC handler（注册到 `ipcMain`）
- - `src/main/funds/`, `src/main/ithome/`, `src/main/wechat-hot/` — 业务域目录，以当前源码树为准
+ - `src/main/ithome/`, `src/main/wechat-hot/`, `src/main/vault/` — 业务域目录，以当前源码树为准（v3.4 已移除 invest/goofish 模块；`vault/` 仅保留 `secret-vault.ts` 加密存储基础设施，密钥库面板已删）
  - `src/renderer/` — 渲染进程（Preact + esbuild；源码以 `.ts`/`.tsx` 为主）
   - `src/renderer/ai-leaderboard/` — 榜单 UI（4 个视角 tab：Arena / AA / LiveBench / HuggingFace）
- - `src/config/` / `src/utils/` / `src/detectors/` / `src/metals/` / `src/funds/` / `src/stocks/` / `src/ai/` / `src/ai-sessions/` / `src/ai-usage/` / `src/workers/` / `src/release-notes/` — 业务模块以 TypeScript/ESM 为准；测试按当前构建脚本加载 `dist-test` 产物。生产 worker 由 `scripts/build-main.cjs` 生成到 `dist/workers/`。
+ - `src/config/` / `src/utils/` / `src/detectors/` / `src/ai/` / `src/ai-sessions/` / `src/ai-usage/` / `src/workers/` / `src/release-notes/` — 业务模块以 TypeScript/ESM 为准；测试按当前构建脚本加载 `dist-test` 产物。生产 worker 由 `scripts/build-main.cjs` 生成到 `dist/workers/`。
 - `tests/` — vitest 单元测试（main 测走 `dist-test/main/per-file/*.cjs`，renderer 测走 happy-dom）
 - `scripts/` — 构建脚本（`build-main.cjs` 产线：main + workers bundle / `build-main-ts.cjs` dev-test）
 - `docs/` — 架构文档

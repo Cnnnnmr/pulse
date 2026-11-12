@@ -10,7 +10,7 @@ describe("theme manager IPC synchronization", () => {
     document.documentElement.removeAttribute("data-theme");
     document.documentElement.removeAttribute("data-theme-source");
     themeSet.mockClear();
-    window.metalsApi = { themeSet } as any;
+    window.api = { themeSet } as any;
   });
 
   it("does not echo a main-process theme broadcast back to main", () => {

@@ -7,7 +7,7 @@
  *   3. sidenav-collapsed-light → 折叠 SideNav
  *
  * 不接 Electron: 静态 index.html + renderer-dist/*, 在 scripts/visual-serve.cjs 上.
- * window.api / pulse / metalsApi 全部 stub (避免 IPC invoke 卡 promise),
+ * window.api / pulse 全部 stub (避免 IPC invoke 卡 promise),
  * 让 AppShell 正常 boot 到 LibraryPage.
  *
  * 注意: tests/package.json 是 "type": "module", 这里必须 ESM 写法.
@@ -42,17 +42,8 @@ const stubIpc = `
       },
     });
 
-    const metalsStub = new Proxy({}, {
-      get(_, key) {
-        if (typeof key === "symbol") return undefined;
-        if (/^on[A-Z]/.test(key) || key.startsWith("subscribe")) return noop;
-        return empty;
-      },
-    });
-
     window.api = apiStub;
     window.pulse = pulseStub;
-    window.metalsApi = metalsStub;
     window.platformInfo = { platform: "darwin" };
 
     const fixed = new Date("2026-08-14T08:00:00Z").getTime();
@@ -156,21 +147,6 @@ test.skip("legacy side nav collapsed baseline was removed with IconRail", async 
   await expect(page).toHaveScreenshot("sidenav-collapsed-light.png", {
     fullPage: false,
   });
-});
-
-test("funds tab — light theme baseline (FundHeader 5 张空 summary)", async ({
-  page,
-}) => {
-  await page.emulateMedia({ colorScheme: "light" });
-  await page.addInitScript(() => {
-    try {
-      localStorage.setItem("app-theme-preference", "light");
-    } catch {}
-  });
-  await page.goto("/");
-  await waitForShell(page);
-  await openDrawerView(page, "holdings", "invest");
-  await expect(page).toHaveScreenshot("funds-light.png", { fullPage: false });
 });
 
 test("wechat-hot tab — light theme baseline (cooldown 倒计时 UI)", async ({

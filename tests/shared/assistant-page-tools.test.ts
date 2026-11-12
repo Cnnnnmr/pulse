@@ -7,14 +7,13 @@ import {
 import { resolveFcToolPolicy, buildOpenAiFcRequest } from "../../src/ai/fc-tool-policy";
 
 describe("assistant-page-tools", () => {
-  it("resolveAssistantPageKey handles invest and news sub tabs", () => {
-    expect(
-      resolveAssistantPageKey({ activeNav: "invest", investTab: "stocks" }),
-    ).toBe("invest:stocks");
+  it("resolveAssistantPageKey handles news sub tabs", () => {
     expect(
       resolveAssistantPageKey({ activeNav: "news", newsSubTab: "finance" }),
     ).toBe("news:finance");
     expect(resolveAssistantPageKey({ activeNav: "movies" })).toBe("movies");
+    // v3.4: invest 页面 key 已随投资模块移除
+    expect(resolveAssistantPageKey({ activeNav: "invest" })).toBe("invest");
   });
 
   it("resolveToolNamesForPage includes page-specific tools", () => {
@@ -38,7 +37,6 @@ describe("assistant-page-tools", () => {
       activeNav: "news",
       route: "news",
       newsSubTab: "ithome",
-      investTab: undefined,
     });
   });
 });

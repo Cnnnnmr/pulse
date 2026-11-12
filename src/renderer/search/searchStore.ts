@@ -23,13 +23,13 @@ export const isSearchOpen = signal(false);
 export const searchQuery = signal('');
 export const searchActiveSource = signal<SearchSource | null>(null); // null = 全部
 export const searchResults = signal<SearchResult[]>([]);
-export const searchCounts = signal<SearchCounts>({ news: 0, 'ai-task': 0, reminder: 0, fund: 0, app: 0 });
+export const searchCounts = signal<SearchCounts>({ news: 0, 'ai-task': 0, reminder: 0, app: 0 });
 export const searchSelectedIndex = signal(0);
 export const isSearching = signal(false);
 export const searchDataState = signal<DataState<SearchQueryResponse>>(
   createDataState({
     results: [],
-    counts: { news: 0, 'ai-task': 0, reminder: 0, fund: 0, app: 0 },
+    counts: { news: 0, 'ai-task': 0, reminder: 0, app: 0 },
   }),
 );
 
@@ -41,7 +41,7 @@ export function openSearch() {
   searchResults.value = [];
   searchDataState.value = createDataState({
     results: [],
-    counts: { news: 0, 'ai-task': 0, reminder: 0, fund: 0, app: 0 },
+    counts: { news: 0, 'ai-task': 0, reminder: 0, app: 0 },
   });
   searchSelectedIndex.value = 0;
 }
@@ -53,7 +53,7 @@ export function closeSearch() {
   isSearching.value = false;
   searchDataState.value = createDataState({
     results: [],
-    counts: { news: 0, 'ai-task': 0, reminder: 0, fund: 0, app: 0 },
+    counts: { news: 0, 'ai-task': 0, reminder: 0, app: 0 },
   });
   searchSelectedIndex.value = 0;
   if (debounceTimer) { clearTimeout(debounceTimer); debounceTimer = null; }
@@ -67,10 +67,10 @@ export function setSearchQuery(q: string) {
   debounceTimer = setTimeout(async () => {
     if (!queryStr.trim()) {
       searchResults.value = [];
-      searchCounts.value = { news: 0, 'ai-task': 0, reminder: 0, fund: 0, app: 0 };
+      searchCounts.value = { news: 0, 'ai-task': 0, reminder: 0, app: 0 };
       searchDataState.value = createDataState({
         results: [],
-        counts: { news: 0, 'ai-task': 0, reminder: 0, fund: 0, app: 0 },
+        counts: { news: 0, 'ai-task': 0, reminder: 0, app: 0 },
       });
       return;
     }

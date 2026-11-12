@@ -5,15 +5,6 @@ import { DIGEST_QUERY_PROMPT } from "../../shared/digest-labels.ts";
 export function getChatSuggestions(activeNav: string): string[] {
   const base = ["有哪些应用需要更新？"];
   switch (activeNav) {
-    case "invest":
-      return [
-        "我的基金盈亏怎样？",
-        "黄金行情怎么样？",
-        "推荐低估值选股策略",
-        "这只股票诊断怎么样？",
-        "搜索茅台股票",
-        ...base,
-      ];
     case "news":
       return [
         DIGEST_QUERY_PROMPT,
@@ -41,7 +32,6 @@ export function getChatSuggestions(activeNav: string): string[] {
         DIGEST_QUERY_PROMPT,
         "最近有什么热映电影？",
         "我有什么提醒？",
-        "我的基金盈亏怎样？",
         ...base,
       ];
     case "movies":

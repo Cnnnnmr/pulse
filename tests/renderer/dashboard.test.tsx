@@ -50,16 +50,10 @@ vi.mock("../../src/renderer/components/nav-status.ts", async (importOriginal) =>
     collectNavStatusCtx: () => ({
       ithomeUnread: 0,
       wechatHotUnread: 0,
-      fundUnread: 0,
       aiUsageNavBadge: 0,
       ithomeDayStats: null,
       ithomeArticles: null,
       wechatHotItems: null,
-      holdings: null,
-      totalMetrics: null,
-      quoteCache: null,
-      comparePoolCount: 0,
-      stocksResults: null,
       aiUsageActiveProvider: null,
       aiUsageSnapshot: null,
       checkResults: null,
@@ -145,14 +139,13 @@ describe("Dashboard — buildAttentionItems (关注清单派生)", () => {
     expect(items[0]).toMatchObject({ key: "github", value: "2 个新 release" });
   });
 
-  it("资讯未读 / 持仓动态 / AI 用量≥80% 各出一项; 排序 versions > github > news", async () => {
+  it("资讯未读 / AI 用量≥80% 各出一项; 排序 versions > github > news", async () => {
     const { buildAttentionItems } = await import(
       "../../src/renderer/components/Dashboard.tsx"
     );
     const items = buildAttentionItems({
       ithomeUnread: 3,
       wechatHotUnread: 2,
-      fundUnread: 1,
       aiUsageActiveProvider: "minimax",
       aiUsageSnapshot: { minimax: { windows: { weekly: { usedPercent: 87 } } } },
       githubProjects: [{ latestVersion: "2", lastSeenVersion: "1" }],
@@ -162,7 +155,6 @@ describe("Dashboard — buildAttentionItems (关注清单派生)", () => {
       "versions",
       "github",
       "news",
-      "invest",
       "ai-usage",
     ]);
   });
@@ -195,10 +187,10 @@ describe("Dashboard — Tiles 按 section 分组", () => {
     expect(labels).toEqual(["资讯", "持仓", "系统", "娱乐"]);
   });
 
-  it("tiles 数 = NAV_REGISTRY 数 (10 个非 home module, v3.3 加 goofish)", () => {
+  it("tiles 数 = NAV_REGISTRY 数 (7 个非 home module, v3.4 移除 invest/goofish/vault)", () => {
     const { container } = render(<Dashboard />);
     const tiles = container.querySelectorAll(".dashboard-tile");
-    expect(tiles.length).toBe(10);
+    expect(tiles.length).toBe(7);
   });
 });
 
@@ -222,8 +214,8 @@ describe("Dashboard — Recent 条件渲染", () => {
 
   it("recent 有数据 → 渲染 .dashboard-recent + item 列表 (上限 5 条, v3.3 右栏竖排)", () => {
     mockRecent = Array.from({ length: 10 }, (_, i) => ({
-      kind: "fund-view",
-      title: `基金 ${i}`,
+      kind: "ithome-view",
+      title: `资讯 ${i}`,
       ts: Date.now() - i * 60_000,
     }));
     const { container } = render(<Dashboard />);

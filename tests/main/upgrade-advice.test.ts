@@ -9,7 +9,7 @@ import path from "path";
 import { createRequire } from "module";
 
 const _require = createRequire(import.meta.url);
-const { requireMain, requirePlatform, requireUtils, requireConfig, requireDetector, requireMetals, requireFunds, requireStocks, requireAi, requireAiSessions, requireAiUsage, requireWorkers, requireReleaseNotes } = _require("../_setup/require-main.cjs");
+const { requireMain, requirePlatform, requireUtils, requireConfig, requireDetector, requireAi, requireAiSessions, requireAiUsage, requireWorkers, requireReleaseNotes } = _require("../_setup/require-main.cjs");
 const chatCompletion = vi.fn();
 const sharedLlm = requireAi("shared-llm");
 sharedLlm.chatCompletion = chatCompletion;

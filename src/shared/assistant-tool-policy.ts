@@ -105,7 +105,6 @@ export const TOOL_POLICY: Record<string, ToolPolicy> = {
   open_movie_detail: { risk: "allow", execution: "renderer" },
   open_finance_article: { risk: "allow", execution: "renderer" },
   open_ithome_article: { risk: "allow", execution: "renderer" },
-  open_stock_diagnosis: { risk: "allow", execution: "renderer" },
 
   // ---- 需确认的动作（有副作用） ----
   upgrade_app: { risk: "ask", execution: "renderer", guard: guardAppMonitored },
@@ -118,13 +117,9 @@ export const TOOL_POLICY: Record<string, ToolPolicy> = {
   remove_concert_watch: { risk: "allow", execution: "renderer" },
   refresh_concerts: { risk: "allow", execution: "renderer" },
 
-  // ===== 主进程执行域（20）=====
+  // ===== 主进程执行域 =====
   // ---- 查询类（只读） ----
   query_apps: { risk: "allow", execution: "main" },
-  query_funds: { risk: "allow", execution: "main" },
-  query_stocks: { risk: "allow", execution: "main" },
-  query_stock_diagnosis: { risk: "allow", execution: "main" },
-  query_metals: { risk: "allow", execution: "main" },
   query_movies: { risk: "allow", execution: "main" },
   query_digest: { risk: "allow", execution: "main" },
   query_leaderboard: { risk: "allow", execution: "main" },
@@ -138,7 +133,6 @@ export const TOOL_POLICY: Record<string, ToolPolicy> = {
   // ---- AI 解读类（消耗 token，只读） ----
   interpret_finance: { risk: "allow", execution: "main" },
   summarize_ithome: { risk: "allow", execution: "main" },
-  advise_stocks: { risk: "allow", execution: "main" },
 
   // ---- 长期记忆 ----
   remember_fact: { risk: "allow", execution: "main" },

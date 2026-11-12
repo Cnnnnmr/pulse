@@ -117,7 +117,7 @@ const githubBackupService = createGithubBackupService({
   getDensity: () => githubDensity.value,
   setDensity: setGithubDensity,
   getToken: () => githubToken.value,
-  // v2.83：token 迁入密钥库后 renderer 不再持有明文，旧备份里的 token 不回填
+  // v2.83：token 迁入本机加密存储后 renderer 不再持有明文，旧备份里的 token 不回填
   setToken: () => {},
   persist,
 });

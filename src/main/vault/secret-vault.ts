@@ -13,7 +13,7 @@
  *   - 日志与错误信息不得带出 value。
  */
 
-import type { VaultEntryMeta, VaultListResponse, VaultMutationResponse, VaultRevealResponse, VaultCopyResponse, VaultDeleteResponse } from "../../shared/ipc-contracts";
+import type { VaultEntryMeta, VaultListResponse, VaultMutationResponse, VaultDeleteResponse } from "../../shared/ipc-contracts";
 
 import fs from "fs";
 import path from "path";
@@ -23,9 +23,6 @@ import crypto from "crypto";
 
 let _safeStorageOverride: any = null;
 let _userDataDirOverride: any = null;
-let _clipboardOverride: any = null;
-let _setTimeoutOverride: ((_fn: () => void, _ms: number) => unknown) | null = null;
-let _clearTimeoutOverride: ((_id: unknown) => void) | null = null;
 
 export function __setSafeStorageForTest(safeStorage: any) {
   _safeStorageOverride = safeStorage || null;
@@ -33,19 +30,9 @@ export function __setSafeStorageForTest(safeStorage: any) {
 export function __setUserDataDirForTest(dir: any) {
   _userDataDirOverride = dir || null;
 }
-export function __setClipboardForTest(clipboard: any) {
-  _clipboardOverride = clipboard || null;
-}
-export function __setTimersForTest(setTimeoutFn: any, clearTimeoutFn: any) {
-  _setTimeoutOverride = setTimeoutFn || null;
-  _clearTimeoutOverride = clearTimeoutFn || null;
-}
 export function __resetForTest() {
   _safeStorageOverride = null;
   _userDataDirOverride = null;
-  _clipboardOverride = null;
-  _setTimeoutOverride = null;
-  _clearTimeoutOverride = null;
 }
 
 function _tryGetSafeStorage() {
@@ -67,15 +54,6 @@ function _tryGetUserDataDir() {
   }
 }
 
-function _tryGetClipboard() {
-  if (_clipboardOverride) return _clipboardOverride;
-  try {
-    return require("electron").clipboard;
-  } catch {
-    return null;
-  }
-}
-
 function _logWarn(msg: string) {
   try {
     const { mainLog } = require("../log.ts");
@@ -88,8 +66,6 @@ function _logWarn(msg: string) {
 // ─── 路径与常量 ──────────────────────────────────────
 
 const INDEX_VERSION = 1;
-/** 复制后剪贴板里仍是被复制的值时，自动清空的秒数 */
-export const CLIPBOARD_CLEAR_AFTER_SEC = 30;
 const NAME_MAX_LEN = 100;
 const CATEGORY_MAX_LEN = 50;
 const NOTE_MAX_LEN = 500;
@@ -558,22 +534,6 @@ export function deleteEntry(id: unknown): VaultDeleteResponse {
   return { ok: true };
 }
 
-/** 显式查看明文（单条动作，renderer 只在用户点击「显示」时调用）。 */
-export function revealEntry(id: unknown): VaultRevealResponse {
-  if (typeof id !== "string" || !id) return { ok: false, reason: "invalid_id" };
-  if (!encryptionAvailable()) return { ok: false, reason: "no_safe_storage" };
-  if (!readIndex().some((e) => e.id === id)) {
-    return { ok: false, reason: "not_found" };
-  }
-  const blob = readBlob(id);
-  if (!blob) return { ok: false, reason: "decrypt_failed" };
-  return {
-    ok: true,
-    value: blob.value,
-    fields: blob.fields.map((f) => ({ label: f.label, value: f.value })),
-  };
-}
-
 /** 按 id 取解密载荷（主进程内部用：导出、AI 设置引用）；不存在/解密失败 → null。 */
 export function readEntryFull(
   id: unknown,
@@ -582,63 +542,6 @@ export function readEntryFull(
   if (!encryptionAvailable()) return null;
   if (!readIndex().some((e) => e.id === id)) return null;
   return readBlob(id);
-}
-
-// ─── 剪贴板 ──────────────────────────────────────────
-
-let _pendingClearTimer: unknown = null;
-
-function _scheduleClipboardClear(value: string) {
-  const setFn = _setTimeoutOverride || ((_fn: () => void, _ms: number) => setTimeout(_fn, _ms));
-  const clearFn = _clearTimeoutOverride || ((_id: unknown) => clearTimeout(_id as any));
-  if (_pendingClearTimer !== null) clearFn(_pendingClearTimer);
-  _pendingClearTimer = setFn(() => {
-    _pendingClearTimer = null;
-    const clipboard = _tryGetClipboard();
-    if (!clipboard) return;
-    try {
-      // 只在剪贴板仍是我们复制的值时清空，避免覆盖用户后续复制的内容
-      if (clipboard.readText() === value) {
-        clipboard.writeText("");
-      }
-    } catch {
-      /* noop */
-    }
-  }, CLIPBOARD_CLEAR_AFTER_SEC * 1000);
-}
-
-/**
- * 主进程写剪贴板；renderer 不经手明文。
- * fieldLabel 缺省 = 复制主密钥值；传字段名 = 复制该附加字段。
- */
-export function copyEntry(id: unknown, fieldLabel?: unknown): VaultCopyResponse {
-  if (typeof id !== "string" || !id) return { ok: false, reason: "invalid_id" };
-  if (!encryptionAvailable()) return { ok: false, reason: "no_safe_storage" };
-  if (!readIndex().some((e) => e.id === id)) {
-    return { ok: false, reason: "not_found" };
-  }
-  const blob = readBlob(id);
-  if (!blob) return { ok: false, reason: "decrypt_failed" };
-  let copied = blob.value;
-  if (typeof fieldLabel === "string" && fieldLabel) {
-    const field = blob.fields.find(
-      (f) => f.label.toLowerCase() === fieldLabel.toLowerCase(),
-    );
-    if (!field) return { ok: false, reason: "field_not_found" };
-    copied = field.value;
-  }
-  const clipboard = _tryGetClipboard();
-  if (!clipboard || typeof clipboard.writeText !== "function") {
-    return { ok: false, reason: "no_clipboard" };
-  }
-  try {
-    clipboard.writeText(copied);
-    _scheduleClipboardClear(copied);
-    return { ok: true, clearAfterSec: CLIPBOARD_CLEAR_AFTER_SEC };
-  } catch (err: any) {
-    _logWarn(`[vault] 写剪贴板失败: ${err && err.message}`);
-    return { ok: false, reason: "clipboard_failed" };
-  }
 }
 
 /**

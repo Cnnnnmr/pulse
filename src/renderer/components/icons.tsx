@@ -254,23 +254,12 @@ const APP_CATEGORY_ICON: Record<string, IconComponent> = {
   other: IconPackage,
 };
 
-const FUND_CATEGORY_ICON: Record<string, IconComponent> = {
-  all: IconLayers,
-  stock: IconTrendingUp,
-  bond: IconBarChart,
-  money: IconCoin,
-  qdii: IconGlobe,
-  other: IconPackage,
-};
-
-/** 分类 tab / 行内标签 — 按 category id 渲染 SVG */
-export function CategoryTabIcon({ id, domain = 'app', size = 14 }: {
+/** 分类 tab / 行内标签 — 按 category id 渲染 SVG (v3.4: fund domain 已随投资模块移除) */
+export function CategoryTabIcon({ id, size = 14 }: {
   id: string;
-  domain?: 'app' | 'fund';
   size?: number;
 }) {
-  const map = domain === 'fund' ? FUND_CATEGORY_ICON : APP_CATEGORY_ICON;
-  const Icon = map[id] || IconPackage;
+  const Icon = APP_CATEGORY_ICON[id] || IconPackage;
   return <Icon size={size} />;
 }
 
@@ -427,25 +416,10 @@ export function IconTicket({ size = 18 }: { size?: number }) {
   );
 }
 
-/* 钥匙 — 密钥库 nav 图标 */
-export function IconKey({ size = 18 }: { size?: number }) {
-  return (
-    <Svg size={size}>
-      <circle cx="8" cy="15" r="4.5" />
-      <path d="M11.2 11.8 L20 3" />
-      <path d="M16.5 6.5 L19.5 9.5" />
-      <path d="M13.5 9.5 L15.8 11.8" />
-    </Svg>
-  );
-}
-
 const NAV_ICON: Record<string, IconComponent> = {
   ithome: IconNews,
   news: IconNews,
   'wechat-hot': IconFlame,
-  funds: IconCoin,
-  invest: IconCoin,
-  metals: IconMedal,
   'ai-usage': IconBarChart,
   'ai-leaderboard': IconBarChart,
   versions: IconRefresh,
@@ -455,8 +429,6 @@ const NAV_ICON: Record<string, IconComponent> = {
   github: IconLayers,
   movies: IconFilm,
   concerts: IconTicket,
-  goofish: IconTag,
-  vault: IconKey,
 };
 
 export function NavIcon({ navKey, size = 18 }: { navKey: string; size?: number }) {
@@ -466,23 +438,11 @@ export function NavIcon({ navKey, size = 18 }: { navKey: string; size?: number }
 
 const WATCHLIST_TYPE_ICON: Record<string, IconComponent> = {
   app: IconStar,
-  fund: IconCoin,
   keyword: IconSearch,
-  metal: IconMedal,
 };
 
 export function WatchlistTypeIcon({ type, size = 14 }: { type: string; size?: number }) {
   const Icon = WATCHLIST_TYPE_ICON[type] || IconStar;
-  return <Icon size={size} />;
-}
-
-const FUND_TAB_ICON: Record<string, IconComponent> = {
-  holdings: IconList,
-  pnl: IconTrendingUp,
-};
-
-export function FundTabIcon({ tabId, size = 14 }: { tabId: string; size?: number }) {
-  const Icon = FUND_TAB_ICON[tabId] || IconList;
   return <Icon size={size} />;
 }
 
@@ -679,7 +639,6 @@ const SEARCH_SOURCE_ICON: Record<string, IconComponent> = {
   news: IconNews,
   'ai-task': IconBot,
   reminder: IconClock,
-  fund: IconBarChart,
   app: IconRefresh,
 };
 
@@ -693,7 +652,6 @@ const DIGEST_SECTION_ICON: Record<string, IconComponent> = {
   updates: IconArrowUp,
   hot: IconFlame,
   news: IconNews,
-  funds: IconTrendingUp,
   ai_usage: IconAlert,
   ai_movers: IconBarChart,
   github_releases: IconLayers,
@@ -712,11 +670,6 @@ const RECENT_ACTIVITY_ICON: Record<string, IconComponent> = {
   'reminder-fire': IconBell,
   'reminder-done': IconCheck,
   'reminder-dismissed': IconX,
-  'fund-view': IconCoin,
-  'fund-add': IconCoin,
-  'fund-update': IconEdit,
-  'fund-remove': IconX,
-  'fund-nav-fetch': IconRefresh,
   'ithome-view': IconNews,
   'ithome-favorite': IconStar,
   'ithome-summary': IconSparkles,

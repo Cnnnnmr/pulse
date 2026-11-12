@@ -13,10 +13,10 @@ test.use({
 test("small dashboard keeps recent activity below system tile", async ({ page }) => {
   await page.addInitScript(() => {
     const entries = [
-      { kind: "fund-nav-fetch", title: "fund-nav-fetch", ts: Date.now() - 2 * 3600_000 },
-      { kind: "fund-view", title: "fund-view", ts: Date.now() - 2 * 3600_000 },
+      { kind: "ithome-view", title: "ithome-view", ts: Date.now() - 2 * 3600_000 },
+      { kind: "ithome-favorite", title: "ithome-favorite", ts: Date.now() - 2 * 3600_000 },
       { kind: "app-check", title: "app-check", ts: Date.now() - 2 * 3600_000 },
-      { kind: "fund-nav-fetch", title: "fund-nav-fetch", ts: Date.now() - 2 * 3600_000 },
+      { kind: "ithome-view", title: "ithome-view", ts: Date.now() - 2 * 3600_000 },
     ];
     const stub = new Proxy({}, {
       get(_, key) {
@@ -29,7 +29,6 @@ test("small dashboard keeps recent activity below system tile", async ({ page })
     });
     window.api = stub;
     window.pulse = stub;
-    window.metalsApi = stub;
     window.platformInfo = { platform: "darwin" };
     localStorage.setItem("app-theme-preference", "light");
   });

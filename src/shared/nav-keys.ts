@@ -23,15 +23,12 @@
 export type NavKey =
   | 'home'
   | 'news'
-  | 'invest'
   | 'ai-usage'
   | 'versions'
   | 'github'
   | 'ai-leaderboard'
   | 'movies'
-  | 'concerts'
-  | 'goofish'
-  | 'vault';
+  | 'concerts';
 
 export type NavSectionId = 'news' | 'holdings' | 'system' | 'entertainment';
 
@@ -129,25 +126,6 @@ export const NAV_REGISTRY: NavRegistryEntry[] = [
     subtitle: '演唱会实时票价监控',
   },
   {
-    key: 'goofish',
-    label: '闲鱼',
-    tooltip: '闲鱼 web 版嵌入浏览/搜索 (v3.3)',
-    accent: 'orange',
-    icon: 'tag',
-    section: 'entertainment',
-    homeTitle: '闲鱼',
-    subtitle: '闲鱼 web 版浏览/搜索',
-  },
-  {
-    key: 'invest',
-    label: '投资',
-    tooltip: '基金 + 贵金属 + 选股 (合并 tab)',
-    accent: 'orange',
-    icon: 'coin',
-    section: 'holdings',
-    subtitle: '基金 + 贵金属 + 选股',
-  },
-  {
     key: 'ai-usage',
     label: 'AI coding plan 用量',
     tooltip: 'Minimax coding plan 配额 (v2.13)',
@@ -168,16 +146,6 @@ export const NAV_REGISTRY: NavRegistryEntry[] = [
     subtitle: 'App 版本监控',
     prefsSegment: 'updates',
   },
-  {
-    key: 'vault',
-    label: '密钥库',
-    tooltip: 'Token / API key 加密管理 (v2.83)',
-    accent: 'indigo',
-    icon: 'key',
-    section: 'system',
-    homeTitle: '密钥库',
-    subtitle: 'Token / API key 加密管理',
-  },
 ];
 
 // ─── 派生集合 (下游直接 import, 不再各自维护) ────────
@@ -195,9 +163,6 @@ export const ALL_NAV_KEYS: ReadonlySet<string> = new Set(['home', ...NAV_KEYS_LI
 export const LEGACY_NAV_ALIAS: Record<string, NavKey> = {
   ithome: 'news',
   'wechat-hot': 'news',
-  funds: 'invest',
-  metals: 'invest',
-  stocks: 'invest',
 };
 
 /** nav key → tray prefs segment (不在此表的 nav 固定可见) */

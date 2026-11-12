@@ -2,16 +2,11 @@
  * src/renderer/assistant/page-context.ts
  *
  * 收集当前页面上下文，注入 AI 助手 system prompt.
+ * v3.4: invest (funds/stocks 诊断) 页面上下文已随投资模块移除.
  */
-import { activeNav, investPrimary } from "../nav/navStore.ts";
+import { activeNav } from "../nav/navStore.ts";
 import { currentRoute } from "../store/route-store.ts";
 import { apps, results } from "../store/check-store.ts";
-import {
-  diagnosisStock,
-  stockDiagnosisCode,
-  diagnosisState,
-} from "../stocks/diagnosisStore.ts";
-import { holdings, totalMetrics } from "../funds/fundStore.ts";
 import {
   activeView,
   activeBoard,
@@ -51,15 +46,6 @@ import {
 export type PageContextSnapshot = {
   activeNav: string;
   route: string;
-  investTab?: string;
-  currentStock?: { code: string; name?: string };
-  stockDiagnosis?: { overall?: number; status?: string };
-  fundsSummary?: {
-    count: number;
-    marketValue?: number;
-    profit?: number;
-    profitPct?: number;
-  };
   leaderboard?: { view: string; board: string; top: string[] };
   digestPreview?: { date?: string; headlines: string[] };
   github?: {
@@ -94,46 +80,6 @@ export function collectPageContext(): PageContextSnapshot {
 
   if (nav === "news") {
     ctx.newsSubTab = newsSubTab.value;
-  }
-
-  if (nav === "invest") {
-    ctx.investTab = investPrimary.value;
-    if (investPrimary.value === "funds") {
-      const list = holdings.value || [];
-      const m = totalMetrics.value;
-      if (list.length > 0) {
-        ctx.fundsSummary = {
-          count: list.length,
-          marketValue: m?.totalMarketValue,
-          profit: m?.totalProfit,
-          profitPct: m?.totalProfitPct,
-        };
-      }
-    }
-    if (investPrimary.value === "stocks") {
-      const stock = diagnosisStock.value as { code?: string; name?: string } | null;
-      const code = stockDiagnosisCode.value || (stock && stock.code);
-      if (code) {
-        ctx.currentStock = {
-          code: String(code),
-          name: stock && stock.name ? String(stock.name) : undefined,
-        };
-        ctx.selection!.stock = {
-          code: String(code),
-          name: stock && stock.name ? String(stock.name) : undefined,
-        };
-        const ds = diagnosisState.value as {
-          status?: string;
-          scores?: { overall?: number } | null;
-        };
-        if (ds?.scores?.overall != null || ds?.status) {
-          ctx.stockDiagnosis = {
-            overall: ds.scores?.overall ?? undefined,
-            status: ds.status,
-          };
-        }
-      }
-    }
   }
 
   if (nav === "ai-leaderboard") {
@@ -302,27 +248,6 @@ export function collectPageContext(): PageContextSnapshot {
 
 export function formatPageContextForPrompt(ctx: PageContextSnapshot): string {
   const lines = [`activeNav=${ctx.activeNav}`, `route=${ctx.route}`];
-  if (ctx.investTab) lines.push(`investTab=${ctx.investTab}`);
-  if (ctx.fundsSummary) {
-    const f = ctx.fundsSummary;
-    const profitStr =
-      f.profit != null
-        ? `${f.profit >= 0 ? "+" : ""}${f.profit.toFixed(2)}`
-        : "?";
-    const pctStr =
-      f.profitPct != null ? ` (${f.profitPct >= 0 ? "+" : ""}${f.profitPct.toFixed(2)}%)` : "";
-    lines.push(
-      `funds: ${f.count}只, 市值${f.marketValue?.toFixed(2) ?? "?"}, 盈亏${profitStr}${pctStr}`,
-    );
-  }
-  if (ctx.currentStock) {
-    lines.push(
-      `currentStock=${ctx.currentStock.name || ctx.currentStock.code} (${ctx.currentStock.code})`,
-    );
-  }
-  if (ctx.stockDiagnosis?.overall != null) {
-    lines.push(`stockDiagnosisScore=${ctx.stockDiagnosis.overall}/10`);
-  }
   if (ctx.leaderboard) {
     lines.push(
       `leaderboard: view=${ctx.leaderboard.view}, board=${ctx.leaderboard.board}` +
@@ -388,7 +313,6 @@ export function formatPageContextForPrompt(ctx: PageContextSnapshot): string {
   const entities = buildPageContextEntities({
     activeNav: ctx.activeNav,
     route: ctx.route,
-    investTab: ctx.investTab,
     newsSubTab: ctx.newsSubTab,
     selection: ctx.selection || {},
     visibleMovies: ctx.visibleMovies,
@@ -400,7 +324,6 @@ export function formatPageContextForPrompt(ctx: PageContextSnapshot): string {
 const NAV_LABELS: Record<string, string> = {
   home: "首页",
   versions: "版本检查",
-  invest: "投资",
   news: "资讯",
   github: "GitHub",
   concerts: "演出",
@@ -409,19 +332,9 @@ const NAV_LABELS: Record<string, string> = {
   "ai-usage": "AI 用量",
 };
 
-const INVEST_TAB_LABELS: Record<string, string> = {
-  funds: "基金",
-  metals: "贵金属",
-  stocks: "股票",
-};
-
 /** 输入区旁展示的简短页面上下文标签 */
 export function formatPageContextBadge(ctx: PageContextSnapshot): string {
   const nav = NAV_LABELS[ctx.activeNav] || ctx.activeNav;
-  if (ctx.activeNav === "invest" && ctx.investTab) {
-    const tab = INVEST_TAB_LABELS[ctx.investTab] || ctx.investTab;
-    return `${nav} · ${tab}`;
-  }
   if (ctx.activeNav === "news" && ctx.route) {
     return `${nav} · ${ctx.route}`;
   }
@@ -433,14 +346,6 @@ export function formatPageContextSnippet(ctx: PageContextSnapshot): string {
   const parts = [formatPageContextBadge(ctx)];
   if (ctx.appsSummary && ctx.appsSummary.hasUpdate > 0) {
     parts.push(`${ctx.appsSummary.hasUpdate} 个应用待更新`);
-  }
-  if (ctx.fundsSummary && ctx.fundsSummary.count > 0) {
-    parts.push(`持仓 ${ctx.fundsSummary.count} 只基金`);
-  }
-  if (ctx.currentStock?.name || ctx.currentStock?.code) {
-    parts.push(
-      `股票 ${ctx.currentStock.name || ctx.currentStock.code}`,
-    );
   }
   if (ctx.digestPreview?.headlines?.length) {
     parts.push(`${DIGEST_UI_TITLE} ${ctx.digestPreview.headlines[0]}`);

@@ -3,7 +3,7 @@
  * 加新跳转：pulse-href parse + 在此 register 一条 handler.
  */
 
-import { setActiveNav, goInvest } from "../nav/navStore.ts";
+import { setActiveNav } from "../nav/navStore.ts";
 import { navigateTo } from "../store/route-store.ts";
 import { openSearch } from "../search/searchStore.ts";
 import { navigateToResult } from "../search/search-nav.ts";
@@ -31,7 +31,6 @@ import { openMovieDetail, resolveMovieIdByQuery } from "../movies/store.ts";
 import { setNewsSubTab } from "../news/newsStore.ts";
 import { openFinanceArticle } from "../finance/financeStore.ts";
 import { openIthomeArticle } from "../ithome/store.ts";
-import { openDiagnosis } from "../stocks/diagnosisStore.ts";
 import { api } from "../api.ts";
 import { normalizeNavKey } from "../../shared/nav-normalize.ts";
 import { NAV_REGISTRY } from "../../shared/nav-keys.ts";
@@ -65,15 +64,6 @@ function titleOrQuery(params: RendererActionParams): string {
 const handleNavigate: RendererActionHandler = (params) => {
   const nav = normalizeNavKey(strParam(params, "nav"));
   if (!nav) return;
-  if (nav === "invest" && typeof params.tab === "string") {
-    goInvest(params.tab);
-    showToast(
-      `已切换到投资 · ${params.tab === "stocks" ? "股票" : params.tab === "metals" ? "贵金属" : "基金"}`,
-      "info",
-      2200,
-    );
-    return;
-  }
   setActiveNav(nav);
   if (nav === "news" && typeof params.subTab === "string") {
     setNewsSubTab(params.subTab);
@@ -224,23 +214,6 @@ const handleOpenIthomeArticle: RendererActionHandler = (params) => {
   showToast(`已打开 IT 资讯${title ? `：${title}` : ""}`, "info", 2200);
 };
 
-const handleOpenStockDiagnosis: RendererActionHandler = async (params) => {
-  goInvest("stocks");
-  let code = strParam(params, "code");
-  const name = titleOrQuery(params) || strParam(params, "name");
-  if (!code && name && typeof api.stocksSearch === "function") {
-    const resp = await api.stocksSearch(name);
-    const hit = resp?.results?.[0];
-    if (hit?.code) code = String(hit.code);
-  }
-  if (!code) {
-    showToast(`未找到股票：${name || "?"}`, "error", 3000);
-    return;
-  }
-  openDiagnosis(api, { code, name: name || code });
-  showToast(`已打开 ${name || code} 诊断`, "info", 2200);
-};
-
 const handleRefreshConcerts: RendererActionHandler = async () => {
   const ok = await refreshConcerts();
   showToast(ok ? "演出票价已刷新" : "刷新失败", ok ? "info" : "error", 3000);
@@ -298,7 +271,6 @@ export const RENDERER_ACTION_HANDLERS: Record<string, RendererActionHandler> = {
   open_movie_detail: handleOpenMovieDetail,
   open_finance_article: handleOpenFinanceArticle,
   open_ithome_article: handleOpenIthomeArticle,
-  open_stock_diagnosis: handleOpenStockDiagnosis,
   refresh_concerts: handleRefreshConcerts,
   add_concert_watch: handleAddConcertWatch,
   remove_concert_watch: handleRemoveConcertWatch,

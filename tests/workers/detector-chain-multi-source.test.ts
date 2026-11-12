@@ -12,7 +12,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { createRequire } from "node:module";
 const _require = createRequire(import.meta.url);
-const { requireMain, requirePlatform, requireUtils, requireConfig, requireDetector, requireMetals, requireFunds, requireStocks, requireAi, requireAiSessions, requireAiUsage, requireWorkers, requireReleaseNotes, mainArtifactPath, platformArtifactPath, detectorArtifactPath, workersArtifactPath } = _require("../_setup/require-main.cjs");
+const { requireMain, requirePlatform, requireUtils, requireConfig, requireDetector, requireAi, requireAiSessions, requireAiUsage, requireWorkers, requireReleaseNotes, mainArtifactPath, platformArtifactPath, detectorArtifactPath, workersArtifactPath } = _require("../_setup/require-main.cjs");
 import { runDetectorChain } from "../../src/workers/detector-chain.ts";
 import { MockHttp, makeCtx } from "../helpers/mock-http";
 

@@ -109,11 +109,11 @@ export function setThemePreference(
   try {
     if (
       typeof window !== "undefined" &&
-      window.metalsApi &&
+      window.api &&
       syncMain &&
-      typeof window.metalsApi.themeSet === "function"
+      typeof window.api.themeSet === "function"
     ) {
-      window.metalsApi.themeSet(m).catch(() => {});
+      window.api.themeSet(m).catch(() => {});
     }
   } catch {
     /* ignore */
@@ -138,8 +138,8 @@ export function initTheme() {
   if (typeof window === "undefined") return;
 
   // ponytail: 启动时主动从主进程拉 system 真实状态, 校正 matchMedia 不准的情况.
-  if (window.metalsApi && typeof window.metalsApi.themeGet === "function") {
-    window.metalsApi
+  if (window.api && typeof window.api.themeGet === "function") {
+    window.api
       .themeGet()
       .then((res: any) => {
         if (!res) return;
@@ -153,7 +153,7 @@ export function initTheme() {
         }
         // 主进程如果没记录偏好, push 当前 localStorage 过去, 同步.
         if (res.mode !== getThemePreference()) {
-          window.metalsApi.themeSet(getThemePreference()).catch(() => {});
+          window.api.themeSet(getThemePreference()).catch(() => {});
         }
       })
       .catch(() => {});
@@ -161,11 +161,11 @@ export function initTheme() {
 
   // 订阅主进程 theme:changed (其它 renderer 或系统切换触发)
   if (
-    window.metalsApi &&
-    typeof window.metalsApi.onThemeChanged === "function"
+    window.api &&
+    typeof window.api.onThemeChanged === "function"
   ) {
     try {
-      window.metalsApi.onThemeChanged(({ mode, resolved }: any) => {
+      window.api.onThemeChanged(({ mode, resolved }: any) => {
         if (mode === "system" && typeof resolved === "string") {
           systemDarkOverride = resolved === "dark";
         }

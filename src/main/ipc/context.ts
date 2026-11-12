@@ -21,7 +21,6 @@ type IpcContextDeps = {
   getWindow?: () => BrowserWindow | null | undefined;
   onCheckComplete?: (...args: unknown[]) => unknown;
   getCachedState?: () => unknown;
-  getFundScheduler?: () => unknown;
   getSelfUpdateController?: () => unknown;
 };
 
@@ -42,7 +41,6 @@ type IpcContext = {
   getWindow: IpcContextDeps["getWindow"];
   onCheckComplete: IpcContextDeps["onCheckComplete"];
   getCachedState: IpcContextDeps["getCachedState"];
-  fundScheduler: () => unknown;
   selfUpdateController: () => unknown;
   sendToRenderer: (channel: string, payload?: unknown) => void;
   threwResponse: (err: any, extra?: Record<string, unknown>) => {
@@ -72,13 +70,8 @@ export function createIpcContext(deps: IpcContextDeps): IpcContext {
     getWindow,
     onCheckComplete,
     getCachedState,
-    getFundScheduler,
     getSelfUpdateController,
   } = deps;
-
-  function fundScheduler() {
-    return typeof getFundScheduler === "function" ? getFundScheduler() : null;
-  }
 
   // P52: 自更新 controller (startSelfUpdateTimer 注入的)
   function selfUpdateController() {
@@ -128,7 +121,6 @@ export function createIpcContext(deps: IpcContextDeps): IpcContext {
     getWindow,
     onCheckComplete,
     getCachedState,
-    fundScheduler,
     selfUpdateController,
     sendToRenderer,
     threwResponse,

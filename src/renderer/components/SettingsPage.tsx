@@ -42,12 +42,6 @@ import {
   githubAutoCheckIntervalMin, setGithubAutoCheckInterval,
   githubNotifyOnNew, setGithubNotifyOnNew,
 } from "../store/github-projects-store.ts";
-import {
-  goofishNotifyEnabled,
-  goofishHumansOnly,
-  setGoofishNotifyEnabled,
-  setGoofishHumansOnly,
-} from "../goofish/store.ts";
 import { api } from "../api.ts";
 // ponytail: 初始值取 localStorage, 但在 useEffect 里再订阅 data-theme-source
 //           变化, 防止 main 进程 / 其它 renderer 改主题时 signal 跟 UI 脱节.
@@ -236,7 +230,7 @@ function TmdbSettingsSection() {
       return;
     }
     setSource("vault");
-    showToast("TMDB API Key 已存入密钥库（加密）", "success", 2000);
+    showToast("TMDB API Key 已加密保存", "success", 2000);
   };
   const onClear = async () => {
     setDraft("");
@@ -263,7 +257,7 @@ function TmdbSettingsSection() {
         {source === "env"
           ? " 当前来自 .env。"
           : source === "vault"
-            ? " 当前来自密钥库（加密）。"
+            ? " 当前来自加密存储。"
             : source === "settings"
               ? " 当前来自本机设置。"
               : ""}
@@ -273,7 +267,7 @@ function TmdbSettingsSection() {
           <span class="settings-row__label">API Key</span>
           <span class="settings-row__hint">
             {hasSaved
-              ? "已存入密钥库（加密）。"
+              ? "已加密保存。"
               : "尚未配置，港澳片单可能不可用。"}
           </span>
         </div>
@@ -374,7 +368,7 @@ function GithubSettingsSection() {
       if (res && res.ok) {
         setDraft("");
         await loadVaultStatus();
-        showToast("GitHub Token 已存入密钥库（加密）", "success", 2200);
+        showToast("GitHub Token 已加密保存", "success", 2200);
       } else {
         showToast(
           res && res.reason === "no_safe_storage"
@@ -438,14 +432,14 @@ function GithubSettingsSection() {
       <h3 class="settings-card__title">GitHub 访问令牌</h3>
       <p class="settings-row__hint" style="margin:0 0 12px">
         用于解除 GitHub API 未登录 <b>60 次/小时</b> 的限流，认证后提升至{" "}
-        <b>5000 次/小时</b>。令牌经系统 <b>Keychain 加密</b>保存在密钥库，不会上传到任何服务器。
+        <b>5000 次/小时</b>。令牌经系统 <b>Keychain 加密</b>保存，不会上传到任何服务器。
       </p>
       <div class="settings-row">
         <div class="settings-row__label-block">
           <span class="settings-row__label">Personal Access Token</span>
           <span class="settings-row__hint">
             {hasSaved
-              ? `已存入密钥库（掩码 ${vaultStatus.hint}）。`
+              ? `已加密保存（掩码 ${vaultStatus.hint}）。`
               : "尚未配置，使用未登录限流额度。"}
           </span>
         </div>
@@ -601,102 +595,7 @@ function GithubSettingsSection() {
   );
 }
 
-function GoofishSettingsSection() {
-  return (
-    <section class="settings-card" aria-labelledby="settings-goofish-title">
-      <h3 class="settings-card__title" id="settings-goofish-title">
-        闲鱼消息
-      </h3>
-      <p class="settings-card__intro">
-        通过会话接口检查未读；有新消息时发系统通知和应用内提示。
-        闲鱼页内官方长连会即时唤醒检查；全局免打扰时段内不弹通知。
-        连续通知默认至少间隔约 90 秒，避免刷屏。
-      </p>
-      <div class="settings-control-row">
-        <div class="settings-row__label-block">
-          <span class="settings-row__label">收到消息时桌面通知</span>
-          <span class="settings-row__hint">
-            关闭后仍更新侧栏徽标，不再弹系统通知与 toast。
-          </span>
-        </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={goofishNotifyEnabled.value}
-          aria-label="闲鱼消息桌面通知"
-          class={`settings-switch ${goofishNotifyEnabled.value ? "is-on" : ""}`}
-          onClick={() => {
-            void setGoofishNotifyEnabled(!goofishNotifyEnabled.value).then((ok) => {
-              if (ok) showToast(goofishNotifyEnabled.value ? "已开启闲鱼通知" : "已关闭闲鱼通知", "success", 1800);
-            });
-          }}
-        >
-          <span class="settings-switch__thumb" />
-        </button>
-      </div>
-      <div class="settings-control-row">
-        <div class="settings-row__label-block">
-          <span class="settings-row__label">仅提醒真人买家</span>
-          <span class="settings-row__hint">
-            侧栏徽标跟站点右侧「消息」角标对齐（不是协议里那几十条运营未读）。开启后桌面通知也尽量忽略营销号。
-          </span>
-        </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={goofishHumansOnly.value}
-          aria-label="仅提醒真人买家"
-          class={`settings-switch ${goofishHumansOnly.value ? "is-on" : ""}`}
-          onClick={() => {
-            void setGoofishHumansOnly(!goofishHumansOnly.value).then((ok) => {
-              if (ok) {
-                showToast(
-                  goofishHumansOnly.value ? "仅提醒真人买家" : "包含全部会话未读",
-                  "success",
-                  1800,
-                );
-              }
-            });
-          }}
-        >
-          <span class="settings-switch__thumb" />
-        </button>
-      </div>
-      <div class="settings-control-row">
-        <div class="settings-row__label-block">
-          <span class="settings-row__label">立即检查未读</span>
-          <span class="settings-row__hint">手动拉一次会话列表，用于确认登录与通知链路。</span>
-        </div>
-        <button
-          type="button"
-          class="settings-btn settings-btn--ghost"
-          onClick={() => {
-            if (typeof api.goofishCheckNow !== "function") return;
-            api
-              .goofishCheckNow()
-              .then((r: { ok?: boolean; auth?: string; reason?: string }) => {
-                if (r && r.ok) {
-                  const auth = r.auth || "unknown";
-                  showToast(
-                    auth === "ok"
-                      ? "闲鱼同步完成"
-                      : `闲鱼状态：${auth}`,
-                    auth === "ok" ? "success" : "warn",
-                    2200,
-                  );
-                } else {
-                  showToast(`检查失败：${(r && r.reason) || "unknown"}`, "error", 2500);
-                }
-              })
-              .catch(() => showToast("检查失败", "error", 2000));
-          }}
-        >
-          检查
-        </button>
-      </div>
-    </section>
-  );
-}
+// 闲鱼设置区块已随闲鱼模块移除 (v3.4)
 
 function PulseAboutSection() {
   const [version, setVersion] = useState("");
@@ -991,8 +890,6 @@ export function SettingsPage() {
             </section>
 
             <TmdbSettingsSection />
-
-            <GoofishSettingsSection />
 
             <PulseAboutSection />
 

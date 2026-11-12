@@ -7,15 +7,15 @@
  *   - DailyDigestConfig 增加 subscribed_sections + llm_rewrite_enabled
  *   - 新增 BriefingSnapshot 给 drawer 离线打开用
  *
- * 与 aggregate.ts SECTION_ORDER 同步: updates / hot / news / funds / ai_usage
+ * 与 aggregate.ts SECTION_ORDER 同步: updates / hot / news / ai_usage
  *   + v3.1: ai_movers (AI 榜单异动) / github_releases (GitHub 收录更新)
+ *   (v3.4: funds section 已随投资模块移除)
  */
 
 export type DigestKind =
   | "updates"
   | "hot"
   | "news"
-  | "funds"
   | "ai_usage"
   | "ai_movers"
   | "github_releases";
@@ -24,7 +24,6 @@ export const DIGEST_KIND_ORDER: DigestKind[] = [
   "updates",
   "hot",
   "news",
-  "funds",
   "ai_usage",
   "ai_movers",
   "github_releases",
@@ -34,7 +33,6 @@ export const DIGEST_KIND_LABEL: Record<DigestKind, string> = {
   updates: "可升级应用",
   hot: "微博热搜",
   news: "IT 新闻",
-  funds: "基金变动",
   ai_usage: "AI 用量预警",
   ai_movers: "AI 榜单异动",
   github_releases: "GitHub 收录更新",

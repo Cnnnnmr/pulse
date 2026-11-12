@@ -35,11 +35,11 @@ describe('loadLastActiveNav', () => {
     cleanup();
   });
 
-  it('字段值合法 (e.g. "funds") → 返回该值', async () => {
+  it('字段值合法 (e.g. "news") → 返回该值', async () => {
     const fs = await import('fs');
-    fs.writeFileSync(statePath, JSON.stringify({ v: 1, apps: {}, last_active_nav: 'funds' }));
+    fs.writeFileSync(statePath, JSON.stringify({ v: 1, apps: {}, last_active_nav: 'news' }));
     const { loadLastActiveNav } = await Promise.resolve(requireMain('state-store'));
-    expect(loadLastActiveNav(statePath)).toBe('funds');
+    expect(loadLastActiveNav(statePath)).toBe('news');
     cleanup();
   });
 
@@ -63,8 +63,8 @@ describe('saveLastActiveNav', () => {
 
   it('合法 key 写盘 → reload 可读到', async () => {
     const { saveLastActiveNav, loadLastActiveNav } = await Promise.resolve(requireMain('state-store'));
-    saveLastActiveNav('metals', statePath);
-    expect(loadLastActiveNav(statePath)).toBe('metals');
+    saveLastActiveNav('github', statePath);
+    expect(loadLastActiveNav(statePath)).toBe('github');
     cleanup();
   });
 
@@ -74,11 +74,11 @@ describe('saveLastActiveNav', () => {
       v: 1, apps: {}, active_category: 'ai', last_opened: { foo: 1 },
     }));
     const { saveLastActiveNav, loadLastActiveNav } = await Promise.resolve(requireMain('state-store'));
-    saveLastActiveNav('invest', statePath);
+    saveLastActiveNav('movies', statePath);
     const reloaded = JSON.parse(fs.readFileSync(statePath, 'utf8'));
     expect(reloaded.active_category).toBe('ai');
     expect(reloaded.last_opened).toEqual({ foo: 1 });
-    expect(reloaded.last_active_nav).toBe('invest');
+    expect(reloaded.last_active_nav).toBe('movies');
     cleanup();
   });
 });

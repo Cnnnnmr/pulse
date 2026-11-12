@@ -41,7 +41,6 @@ export const ASSISTANT_TOOL_DEFS: Array<{
     description: "切换 Pulse 页面（可用 pulse_open 代替）",
     parameters: obj({
       nav: { type: "string", enum: NAV_ENUM, description: "目标模块" },
-      tab: { type: "string", enum: ["funds", "metals", "stocks"], description: "投资子 tab" },
       route: { type: "string", enum: ["library", "settings", "diagnostics"], description: "版本检查子路由" },
       subTab: { type: "string", enum: ["ithome", "finance", "wechat-hot"], description: "新闻子 tab" },
     }, ["nav"]),
@@ -57,7 +56,7 @@ export const ASSISTANT_TOOL_DEFS: Array<{
   },
   {
     name: "open_digest",
-    description: `打开${DIGEST_UI_TITLE}抽屉（含应用更新/热搜/资讯/基金/用量）`,
+    description: `打开${DIGEST_UI_TITLE}抽屉（含应用更新/热搜/资讯/用量）`,
     parameters: obj({}),
   },
   {
@@ -68,18 +67,17 @@ export const ASSISTANT_TOOL_DEFS: Array<{
   { name: "query_apps", description: "查询已监控 App 更新状态", parameters: obj({}) },
   {
     name: "search",
-    description: "全局搜索应用/基金/新闻等",
+    description: "全局搜索应用/新闻等",
     parameters: obj({
       q: { type: "string", description: "搜索关键词" },
-      source: { type: "string", enum: ["app", "fund", "news", "reminder", "ai-task"] },
+      source: { type: "string", enum: ["app", "news", "reminder", "ai-task"] },
     }, ["q"]),
   },
   { name: "list_nav", description: "列出可导航模块", parameters: obj({}) },
-  { name: "query_funds", description: "查询基金持仓与盈亏", parameters: obj({}) },
   {
     name: "query_digest",
     description:
-      `查询${DIGEST_UI_TITLE}：汇总今日变化（应用可升级、微博热搜、IT 头条、基金异动、AI 用量）。用户说要点/早报/日报/今天有什么变化时用；不是单独拉新闻列表`,
+      `查询${DIGEST_UI_TITLE}：汇总今日变化（应用可升级、微博热搜、IT 头条、AI 用量）。用户说要点/早报/日报/今天有什么变化时用；不是单独拉新闻列表`,
     parameters: obj({}),
   },
   {
@@ -90,19 +88,11 @@ export const ASSISTANT_TOOL_DEFS: Array<{
       limit: { type: "number" },
     }),
   },
-  { name: "query_metals", description: "查询贵金属行情", parameters: obj({}) },
-  {
-    name: "query_stocks",
-    description: "搜索股票",
-    parameters: obj({
-      q: { type: "string", description: "股票名称或代码" },
-    }, ["q"]),
-  },
   {
     name: "open_search_result",
     description: "跳转到搜索结果",
     parameters: obj({
-      source: { type: "string", enum: ["app", "fund", "news", "reminder", "ai-task"] },
+      source: { type: "string", enum: ["app", "news", "reminder", "ai-task"] },
       nativeId: { type: "string" },
     }, ["source", "nativeId"]),
   },
@@ -122,13 +112,6 @@ export const ASSISTANT_TOOL_DEFS: Array<{
     name: "query_github",
     description: "查询已收录 GitHub 项目及新版本",
     parameters: obj({}),
-  },
-  {
-    name: "query_stock_diagnosis",
-    description: "查询个股诊断评分（估值/盈利/资金/技术等）",
-    parameters: obj({
-      code: { type: "string", description: "股票代码，省略则用当前页股票" },
-    }),
   },
   {
     name: "query_ai_usage",
@@ -175,26 +158,6 @@ export const ASSISTANT_TOOL_DEFS: Array<{
     }),
   },
   {
-    name: "advise_stocks",
-    description: "AI 选股策略建议（低估值/高分红/动量等）",
-    parameters: obj({
-      intent: {
-        type: "string",
-        enum: [
-          "low_value",
-          "high_div",
-          "oversold",
-          "growth_momentum",
-          "industry_leader",
-          "balanced",
-        ],
-        description: "策略意图",
-      },
-      freeText: { type: "string", description: "补充偏好说明" },
-      q: { type: "string", description: "同 freeText" },
-    }),
-  },
-  {
     name: "open_movie_detail",
     description: "打开电影详情页（场次/简介）",
     parameters: obj({
@@ -216,14 +179,6 @@ export const ASSISTANT_TOOL_DEFS: Array<{
     parameters: obj({
       title: { type: "string", description: "标题关键词" },
       id: { type: "string", description: "文章 id" },
-    }),
-  },
-  {
-    name: "open_stock_diagnosis",
-    description: "打开股票个股诊断分析页",
-    parameters: obj({
-      code: { type: "string", description: "6 位股票代码" },
-      name: { type: "string", description: "股票名称关键词" },
     }),
   },
   {

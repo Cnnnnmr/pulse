@@ -14,7 +14,7 @@
  */
 
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { activeNav, navCollapsed, setActiveNav, goInvest } from '../nav/navStore.ts';
+import { activeNav, navCollapsed } from '../nav/navStore.ts';
 import { IconRail } from './IconRail.tsx';
 import { NavDrawer } from './NavDrawer.tsx';
 import { Dashboard } from './Dashboard.tsx';
@@ -58,8 +58,7 @@ export function AppShell({ onCheck }: { onCheck?: () => void }) {
   useEffect(() => () => { if (closeTimer.current) clearTimeout(closeTimer.current); }, []);
 
   // Cmd+F 拦截: 切到对应搜索框
-  // Cmd+Shift+F: 跳到基金管理栏目
-  // Cmd+Shift+M: 跳到贵金属栏目
+  // (v3.4: ⌘⇧F 基金 / ⌘⇧M 贵金属快捷键已随投资模块移除)
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       // ⌘⇧R: 打开 RemindersModal (走新建态)
@@ -69,18 +68,6 @@ export function AppShell({ onCheck }: { onCheck?: () => void }) {
           loadReminders();
           remindersOpen.value = true;
         }
-        return;
-      }
-      if ((e.metaKey || e.ctrlKey) && e.shiftKey && (e.key === 'f' || e.key === 'F')) {
-        e.preventDefault();
-        // ponytail 2026-07-13 投资 nav 合并: ⌘⇧F 跳到投资 nav 基金子模块
-        goInvest('funds');
-        return;
-      }
-      if ((e.metaKey || e.ctrlKey) && e.shiftKey && (e.key === 'm' || e.key === 'M')) {
-        e.preventDefault();
-        // ponytail 2026-07-13: ⌘⇧M 跳到投资 nav 贵金属子模块
-        goInvest('metals');
         return;
       }
       // ⌘⇧J: 全局 AI 助手
@@ -108,10 +95,6 @@ export function AppShell({ onCheck }: { onCheck?: () => void }) {
           inputId = activeSubtab === 'wechat-hot' ? 'wechat-hot-search-input' : 'ithome-search-input';
         } else if (nav === 'ithome') inputId = 'ithome-search-input';
         else if (nav === 'wechat-hot') inputId = 'wechat-hot-search-input';
-        else if (nav === 'goofish') inputId = 'goofish-search-input';
-        // ponytail 2026-07-13 投资 nav 合并: 合并后 nav 永远 'invest',
-        //   一期简化为 focus 基金搜索框 (最常用), 二期按 investPrimary 细分.
-        else if (nav === 'invest') inputId = 'fund-search-input';
         const input = document.getElementById(inputId);
         if (input) {
           input.focus();

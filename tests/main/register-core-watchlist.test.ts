@@ -125,14 +125,6 @@ describe("watchlist IPC handlers", () => {
     expect(r.items[0].lastNotifiedVersion).toBeNull();
   });
 
-  it("watchlist:add — fund code", () => {
-    const h = handlers.get("watchlist:add");
-    const r = h({}, { type: "fund", ref: "000001" });
-    expect(r.ok).toBe(true);
-    expect(r.items[0].type).toBe("fund");
-    expect(r.items[0].lastNotifiedNav).toBeNull();
-  });
-
   it("watchlist:add — keyword", () => {
     const h = handlers.get("watchlist:add");
     const r = h({}, { type: "keyword", ref: "苹果" });
@@ -214,20 +206,13 @@ describe("watchlist IPC handlers", () => {
     expect(r.reason).toBe("save_failed");
   });
 
-  it("watchlist:add — metal 合法 id", () => {
+  it("watchlist:add — fund/metal 类型已移除 → invalid_type", () => {
     const h = handlers.get("watchlist:add");
-    const r = h({}, { type: "metal", ref: "XAU" });
-    expect(r.ok).toBe(true);
-    expect(r.items.some((w) => w.type === "metal" && w.ref === "XAU")).toBe(
-      true,
-    );
-    expect(r.items.find((w) => w.ref === "XAU").lastNotifiedPrice).toBe(null);
-  });
-
-  it("watchlist:add — metal 非法 id → invalid_metal_id", () => {
-    const h = handlers.get("watchlist:add");
-    const r = h({}, { type: "metal", ref: "INVALID" });
-    expect(r.ok).toBe(false);
-    expect(r.reason).toBe("invalid_metal_id");
+    const r1 = h({}, { type: "fund", ref: "000001" });
+    expect(r1.ok).toBe(false);
+    expect(r1.reason).toBe("invalid_type");
+    const r2 = h({}, { type: "metal", ref: "XAU" });
+    expect(r2.ok).toBe(false);
+    expect(r2.reason).toBe("invalid_type");
   });
 });

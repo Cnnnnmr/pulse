@@ -21,11 +21,6 @@ vi.mock("../../src/ai/shared-llm.ts", () => ({
     config: { providerId: "openai", model: "gpt-mock", apiKey: "k" },
   })),
 }));
-// assistant-tools 迁移为顶层 ESM import 后会连带加载 metal-ipc —— 其顶层
-// import electron，node 测试环境无运行时，先 mock 隔离
-vi.mock("../../src/main/metal-ipc.ts", () => ({
-  getTraySnapshot: vi.fn(() => ({})),
-}));
 vi.mock("../../src/ai/assistant-tools.ts", async (importOriginal) => {
   const actual: any = await importOriginal();
   return {
@@ -295,7 +290,7 @@ describe("assistant-agent", () => {
           return fcOk({
             calls: [
               { id: "c1", tool: "query_apps" },
-              { id: "c2", tool: "query_funds" },
+              { id: "c2", tool: "query_github" },
             ],
           });
         }
@@ -306,14 +301,14 @@ describe("assistant-agent", () => {
       expect(result.ok).toBe(true);
       // 被策略拒绝的不执行, 放行的照常
       expect(mockedExec).toHaveBeenCalledTimes(1);
-      expect((mockedExec.mock.calls[0][0] as any).tool).toBe("query_funds");
+      expect((mockedExec.mock.calls[0][0] as any).tool).toBe("query_github");
 
       // 拒绝理由按位回注, 数量与 fc 调用数一致
       const secondArg: any = mockedFc.mock.calls[1][0];
       const toolMsgs = secondArg.filter((m: any) => m.role === "tool");
       expect(toolMsgs).toHaveLength(2);
       expect(String(toolMsgs[0].content)).toContain("工具被策略拒绝");
-      expect(String(toolMsgs[1].content)).toContain("query_funds");
+      expect(String(toolMsgs[1].content)).toContain("query_github");
     } finally {
       TOOL_POLICY.query_apps.risk = original;
     }
@@ -484,7 +479,7 @@ describe("assistant-agent — 工具调用审计", () => {
       fcOk({
         calls: [
           { id: "c1", tool: "query_apps" }, // 执行成功
-          { id: "c2", tool: "query_funds" }, // 执行失败
+          { id: "c2", tool: "query_github" }, // 执行失败
           { id: "c3", tool: "not_a_real_tool" }, // 结构校验拒绝
         ],
       }),
@@ -505,8 +500,8 @@ describe("assistant-agent — 工具调用审计", () => {
     expect(byTool.query_apps.execution).toBe("main");
     expect(typeof byTool.query_apps.durationMs).toBe("number");
 
-    expect(byTool.query_funds.outcome).toBe("failed");
-    expect(byTool.query_funds.reason).toBe("boom");
+    expect(byTool.query_github.outcome).toBe("failed");
+    expect(byTool.query_github.reason).toBe("boom");
 
     // 未知工具经 splitActions 归入 renderer 域后被拒绝
     expect(byTool.not_a_real_tool.outcome).toBe("denied");
@@ -574,7 +569,7 @@ describe("assistant-agent — 单轮并发上限", () => {
         return fcOk({
           calls: [
             { id: "c1", tool: "query_apps" },
-            { id: "c2", tool: "query_funds" },
+            { id: "c2", tool: "query_github" },
           ],
         });
       }

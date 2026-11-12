@@ -36,9 +36,9 @@ describe('navigateToResult', () => {
     expect(setActiveNav).toHaveBeenCalledWith('versions');
   });
 
-  it('fund result: sets nav to invest (via goInvest funds)', () => {
+  it('fund source removed (v3.4) → warn + 关闭搜索, 不切 nav', () => {
     navigateToResult({ source: 'fund', nativeId: 'f1', payload: { code: '001234' } });
-    expect(goInvest).toHaveBeenCalledWith('funds');
+    expect(setActiveNav).not.toHaveBeenCalled();
   });
 
   it('highlights matching element when present', () => {

@@ -1,20 +1,12 @@
 /**
- * AI 解读类助手工具 — 复用 finance / ithome / stocks 现有 LLM 管线.
+ * AI 解读类助手工具 — 复用 finance / ithome 现有 LLM 管线.
+ * (v3.4: advise_stocks 已随投资模块移除)
  */
 import type { ToolCardItem, ToolResult } from "./assistant-tools";
 import {
   interpretCacheKey,
   withInterpretCache,
 } from "./assistant-interpret-cache";
-
-const STOCK_INTENT_CHIPS: Record<string, { id: string; label: string }> = {
-  low_value: { id: "low_value", label: "低估值修复" },
-  high_div: { id: "high_div", label: "高分红防御" },
-  oversold: { id: "oversold", label: "超跌反弹" },
-  growth_momentum: { id: "growth_momentum", label: "成长动量" },
-  industry_leader: { id: "industry_leader", label: "行业龙头" },
-  balanced: { id: "balanced", label: "平衡型" },
-};
 
 const REASON_LABELS: Record<string, string> = {
   article_not_found: "未找到对应文章，请提供 id 或更准确的标题关键词",
@@ -32,18 +24,6 @@ function fail(tool: string, reason: string, extra?: string): ToolResult {
     ok: false,
     summary: extra ? `${hint}\n${extra}` : hint,
   };
-}
-
-export function resolveStockIntentChip(intent?: string): { id: string; label: string } {
-  const fallback = STOCK_INTENT_CHIPS.balanced;
-  if (!intent || !String(intent).trim()) return fallback;
-  const raw = String(intent).trim();
-  const key = raw.toLowerCase();
-  if (STOCK_INTENT_CHIPS[key]) return STOCK_INTENT_CHIPS[key];
-  for (const chip of Object.values(STOCK_INTENT_CHIPS)) {
-    if (chip.label.includes(raw) || raw.includes(chip.label)) return chip;
-  }
-  return fallback;
 }
 
 function resolveFinanceArticleId(
@@ -196,65 +176,6 @@ export async function runSummarizeIthome(
         label: "打开 IT 资讯",
         meta: id,
         action: { tool: "open_ithome_article", params: { id } },
-      },
-    ],
-  };
-  });
-}
-
-export async function runAdviseStocks(
-  params: Record<string, unknown>,
-): Promise<ToolResult> {
-  const intentChip = resolveStockIntentChip(
-    typeof params.intent === "string" ? params.intent : undefined,
-  );
-  const freeText =
-    typeof params.freeText === "string"
-      ? params.freeText
-      : typeof params.q === "string"
-        ? params.q
-        : "";
-  const cacheKey = interpretCacheKey("advise_stocks", {
-    intent: intentChip.id,
-    freeText: freeText.trim(),
-  });
-  return withInterpretCache(cacheKey, async () => {
-  const { computeMarketOverview } = require("../stocks/market-overview");
-  const { aiStockAdvise } = require("./stock-screener-advisor");
-  const marketOverview = computeMarketOverview([]);
-  const res = await aiStockAdvise({
-    intentChip,
-    freeText: freeText || undefined,
-    marketOverview,
-  });
-  if (!res?.ok || !res.result) {
-    return fail("advise_stocks", res?.reason || "llm_failed", res?.error);
-  }
-  const { criteria, sortConfig, summary } = res.result;
-  const critParts: string[] = [];
-  if (criteria?.peMin != null || criteria?.peMax != null) {
-    critParts.push(`PE ${criteria.peMin ?? "—"}~${criteria.peMax ?? "—"}`);
-  }
-  if (criteria?.roeMin != null) critParts.push(`ROE≥${criteria.roeMin}%`);
-  if (criteria?.marketCapTier && criteria.marketCapTier !== "all") {
-    critParts.push(`市值档 ${criteria.marketCapTier}`);
-  }
-  const lines = [
-    `策略：${intentChip.label}`,
-    summary,
-    critParts.length > 0 ? `筛选建议：${critParts.join("，")}` : "",
-    sortConfig ? `排序：${sortConfig.key} ${sortConfig.dir}` : "",
-    res.fromCache ? "（持久缓存）" : "",
-  ];
-  return {
-    tool: "advise_stocks",
-    ok: true,
-    summary: lines.filter(Boolean).join("\n"),
-    items: [
-      {
-        label: "打开股票筛选",
-        meta: intentChip.label,
-        action: { tool: "navigate", params: { nav: "invest", tab: "stocks" } },
       },
     ],
   };

@@ -15,14 +15,11 @@
  *
  * 2026-07-10 P-N+: 'news' 单 nav 合并 IT 新闻 + 微博热搜, 刷新按当前
  *   sub-tab 派发 (data-subtab 属性读 DOM, 不引信号 — registry 是纯模块).
+ * v3.4: invest (funds/metals) 刷新分支已随投资模块移除.
  */
 
 import { refreshWechatHot } from "./wechat-hot/store.ts";
 import { refreshIthomeNews } from "./ithome/store.ts";
-import { fetchNavNow } from "./funds/fundStore.ts";
-import { refreshNow as refreshMetals } from "./metals/metalStore.ts";
-import { investPrimary } from "./nav/navStore.ts";
-import { api } from "./api.ts";
 
 /**
  * @typedef {Object} NavRefreshEntry
@@ -44,22 +41,9 @@ function refreshNews() {
   return refreshIthomeNews();
 }
 
-/**
- * 投资 nav 刷新: 按 investPrimary signal 派发到当前主级子模块.
- * ponytail: 'news' refresh 用 DOM 读 sub-tab; 'invest' refresh 用 signal 读 investPrimary.
- *   选股无显式 refresh (stockStore 内部 60s tick 静默刷新), 返回 resolved 不报错.
- */
-function refreshInvest() {
-  const primary = investPrimary.value;
-  if (primary === "funds") return fetchNavNow(api);
-  if (primary === "metals") return refreshMetals();
-  return Promise.resolve(true);
-}
-
 /** nav key → refresh 函数 + label */
 const REGISTRY = {
   news: { fn: () => refreshNews(), label: "刷新当前新闻子 tab" },
-  invest: { fn: () => refreshInvest(), label: "刷新当前投资子模块" },
 };
 
 /** 注册表里存在的 nav key 集合 — 跟 navStore.PERSISTABLE_NAV_KEYS 互为镜像 */

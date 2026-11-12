@@ -22,14 +22,12 @@ const SCHEMA_VERSION = 2;
 const NAV_KEYS: string[] = NAV_KEYS_LIST.slice();
 
 // ponytail: v3 迁移 — 旧 'ithome' / 'wechat-hot' 归一到 'news'.
-// v4 (2026-07-13): funds + metals + stocks 合并为 'invest' nav, 旧 key 归一到 'invest'.
-//   navStore.setActiveNav 也有同名 alias (运行时兼容), 这里负责 prefs 持久化层.
+// v4 (2026-07-13): funds + metals + stocks 合并为 'invest' nav.
+// v3.4: invest/goofish/vault key 已随模块移除, 旧落盘 order/hidden 里的
+//   这些 key 由 "key 是否合法" 校验 (NAV_KEYS 白名单) 在 load 时静默丢弃.
 const LEGACY_KEY_ALIAS: Record<string, string> = {
   ithome: "news",
   "wechat-hot": "news",
-  funds: "invest",
-  metals: "invest",
-  stocks: "invest",
 };
 
 /**

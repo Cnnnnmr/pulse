@@ -398,7 +398,7 @@ export interface AiPromptsApiContract {
   onAiPromptsUpdated(cb: () => void): Unsubscribe;
 }
 
-export type SearchSource = "news" | "ai-task" | "reminder" | "fund" | "app";
+export type SearchSource = "news" | "ai-task" | "reminder" | "app";
 
 export type SearchCounts = Record<SearchSource, number>;
 
@@ -745,10 +745,6 @@ export interface AiSessionsApiContract {
   openSession(target: string): Promise<AiSessionOpenResponse>;
   setAiKey(providerId: string, apiKey: string): Promise<AiKeySetResponse>;
   clearAiKey(providerId: string): Promise<AiKeyClearResponse>;
-  /** v2.83: 从密钥库条目引用 key（主进程解密后写入 ai-keys，renderer 不经手明文） */
-  aiUseVaultKey(
-    payload: { providerId: string; vaultId: string },
-  ): Promise<{ ok: boolean; reason?: string }>;
   hasAiKey(providerId: string): Promise<AiKeyStatusResponse>;
   aiHealthcheck(opts: AiHealthcheckOptions): Promise<AiHealthcheckResponse>;
   getAiSessionsConfig(): Promise<AiSessionsConfigResponse>;
@@ -1202,53 +1198,7 @@ export interface OpenUrlResponse {
   error?: string;
 }
 
-// ─── 闲鱼嵌入 (v3.3: WebContentsView, guest 由主进程管理) ──────────
-
-/** renderer → main: 同步嵌入区几何 + 可见性 (ResizeObserver / 卸载时驱动) */
-export interface GoofishSyncPayload {
-  /** null = 隐藏 (面板未挂载/已切走); 非 null 时 visible 才生效 */
-  rect: { x: number; y: number; width: number; height: number } | null;
-  visible: boolean;
-  /** 诊断: visible=false 时首个命中元素的描述 (临时排障字段) */
-  debug?: string;
-}
-
-/** renderer → main: 嵌入页导航指令 (搜索框 / 首页 / 刷新按钮) */
-export interface GoofishNavPayload {
-  action: "home" | "reload" | "load";
-  /** action === "load" 时必填, 仅接受 goofish.com 域内 URL */
-  url?: string;
-}
-
-export interface GoofishAckResponse {
-  ok: boolean;
-  reason?: string;
-}
-
-/** renderer 请求 guest 当前画面快照 (遮挡冻结用): PNG dataURL */
-export interface GoofishSnapshotResponse {
-  ok: boolean;
-  dataUrl?: string;
-}
-
-export interface GoofishPrefs {
-  notify_enabled: boolean;
-  /** 仅真人会话计入徽标与通知（默认 true） */
-  humans_only: boolean;
-}
-
-export interface GoofishPrefsResponse {
-  ok: boolean;
-  prefs?: GoofishPrefs;
-  reason?: string;
-}
-
-export interface GoofishAuthResponse {
-  ok: boolean;
-  status?: string;
-  reason?: string;
-  auth?: string;
-}
+// 闲鱼嵌入模块已移除 (v3.4) — Goofish* 类型与 goofish:* 通道一并删除
 
 export interface OpenUrlApiContract {
   openUrl(url: string): Promise<OpenUrlResponse>;
@@ -1402,12 +1352,6 @@ export interface DigestNewsItem {
   url: string;
 }
 
-export interface DigestFundItem {
-  code: string;
-  name: string;
-  today_change_pct: number;
-}
-
 export interface DigestAiUsageItem {
   provider: string;
   percent: number;
@@ -1417,7 +1361,6 @@ export type DigestSection =
   | { kind: "updates"; items: DigestUpdateItem[] }
   | { kind: "hot"; items: DigestHotItem[] }
   | { kind: "news"; items: DigestNewsItem[] }
-  | { kind: "funds"; items: DigestFundItem[] }
   | { kind: "ai_usage"; items: DigestAiUsageItem[] };
 
 export interface DigestFetchSuccess {
@@ -1579,7 +1522,7 @@ export interface PulseTrayApiContract {
   onCloseConfigModal(cb: () => void): Unsubscribe;
 }
 
-export type ConfigField = "watchlist" | "reminders" | "funds" | "ai_prompts";
+export type ConfigField = "watchlist" | "reminders" | "ai_prompts";
 
 export interface ConfigDiffEntry {
   field: ConfigField;
@@ -1608,7 +1551,6 @@ export type ConfigExportResponse = ConfigExportSuccess | ConfigExportFailure;
 export interface ConfigImportFields {
   watchlist?: unknown;
   reminders?: unknown;
-  funds?: unknown;
   ai_prompts?: unknown;
 }
 
@@ -1656,141 +1598,6 @@ export interface ConfigPortabilityApiContract {
   configExport(pulseVersion?: string): Promise<ConfigExportResponse | null>;
   configImportLoad(): Promise<ConfigImportLoadResponse | null>;
   configImportApply(payload: ConfigImportApplyPayload): Promise<ConfigImportApplyResponse>;
-}
-
-export type FundCategory = "stock" | "bond" | "money" | "qdii" | "other";
-export type FundNavSource = "tiantian" | "sina";
-
-export interface FundHoldingInput {
-  code: string;
-  name?: string;
-  category?: FundCategory;
-  shares: number;
-  costNav: number;
-  note?: string;
-  id?: string;
-  addedAt?: number;
-  _amount?: number;
-}
-
-export type FundHoldingPatch = Partial<FundHoldingInput>;
-
-export interface FundHistoryOptions {
-  days?: number;
-}
-
-export interface FundAlertPrefsPatch {
-  enabled?: boolean;
-  profitPct?: number;
-  lossPct?: number;
-}
-
-export interface FundsListResponse {
-  ok: boolean;
-  holdings: unknown[];
-  deletedIds?: unknown[];
-  navSource?: string;
-  alertPrefs?: unknown;
-  reason?: string;
-  message?: string;
-}
-
-export interface FundsMutationResponse {
-  ok: boolean;
-  holding?: unknown;
-  holdings?: unknown[];
-  all?: FundsListResponse;
-  reason?: string;
-  error?: string;
-  message?: string;
-}
-
-export interface FundsSearchResponse {
-  ok: boolean;
-  results: Array<{ code: string; latestNav?: number; [key: string]: any }>;
-  reason?: string;
-  error?: string;
-}
-
-export interface FundsNavResponse {
-  ok: boolean;
-  results?: Record<string, unknown>;
-  errors?: Record<string, unknown>;
-  fetchedAt?: number | null;
-  reason?: string;
-  message?: string;
-}
-
-export interface FundsNavStateResponse {
-  ok: boolean;
-  status: string;
-  lastFetch: number | null;
-  nextFetch: number | null;
-  reason?: string;
-}
-
-export interface FundsNavStatePayload {
-  status: string;
-  lastFetch: number | null;
-  nextFetch: number | null;
-  ok?: boolean;
-}
-
-export interface FundsHistoryListResponse {
-  ok: boolean;
-  dailySnapshots: unknown[];
-  reason?: string;
-}
-
-export interface FundsSeriesResponse {
-  ok: boolean;
-  series: unknown[];
-  cached?: boolean;
-  reason?: string | null;
-}
-
-export interface FundsAlertPrefsResponse {
-  ok: boolean;
-  alertPrefs?: unknown;
-  reason?: string;
-}
-
-export interface FundsNavSourceResponse {
-  ok: boolean;
-  navSource?: string;
-  reason?: string;
-}
-
-export interface FundsApiContract {
-  fundsList(): Promise<FundsListResponse>;
-  fundsAdd(input: FundHoldingInput): Promise<FundsMutationResponse>;
-  fundsUpdate(id: string, patch: FundHoldingPatch): Promise<FundsMutationResponse>;
-  fundsRemove(id: string): Promise<FundsMutationResponse>;
-  fundsRestore(id: string): Promise<FundsMutationResponse>;
-  fundsSearch(query: string): Promise<FundsSearchResponse>;
-  fundsBackfill(code: string): Promise<FundsMutationResponse>;
-  fundsNavFetch(): Promise<FundsNavResponse>;
-  fundsNavFetchCodes(codes: string[]): Promise<FundsNavResponse>;
-  fundsNavState(): Promise<FundsNavStateResponse>;
-  fundsHistoryList(): Promise<FundsHistoryListResponse>;
-  fundsNavHistory(code: string, opts: FundHistoryOptions): Promise<FundsSeriesResponse>;
-  fundsIndexHistory(symbol: string, opts: FundHistoryOptions): Promise<FundsSeriesResponse>;
-  fundsSetNavSource(source: FundNavSource): Promise<FundsNavSourceResponse>;
-  fundsAlertPrefsGet(): Promise<FundsAlertPrefsResponse>;
-  fundsAlertPrefsSet(patch: FundAlertPrefsPatch): Promise<FundsAlertPrefsResponse>;
-  onFundsNavFetched(cb: Callback<FundsNavFetchedPayload>): Unsubscribe;
-  onFundsNavState(cb: Callback<FundsNavStatePayload>): Unsubscribe;
-  onFundsHistoryUpdated(cb: Callback<FundsHistoryUpdatedPayload>): Unsubscribe;
-}
-
-export interface FundsNavFetchedPayload {
-  fetchedAt: number | null;
-  results?: Record<string, unknown>;
-  errors?: Record<string, unknown>;
-}
-
-export interface FundsHistoryUpdatedPayload {
-  dailySnapshots?: unknown[];
 }
 
 export interface FinanceRefreshOptions {
@@ -1900,68 +1707,6 @@ export interface FinanceApiContract {
   onFinanceQuotesUpdated(cb: Callback<unknown>): Unsubscribe;
 }
 
-export interface MetalConfigContract {
-  watchedIds: string[];
-  holdings: Record<string, unknown>;
-  deletedIds: string[];
-  historyMap?: Record<string, unknown[]>;
-  lastBackfillAt?: number;
-}
-
-export type MetalHolding = Record<string, unknown> | null;
-
-export interface MetalConfigPatch {
-  watchedIds?: string[];
-  holdings?: Record<string, MetalHolding>;
-  deletedIds?: string[];
-  historyMap?: Record<string, unknown[]>;
-  lastBackfillAt?: number;
-}
-
-export interface MetalQuoteCacheContract {
-  data: Record<string, unknown>;
-  errors: Record<string, unknown>;
-  fetchedAt: number | null;
-}
-
-export interface MetalFxCacheContract {
-  rate: number | null;
-  fetchedAt: number | null;
-}
-
-export interface MetalFetchResponse {
-  ok: boolean;
-  quotes?: MetalQuoteCacheContract;
-  fx?: MetalFxCacheContract;
-  historyMap?: Record<string, unknown>;
-  reason?: string;
-  error?: string;
-}
-
-export interface MetalQuoteChangedPayload {
-  quotes?: MetalQuoteCacheContract;
-  fx?: MetalFxCacheContract;
-}
-
-export interface MetalStateResponse {
-  scheduler: { status: string; lastFetch?: number | null; nextFetch?: number | null };
-  quotes: MetalQuoteCacheContract;
-  fx: MetalFxCacheContract;
-}
-
-export interface MetalsApiContract {
-  list(): Promise<MetalConfigContract>;
-  updateConfig(patch: MetalConfigPatch): Promise<MetalConfigContract>;
-  upsertHolding(id: string, holding: MetalHolding): Promise<MetalConfigContract>;
-  removeHolding(id: string): Promise<MetalConfigContract>;
-  fetchNow(): Promise<MetalFetchResponse>;
-  getState(): Promise<MetalStateResponse>;
-  getHistory(): Promise<{ historyMap: Record<string, unknown>; source?: Record<string, unknown> }>;
-  onQuoteChanged(cb: Callback<MetalQuoteChangedPayload>): Unsubscribe;
-  onStateUpdate(cb: Callback<MetalStateResponse["scheduler"]>): Unsubscribe;
-  onHistoryChanged(cb: Callback<{ historyMap?: Record<string, unknown> }>): Unsubscribe;
-}
-
 export type ThemeMode = "system" | "light" | "dark";
 export type ResolvedTheme = "light" | "dark";
 
@@ -1980,7 +1725,7 @@ export interface ThemeSyncApiContract {
   onThemeChanged(cb: Callback<ThemeChangedPayload>): Unsubscribe;
 }
 
-/** Theme methods kept on metalsApi for the legacy theme-manager path. */
+/** Theme get/set methods (v3.4 起从 metalsApi 迁出到顶层 api). */
 export interface ThemeControlApiContract extends ThemeSyncApiContract {
   themeGet(): Promise<ThemeStateResponse>;
 }
@@ -2121,201 +1866,6 @@ export interface AiLeaderboardApiContract {
   exportLeaderboardCsv(payload: { csv: string; filenameSuggestion?: string }): Promise<AiLeaderboardExportResponse>;
 }
 
-export interface StockRow {
-  code: string;
-  name: string;
-  price: number | null;
-  changePct: number | null;
-  turnover: number | null;
-  pe: number | null;
-  pb: number | null;
-  roe: number | null;
-  industry: string | null;
-  marketCap: number | null;
-  revenueGrowthYoY: number | null;
-  netIncomeGrowthYoY: number | null;
-  [key: string]: any;
-}
-
-export interface StockSearchEntry {
-  code: string;
-  name: string;
-  industry?: string | null;
-  price?: number | null;
-  changePct?: number | null;
-  [key: string]: any;
-}
-
-export type StockMarketCapTier = "all" | "large" | "mid" | "small";
-export type StockSortKey =
-  | "name"
-  | "price"
-  | "changePct"
-  | "pe"
-  | "pb"
-  | "roe"
-  | "industry"
-  | "marketCap"
-  | "turnover"
-  | "revenueGrowthYoY"
-  | "netIncomeGrowthYoY";
-
-export interface StockScreenerCriteria {
-  peMin?: number | null;
-  peMax?: number | null;
-  pbMin?: number | null;
-  pbMax?: number | null;
-  roeMin?: number | null;
-  dividendYieldMin?: number | null;
-  turnoverMin?: number | null;
-  turnoverMax?: number | null;
-  change5dMin?: number | null;
-  revenueGrowthYoYMin?: number | null;
-  netIncomeGrowthYoYMin?: number | null;
-  marketCapTier?: StockMarketCapTier;
-  industries?: string[];
-  [key: string]: unknown;
-}
-
-export interface StockSortOptions {
-  key?: StockSortKey;
-  dir?: "asc" | "desc";
-}
-
-export interface StockScreenPayload {
-  criteria?: StockScreenerCriteria;
-  sort?: StockSortOptions;
-}
-
-export interface StockAiIntentChip {
-  id: string;
-  label?: string;
-}
-
-export interface StockAiAdvisePayload {
-  intentChip: StockAiIntentChip;
-  freeText?: string;
-  currentCriteria?: StockScreenerCriteria;
-  statePath?: string;
-}
-
-export interface StockDetailAnglesPayload {
-  code: string;
-  angles: string[];
-}
-
-export interface StockDetailAnalyzePayload {
-  code: string;
-  angles: string[];
-  perAngleData?: Record<string, unknown>;
-  scores?: Record<string, unknown>;
-  freeText?: string;
-}
-
-export interface StockAngleRefreshPayload {
-  angleKey: string;
-  perAngleData?: Record<string, unknown>;
-  scores?: Record<string, unknown>;
-  seed?: number;
-}
-
-export interface StockAngleReloadPayload {
-  code: string;
-  angleKey: string;
-}
-
-export interface StockExportDiagnosisOptions {
-  defaultName?: string;
-}
-
-export interface StocksScreenResponse extends Omit<IpcFailure, "ok"> {
-  ok: boolean;
-  results: StockRow[];
-  total: number;
-  fetchedAt?: number;
-  fromCache?: boolean;
-  /** 实际行情提供方；cache 语义由 fromCache 单独表达。 */
-  source?: "eastmoney" | "sina" | "unknown";
-  /** 高命中率筛选可能只拉取前 N 条，必须显式提示调用方。 */
-  truncated?: boolean;
-  error?: string;
-}
-
-export interface StocksSearchResponse extends Omit<IpcFailure, "ok"> {
-  ok: boolean;
-  results: StockSearchEntry[];
-  fromCache?: boolean;
-  error?: string;
-}
-
-export interface StockAiAdviseResult {
-  criteria?: Record<string, any>;
-  sortConfig?: { key?: string; dir?: "asc" | "desc" } | null;
-  summary?: string;
-  [key: string]: any;
-}
-
-export interface StockAiAdviseResponse extends Omit<IpcFailure, "ok"> {
-  ok: boolean;
-  result?: StockAiAdviseResult;
-  fromCache?: boolean;
-  error?: string;
-}
-
-export interface StockAngleState {
-  angleKey?: string;
-  status: "ok" | "failed";
-  data?: any;
-  reason?: string;
-  error?: string | null;
-  fetchedAt?: number;
-  lastSuccessAt?: number | null;
-  failureStreakCount?: number;
-}
-
-export interface StockDetailAnglesData {
-  perAngle: Record<string, StockAngleState>;
-  fulfilledCount?: number;
-  totalCount?: number;
-}
-
-export interface StockDetailAnglesResponse extends Omit<IpcFailure, "ok"> {
-  ok: boolean;
-  data?: StockDetailAnglesData;
-  perAngle?: Record<string, StockAngleState>;
-  fromCache?: boolean;
-  error?: string;
-}
-
-export interface StockDetailAnalyzeResponse extends Omit<IpcFailure, "ok"> {
-  ok: boolean;
-  result?: any;
-  fromCache?: boolean;
-  attempts?: number;
-  degraded?: boolean;
-  error?: string;
-}
-
-export interface StockAngleRefreshResponse extends Omit<IpcFailure, "ok"> {
-  ok: boolean;
-  angleKey?: string;
-  note?: any;
-  error?: string;
-}
-
-export interface StockAngleReloadResponse extends Omit<IpcFailure, "ok"> {
-  ok: boolean;
-  perAngle?: StockAngleState;
-  error?: string;
-}
-
-export interface StockExportResponse extends Omit<IpcFailure, "ok"> {
-  ok: boolean;
-  path?: string;
-  sizeBytes?: number;
-  error?: string;
-}
-
 export type DetectResultsExportFormat = "json" | "csv";
 
 export interface DetectResultsExportOptions {
@@ -2328,17 +1878,6 @@ export interface DetectResultsExportResponse extends Omit<IpcFailure, "ok"> {
   sizeBytes?: number;
   rowCount?: number;
   format?: DetectResultsExportFormat;
-}
-
-export interface StocksApiContract {
-  stocksScreen(payload: StockScreenPayload): Promise<StocksScreenResponse>;
-  stocksSearch(query: string): Promise<StocksSearchResponse>;
-  stocksAiAdvise(payload: StockAiAdvisePayload): Promise<StockAiAdviseResponse>;
-  stocksDetailAngles(payload: StockDetailAnglesPayload): Promise<StockDetailAnglesResponse>;
-  stocksDetailAnalyze(payload: StockDetailAnalyzePayload): Promise<StockDetailAnalyzeResponse>;
-  stocksAngleRefresh(payload: StockAngleRefreshPayload): Promise<StockAngleRefreshResponse>;
-  stocksAngleReload(payload: StockAngleReloadPayload): Promise<StockAngleReloadResponse>;
-  stocksExportDiagnosisPng(payload: StockExportDiagnosisOptions): Promise<StockExportResponse>;
 }
 
 export interface WechatHotItem {
@@ -2729,7 +2268,7 @@ export interface RemindersApiContract {
   onRemindersOpenModal(cb: Callback<ReminderOpenModalPayload>): Unsubscribe;
 }
 
-export type WatchlistType = "app" | "fund" | "keyword" | "metal";
+export type WatchlistType = "app" | "keyword";
 
 export interface WatchlistItem {
   type?: WatchlistType;
@@ -2804,9 +2343,10 @@ export interface ReleaseNotesApiContract {
   };
 }
 
-// ─── 密钥库 Vault (v2.83) ────────────────────────────
-// 安全约定：明文 value 只走 vault:reveal / vault:copy（主进程解密），
-// vault:list 只返回掩码 hint + note，永不返回 value。
+// ─── 密钥存储 Vault (v2.83 底层保留; v3.4 起面板移除) ─────────────
+// 安全约定：vault:list 只返回掩码 hint + note，永不返回 value。
+// GitHub token 设置 (SettingsPage) 是仅存的 UI 消费方。
+// reveal/copy/export/import 通道已随密钥库面板移除。
 
 /** 附加字段（列表掩码视图）；如 coding plan 的 baseUrl 等 */
 export interface VaultFieldMeta {
@@ -2815,7 +2355,7 @@ export interface VaultFieldMeta {
   hint: string;
 }
 
-/** 附加字段（明文；仅 vault:reveal / 导出文件出现） */
+/** 附加字段（明文；set 时传入） */
 export interface VaultFieldPlain {
   label: string;
   value: string;
@@ -2866,69 +2406,11 @@ export type VaultMutationResponse = {
 };
 
 export type VaultDeleteResponse = { ok: boolean; reason?: string };
-export type VaultRevealResponse = {
-  ok: boolean;
-  value?: string;
-  /** 附加字段明文（v2.84 多字段） */
-  fields?: VaultFieldPlain[];
-  reason?: string;
-};
-export type VaultCopyResponse = {
-  ok: boolean;
-  clearAfterSec?: number;
-  reason?: string;
-};
-
-/** 导出文件为明文 JSON (0600)，调用前 renderer 必须二次确认 */
-export type VaultExportResponse = {
-  ok: boolean;
-  reason?: string;
-  path?: string;
-  count?: number;
-  error?: string;
-};
-
-export type VaultImportPreviewEntry = {
-  name: string;
-  category: string;
-  hint: string;
-  note: string;
-  /** 附加字段掩码预览（v2.84 多字段） */
-  fields: Array<{ label: string; hint: string }>;
-  expiresAt: number | null;
-  /** true = 本地已有同名条目，应用后将覆盖 */
-  conflict: boolean;
-};
-
-export type VaultImportLoadResponse = {
-  ok: boolean;
-  reason?: string;
-  importId?: string;
-  fileName?: string;
-  total?: number;
-  invalidCount?: number;
-  error?: string;
-  entries?: VaultImportPreviewEntry[];
-};
-
-export type VaultImportApplyResponse = {
-  ok: boolean;
-  reason?: string;
-  imported?: number;
-  updated?: number;
-  failed?: number;
-};
 
 export interface VaultApiContract {
   vaultList(): Promise<VaultListResponse>;
   vaultSet(input: VaultSetInput): Promise<VaultMutationResponse>;
   vaultDelete(id: string): Promise<VaultDeleteResponse>;
-  vaultReveal(id: string): Promise<VaultRevealResponse>;
-  /** fieldLabel 缺省 = 复制主密钥值；传字段名 = 复制该附加字段 */
-  vaultCopy(id: string, fieldLabel?: string): Promise<VaultCopyResponse>;
-  vaultExport(): Promise<VaultExportResponse>;
-  vaultImportLoad(): Promise<VaultImportLoadResponse>;
-  vaultImportApply(importId: string): Promise<VaultImportApplyResponse>;
 }
 
 /** Invoke-side channel map for the migrated domains. */
@@ -2959,22 +2441,6 @@ export interface IpcChannelMap {
   "app:get-version": { args: []; result: string };
   "brew-upgrade": { args: [cask: string]; result: BrewUpgradeResponse };
   "get-app-icon": { args: [bundlePath: string]; result: AppIconResponse };
-  "funds:list": { args: []; result: FundsListResponse };
-  "funds:add": { args: [input: FundHoldingInput]; result: FundsMutationResponse };
-  "funds:update": { args: [id: string, patch: FundHoldingPatch]; result: FundsMutationResponse };
-  "funds:remove": { args: [id: string]; result: FundsMutationResponse };
-  "funds:restore": { args: [id: string]; result: FundsMutationResponse };
-  "funds:search": { args: [query: string]; result: FundsSearchResponse };
-  "funds:backfill": { args: [code: string]; result: FundsMutationResponse };
-  "funds:nav:fetch": { args: []; result: FundsNavResponse };
-  "funds:nav:fetch-codes": { args: [codes: string[]]; result: FundsNavResponse };
-  "funds:nav:state": { args: []; result: FundsNavStateResponse };
-  "funds:history:list": { args: []; result: FundsHistoryListResponse };
-  "funds:nav:history": { args: [code: string, opts: FundHistoryOptions]; result: FundsSeriesResponse };
-  "funds:index:history": { args: [symbol: string, opts: FundHistoryOptions]; result: FundsSeriesResponse };
-  "funds:set-nav-source": { args: [source: FundNavSource]; result: FundsNavSourceResponse };
-  "funds:alert-prefs:get": { args: []; result: FundsAlertPrefsResponse };
-  "funds:alert-prefs:set": { args: [patch: FundAlertPrefsPatch]; result: FundsAlertPrefsResponse };
   "finance:refresh-news": { args: [opts: FinanceRefreshOptions]; result: FinanceRefreshResponse };
   "finance:get-news": { args: [args: FinanceGetNewsOptions]; result: FinanceNewsResponse };
   "finance:categories": { args: []; result: Record<string, number> };
@@ -2987,13 +2453,6 @@ export interface IpcChannelMap {
   "finance:interpret": { args: [args: FinanceInterpretOptions]; result: FinanceAiResponse };
   "finance:interpret-clear": { args: [args: FinanceInterpretClearOptions]; result: FinanceAiResponse };
   "finance:aggregate": { args: [args: FinanceAggregateOptions]; result: FinanceAiResponse };
-  "metals:list": { args: []; result: MetalConfigContract };
-  "metals:config:update": { args: [payload: { patch: MetalConfigPatch }]; result: MetalConfigContract };
-  "metals:holding:upsert": { args: [payload: { id: string; holding: MetalHolding }]; result: MetalConfigContract };
-  "metals:holding:remove": { args: [payload: { id: string }]; result: MetalConfigContract };
-  "metals:quote:fetch": { args: []; result: MetalFetchResponse };
-  "metals:quote:state": { args: []; result: MetalStateResponse };
-  "metals:history:get": { args: []; result: { historyMap: Record<string, unknown> } };
   "theme:get": { args: []; result: ThemeStateResponse };
   "theme:set": { args: [mode: ThemeMode]; result: ThemeStateResponse };
   "ai-usage:get-cached": { args: []; result: AiUsageCachedResponse };
@@ -3011,10 +2470,6 @@ export interface IpcChannelMap {
   "ai-sessions:open-session": { args: [target: string]; result: AiSessionOpenResponse };
   "ai-sessions:set-key": { args: [providerId: string, apiKey: string]; result: AiKeySetResponse };
   "ai-sessions:clear-key": { args: [providerId: string]; result: AiKeyClearResponse };
-  "ai-sessions:use-vault-key": {
-    args: [payload: { providerId: string; vaultId: string }];
-    result: { ok: boolean; reason?: string };
-  };
   "ai-sessions:has-key": { args: [providerId: string]; result: AiKeyStatusResponse };
   "ai-sessions:healthcheck": { args: [opts: AiHealthcheckOptions]; result: AiHealthcheckResponse };
   "ai-sessions:get-config": { args: []; result: AiSessionsConfigResponse };
@@ -3112,16 +2567,6 @@ export interface IpcChannelMap {
   "window:toggle-maximize": { args: []; result: WindowToggleMaximizeResponse };
   "window:close": { args: []; result: void };
   "open-url:open": { args: [url: string]; result: OpenUrlResponse };
-  "goofish:sync": { args: [payload: GoofishSyncPayload]; result: GoofishAckResponse };
-  "goofish:nav": { args: [payload: GoofishNavPayload]; result: GoofishAckResponse };
-  "goofish:snapshot": { args: []; result: GoofishSnapshotResponse };
-  "goofish:get-prefs": { args: []; result: GoofishPrefsResponse };
-  "goofish:set-prefs": {
-    args: [patch: Partial<GoofishPrefs>];
-    result: GoofishPrefsResponse;
-  };
-  "goofish:check-now": { args: []; result: GoofishAuthResponse };
-  "goofish:get-auth": { args: []; result: GoofishAuthResponse };
   "get-mutes": { args: []; result: MutesResponse };
   "set-mute": { args: [name: string, durationSec: number]; result: MuteMutationResponse };
   "clear-mute": { args: [name: string]; result: MuteMutationResponse };
@@ -3153,14 +2598,6 @@ export interface IpcChannelMap {
   "leaderboard:refresh": { args: [opts: AiLeaderboardOptions]; result: AiLeaderboardResponse };
   "leaderboard:rate-budget": { args: []; result: AiRateBudget };
   "leaderboard:export-csv": { args: [payload: { csv: string; filenameSuggestion?: string }]; result: AiLeaderboardExportResponse };
-  "stocks:screen": { args: [payload: StockScreenPayload]; result: StocksScreenResponse };
-  "stocks:search": { args: [query: string]; result: StocksSearchResponse };
-  "stocks:ai-advise": { args: [payload: StockAiAdvisePayload]; result: StockAiAdviseResponse };
-  "stocks:detail-angles": { args: [payload: StockDetailAnglesPayload]; result: StockDetailAnglesResponse };
-  "stocks:detail-analyze": { args: [payload: StockDetailAnalyzePayload]; result: StockDetailAnalyzeResponse };
-  "stocks:angle-refresh": { args: [payload: StockAngleRefreshPayload]; result: StockAngleRefreshResponse };
-  "stocks:angle-reload": { args: [payload: StockAngleReloadPayload]; result: StockAngleReloadResponse };
-  "stocks:export-diagnosis-png": { args: [payload: StockExportDiagnosisOptions]; result: StockExportResponse };
   "detect-results:export": { args: [opts: DetectResultsExportOptions]; result: DetectResultsExportResponse };
   "wechat-hot:load": { args: []; result: WechatHotPayload };
   "wechat-hot:refresh": { args: []; result: WechatHotPayload | IpcFailure };
@@ -3215,11 +2652,6 @@ export interface IpcChannelMap {
   "vault:list": { args: []; result: VaultListResponse };
   "vault:set": { args: [input: VaultSetInput]; result: VaultMutationResponse };
   "vault:delete": { args: [id: string]; result: VaultDeleteResponse };
-  "vault:reveal": { args: [id: string]; result: VaultRevealResponse };
-  "vault:copy": { args: [id: string, fieldLabel?: string]; result: VaultCopyResponse };
-  "vault:export": { args: []; result: VaultExportResponse };
-  "vault:import-load": { args: []; result: VaultImportLoadResponse };
-  "vault:import-apply": { args: [importId: string]; result: VaultImportApplyResponse };
   // ── tray / quicklook / share-card 页面通道（独立 preload 桥 + one-way send）──
   // tray:open-config / tray:close-config 双向同名: renderer send → main ipcMain.on;
   // main webContents.send → renderer ipcRenderer.on（tray 按钮推 modal 开关信号）。

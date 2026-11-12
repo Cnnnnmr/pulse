@@ -1,7 +1,7 @@
 /**
  * src/main/bootstrap/schedulers.ts
  *
- * 启动期后台服务: FundScheduler + Reminders scheduler + Auto-check timer +
+ * 启动期后台服务: Reminders scheduler + Auto-check timer +
  * Recent activity listener. 失败 graceful.
  */
 
@@ -142,107 +142,6 @@ export async function checkOnce(ctx: any) {
   } catch (err: any) {
     log.warn(`auto-check failed: ${errMsg(err)}`);
     return { action: "error", error: errMsg(err) };
-  }
-}
-
-/**
- * @param {object} deps
- * @param {object} deps.httpClient
- * @param {object} deps.fundStore
- * @param {object} deps.FundScheduler
- * @param {function} deps.sendToRenderer
- * @returns {object|null}
- */
-export function startFundScheduler(deps: any) {
-  const { httpClient, fundStore, FundScheduler, sendToRenderer, getConfig } =
-    deps;
-  try {
-    const sched = new FundScheduler({
-      httpClient,
-      getCodes: () =>
-        (fundStore.loadAll().holdings || []).map((h: any) => h.code).filter(Boolean),
-      intervalMs: 5 * 60 * 1000,
-      concurrency: 4,
-      logger: mainLog,
-    });
-    sched.on("state", (st: any) => sendToRenderer("funds:nav:state", st));
-    sched.on("fetched", (payload: any) => {
-      sendToRenderer("funds:nav:fetched", payload);
-      try {
-        const { checkFundAlerts } = require("../funds/fund-alerts.ts");
-        const all = fundStore.loadAll();
-        const cfg = typeof getConfig === "function" ? getConfig() || {} : {};
-        const notif = cfg.notifications || {};
-        const sendNotification = (n: any) => {
-          if (
-            notif.quiet_hours_start &&
-            notif.quiet_hours_end &&
-            inQuietHours(
-              new Date(),
-              notif.quiet_hours_start,
-              notif.quiet_hours_end,
-            )
-          ) {
-            return;
-          }
-          if (
-            !ElectronNotification.isSupported ||
-            !ElectronNotification.isSupported()
-          ) {
-            return;
-          }
-          new ElectronNotification({
-            title: n.title,
-            body: n.body,
-            silent: false,
-          }).show();
-        };
-        const alertOut = checkFundAlerts({
-          holdings: all.holdings,
-          navMap: (payload && payload.results) || {},
-          alertPrefs: all.alertPrefs,
-          navSource: all.navSource,
-          sendNotification,
-          saveAlertPrefs: (patch: any) => fundStore.setAlertPrefs(patch),
-          log: mainLog,
-        });
-        if (alertOut && alertOut.notified > 0) {
-          sendToRenderer("sidenav:badge", {
-            key: "funds",
-            count: alertOut.notified,
-          });
-        }
-        const {
-          checkWatchlistFundUpdates,
-          makeWatchlistSendNotification,
-        } = require("../watchlist.ts");
-        checkWatchlistFundUpdates({
-          navMap: (payload && payload.results) || {},
-          navSource: all.navSource,
-          sendNotification: makeWatchlistSendNotification(getConfig),
-        });
-      } catch (err: any) {
-        mainLog.warn(
-          `[fund-scheduler] alert check failed: ${errMsg(err)}`,
-        );
-      }
-    });
-    sched.on("history", (payload: any) =>
-      sendToRenderer("funds:history:updated", payload),
-    );
-    sched.start();
-    mainLog.info("fund scheduler started");
-    app.once("before-quit", () => {
-      try {
-        sched && sched.stop();
-      } catch {
-        /* noop */
-      }
-    });
-    return sched;
-  } catch (err: any) {
-    mainLog.warn(`fund scheduler init failed: ${errMsg(err)}`);
-    return null;
   }
 }
 

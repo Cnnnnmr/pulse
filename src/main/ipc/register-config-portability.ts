@@ -6,9 +6,8 @@
  *   config:import-load  dialog 选文件 → 解析 + 算 diff (不写, 返回渲染层预览)
  *   config:import-apply 按用户勾选字段逐个写 (patchState 路径, 保证完整恢复)
  *
- * funds 不走 fund-store.saveAll (它只处理 holdings/deletedIds, 会丢其它子字段),
- * 直接 patchState 写整个 funds 对象, 保证完整恢复 (含 dailySnapshots/navSource 等).
- * reminders 同理走 patchState, 绕开 reminders.js 的 raw writeAtomic 竞态.
+ * reminders 走 patchState, 绕开 reminders.js 的 raw writeAtomic 竞态.
+ * (v3.4: funds 恢复分支已随投资模块移除)
  */
 
 // ponytail: 只用 `import type` (TS 编译期剥除), 运行时全走 CommonJS `require()` +
@@ -133,13 +132,6 @@ export function registerConfigPortabilityHandlers(ctx: any) {
           next.reminders = inc.reminders;
         });
         applied.push("reminders");
-      }
-      if (inc.funds && typeof inc.funds === "object") {
-        // 完整恢复 funds (含 dailySnapshots/navSource 等), 不走 fund-store.saveAll
-        stateStore.patchState((next: any) => {
-          next.funds = inc.funds;
-        });
-        applied.push("funds");
       }
       if (inc.ai_prompts && typeof inc.ai_prompts === "object") {
         stateStore.saveAiPrompts(inc.ai_prompts);

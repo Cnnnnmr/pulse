@@ -14,19 +14,8 @@
  * Phase 5 Batch C: 加 src/detectors（workers 仍 require 裸路径；
  *   源真相在 .ts，src/detectors/*.js 为 shim → dist-test/detectors/*.cjs）。
  *
- * Phase 5 Batch D: 加 src/metals（main 仍 require .js shim；
- *   源真相在 .ts，src/metals/*.js 为 shim → dist-test/metals/*.cjs）。
- *   metal-config/metal-calc 为 renderer 共享，export-only（禁止 module.exports）。
- *
- * Phase 5 Batch E: 加 src/funds（main 仍 require .js shim；
- *   源真相在 .ts，src/funds/*.js 为 shim → dist-test/funds/*.cjs）。
- *   fundCalc/fund-history/fund-nav-merge/format/fund-category/
- *   concentration/pnlCsv 为 renderer 共享，export-only（禁止 module.exports）。
- *
- * Phase 5 Batch F: 加 src/stocks（含 detail-fetchers/；main 仍 require .js shim；
- *   源真相在 .ts，src/stocks 下 .js 为 shim → dist-test/stocks 对应 .cjs）。
- *   diagnosis-scorer/strategies/stock-constants/stock-filter 为 renderer
- *   共享，export-only（禁止 module.exports）。
+ * Phase 5 Batch D/E/F: src/metals + src/funds + src/stocks 编译目录
+ *   (v3.4 投资模块移除后删除)。
  *
  * Phase 5 Batch G: 加 src/ai（main 仍 require .js shim；
  *   源真相在 .ts，src/ai/*.js 为 shim → dist-test/ai/*.cjs）。
@@ -57,9 +46,6 @@ const srcPlatformDir = path.join(rootDir, "src", "platform");
 const srcUtilsDir = path.join(rootDir, "src", "utils");
 const srcConfigDir = path.join(rootDir, "src", "config");
 const srcDetectorsDir = path.join(rootDir, "src", "detectors");
-const srcMetalsDir = path.join(rootDir, "src", "metals");
-const srcFundsDir = path.join(rootDir, "src", "funds");
-const srcStocksDir = path.join(rootDir, "src", "stocks");
 const srcAiDir = path.join(rootDir, "src", "ai");
 const srcAiSessionsDir = path.join(rootDir, "src", "ai-sessions");
 const srcAiUsageDir = path.join(rootDir, "src", "ai-usage");
@@ -72,9 +58,6 @@ const outPlatformDir = path.join(rootDir, "dist-test", "platform");
 const outUtilsDir = path.join(rootDir, "dist-test", "utils");
 const outConfigDir = path.join(rootDir, "dist-test", "config");
 const outDetectorsDir = path.join(rootDir, "dist-test", "detectors");
-const outMetalsDir = path.join(rootDir, "dist-test", "metals");
-const outFundsDir = path.join(rootDir, "dist-test", "funds");
-const outStocksDir = path.join(rootDir, "dist-test", "stocks");
 const outAiDir = path.join(rootDir, "dist-test", "ai");
 const outAiSessionsDir = path.join(rootDir, "dist-test", "ai-sessions");
 const outAiUsageDir = path.join(rootDir, "dist-test", "ai-usage");
@@ -117,18 +100,6 @@ function outFileFor(tsFile) {
   if (tsFile.startsWith(srcDetectorsDir + path.sep)) {
     const rel = path.relative(srcDetectorsDir, tsFile).replace(/\.ts$/, ".cjs");
     return path.join(outDetectorsDir, rel);
-  }
-  if (tsFile.startsWith(srcMetalsDir + path.sep)) {
-    const rel = path.relative(srcMetalsDir, tsFile).replace(/\.ts$/, ".cjs");
-    return path.join(outMetalsDir, rel);
-  }
-  if (tsFile.startsWith(srcFundsDir + path.sep)) {
-    const rel = path.relative(srcFundsDir, tsFile).replace(/\.ts$/, ".cjs");
-    return path.join(outFundsDir, rel);
-  }
-  if (tsFile.startsWith(srcStocksDir + path.sep)) {
-    const rel = path.relative(srcStocksDir, tsFile).replace(/\.ts$/, ".cjs");
-    return path.join(outStocksDir, rel);
   }
   if (tsFile.startsWith(srcAiDir + path.sep)) {
     const rel = path.relative(srcAiDir, tsFile).replace(/\.ts$/, ".cjs");
@@ -249,9 +220,6 @@ module.exports = async function setup() {
   const platformTs = findTsFiles(srcPlatformDir);
   const configTs = findTsFiles(srcConfigDir);
   const detectorsTs = findTsFiles(srcDetectorsDir);
-  const metalsTs = findTsFiles(srcMetalsDir);
-  const fundsTs = findTsFiles(srcFundsDir);
-  const stocksTs = findTsFiles(srcStocksDir);
   const aiTs = findTsFiles(srcAiDir);
   const aiSessionsTs = findTsFiles(srcAiSessionsDir);
   const aiUsageTs = findTsFiles(srcAiUsageDir);
@@ -265,9 +233,6 @@ module.exports = async function setup() {
     ...configTs,
     ...utilsTs,
     ...detectorsTs,
-    ...metalsTs,
-    ...fundsTs,
-    ...stocksTs,
     ...aiTs,
     ...aiSessionsTs,
     ...aiUsageTs,
@@ -303,9 +268,6 @@ module.exports = async function setup() {
   fs.mkdirSync(outUtilsDir, { recursive: true });
   fs.mkdirSync(outConfigDir, { recursive: true });
   fs.mkdirSync(outDetectorsDir, { recursive: true });
-  fs.mkdirSync(outMetalsDir, { recursive: true });
-  fs.mkdirSync(outFundsDir, { recursive: true });
-  fs.mkdirSync(outStocksDir, { recursive: true });
   fs.mkdirSync(outAiDir, { recursive: true });
   fs.mkdirSync(outAiSessionsDir, { recursive: true });
   fs.mkdirSync(outAiUsageDir, { recursive: true });

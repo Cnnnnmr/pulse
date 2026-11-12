@@ -692,20 +692,11 @@ export function registerCoreHandlers(ctx: any) {
       if (!type || !ref) {
         return { ok: false, reason: "invalid_payload" };
       }
-      if (!["app", "fund", "keyword", "metal"].includes(type)) {
+      if (!["app", "keyword"].includes(type)) {
         return { ok: false, reason: "invalid_type" };
-      }
-      if (type === "fund" && !/^\d{6}$/.test(ref)) {
-        return { ok: false, reason: "invalid_fund_code" };
       }
       if (type === "keyword" && ref.length > 40) {
         return { ok: false, reason: "keyword_too_long" };
-      }
-      if (type === "metal") {
-        const { METAL_IDS } = require("../../metals/metal-config.js");
-        if (!METAL_IDS.includes(ref)) {
-          return { ok: false, reason: "invalid_metal_id" };
-        }
       }
       const list = stateStore.loadWatchlist();
       if (list.some((w: any) => w.type === type && w.ref === ref)) {
@@ -713,9 +704,7 @@ export function registerCoreHandlers(ctx: any) {
       }
       const entry: Record<string, unknown> = { type, ref, addedAt: Date.now() };
       if (type === "app") entry.lastNotifiedVersion = null;
-      if (type === "fund") entry.lastNotifiedNav = null;
       if (type === "keyword") entry.lastMatchKey = null;
-      if (type === "metal") entry.lastNotifiedPrice = null;
       const next = [...list, entry];
       stateStore.saveWatchlist(next);
       return { ok: true, items: next };

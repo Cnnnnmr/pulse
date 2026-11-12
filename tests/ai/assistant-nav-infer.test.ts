@@ -13,7 +13,6 @@ import {
   inferNavigateFromAssistantClaim,
   inferNavigateFromUserText,
   inferOpenMovieDetail,
-  inferOpenStockDiagnosis,
   normalizeNavKey,
 } from "../../src/ai/assistant-nav-infer";
 
@@ -56,8 +55,8 @@ describe("pulse-infer-registry", () => {
   });
 
   it("navHrefFromText maps aliases to pulse nav href", () => {
-    expect(navHrefFromText("打开基金页面")).toBe(
-      "pulse://nav/invest?tab=funds",
+    expect(navHrefFromText("打开电影页面")).toBe(
+      "pulse://nav/movies",
     );
   });
 
@@ -79,7 +78,9 @@ describe("assistant-nav-infer", () => {
     expect(normalizeNavKey("应用列表")).toBe("versions");
     expect(normalizeNavKey("版本检查")).toBe("versions");
     expect(normalizeNavKey("GitHub 收录")).toBe("github");
-    expect(normalizeNavKey("funds")).toBe("invest");
+    // v3.4: funds/invest 已移除 → 不再映射
+    expect(normalizeNavKey("funds")).toBe("");
+    expect(normalizeNavKey("基金")).toBe("");
   });
 
   it("inferNavigateFromUserText detects open-page intents", () => {
@@ -91,15 +92,14 @@ describe("assistant-nav-infer", () => {
       tool: "navigate",
       params: { nav: "github" },
     });
-    expect(inferNavigateFromUserText("打开基金页面")).toEqual({
+    expect(inferNavigateFromUserText("打开电影页面")).toEqual({
       tool: "navigate",
-      params: { nav: "invest", tab: "funds" },
+      params: { nav: "movies" },
     });
   });
 
   it("inferNavigateFromUserText ignores pure query intents", () => {
     expect(inferNavigateFromUserText("有哪些应用需要更新？")).toBeNull();
-    expect(inferNavigateFromUserText("我的基金盈亏怎样？")).toBeNull();
   });
 
   it("inferNavigateFromAffirmation handles short yes after offer", () => {
@@ -136,15 +136,6 @@ describe("assistant-nav-infer", () => {
     ).toEqual({
       tool: "open_movie_detail",
       params: { title: "八仙" },
-    });
-  });
-
-  it("inferOpenStockDiagnosis extracts code from user text", () => {
-    expect(
-      inferOpenStockDiagnosis("看看600519诊断", { activeNav: "invest" }),
-    ).toEqual({
-      tool: "open_stock_diagnosis",
-      params: { code: "600519" },
     });
   });
 

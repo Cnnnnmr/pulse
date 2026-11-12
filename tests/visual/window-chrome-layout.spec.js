@@ -21,7 +21,6 @@ test("macOS chrome bridges into the horizontal navigation toolbar", async ({ pag
     });
     window.api = stub;
     window.pulse = stub;
-    window.metalsApi = stub;
     window.platformInfo = { platform: "darwin" };
     localStorage.setItem("app-theme-preference", "light");
   });

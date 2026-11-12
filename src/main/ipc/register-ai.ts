@@ -8,7 +8,6 @@ const { ipcMain, shell, BrowserWindow }: { ipcMain: IpcMain; shell: Shell; Brows
 import * as stateStore from "../state-store";
 import { mainLog } from "../log";
 import * as aiStorage from "../../ai-sessions/storage";
-import { readEntryFull } from "../vault/secret-vault";
 import { CloudSummarizer, PROVIDER_ENDPOINTS } from "../../ai-sessions/provider-cloud";
 import { HttpClient } from "../http-client";
 import { resolveSharedAiConfig } from "../../ai/shared-llm";
@@ -171,34 +170,8 @@ export function registerAiHandlers(ctx: any) {
     { logMeta: (_evt: unknown, providerId: IpcChannelMap["ai-sessions:clear-key"]["args"][0]) => ({ providerId }) },
   );
 
-  // v2.83: 从密钥库引用 key → 主进程直接把密文解密后写入 ai-keys, renderer 不经手明文
-  safeHandle(
-    "ai-sessions:use-vault-key",
-    async (
-      _event: unknown,
-      payload: IpcChannelMap["ai-sessions:use-vault-key"]["args"][0],
-    ) => {
-      const providerId = payload && typeof payload === "object" ? payload.providerId : null;
-      const vaultId = payload && typeof payload === "object" ? payload.vaultId : null;
-      if (typeof providerId !== "string" || !/^[a-z0-9_-]+$/i.test(providerId)) {
-        return { ok: false, reason: "invalid_providerId" };
-      }
-      if (typeof vaultId !== "string" || !vaultId) {
-        return { ok: false, reason: "invalid_vaultId" };
-      }
-      const full = readEntryFull(vaultId);
-      if (!full || !full.value) {
-        return { ok: false, reason: "vault_entry_unreadable" };
-      }
-      const r = aiStorage.saveApiKey(providerId, full.value);
-      if (!r) {
-        return { ok: false, reason: "safeStorage_unavailable" };
-      }
-      mainLog.info(`[ipc] ai-sessions:use-vault-key ok provider=${providerId}`);
-      return { ok: true };
-    },
-    { logMeta: (_evt: unknown, payload: any) => ({ providerId: payload && payload.providerId }) },
-  );
+  // v2.83「从密钥库引用 key」通道已随密钥库面板移除 (v3.4);
+  // AI provider key 一律走 ai-sessions:set-key 直存 Keychain-backed ai-keys.
 
   safeHandle(
     "ai-sessions:has-key",
@@ -389,7 +362,6 @@ export function registerAiHandlers(ctx: any) {
               : undefined,
         }, {
           searchIndex: (globalThis as any).__pulse_searchIndex || null,
-          fundScheduler: (globalThis as any).__pulse_fundScheduler || null,
           pageData:
             ctx.pageData && typeof ctx.pageData === "object"
               ? (ctx.pageData as Record<string, unknown>)

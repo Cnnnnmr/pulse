@@ -11,7 +11,7 @@ const NOW = new Date('2026-06-20T08:30:00');
 describe('aggregate', () => {
   it('exports MAX_LINES = 6 and SECTION_ORDER with 7 kinds (v3.1: +ai_movers/github_releases)', () => {
     expect(MAX_LINES).toBe(6);
-    expect(SECTION_ORDER).toEqual(['updates', 'hot', 'news', 'funds', 'ai_usage', 'ai_movers', 'github_releases']);
+    expect(SECTION_ORDER).toEqual(['updates', 'hot', 'news', 'ai_usage', 'ai_movers', 'github_releases']);
   });
 
   it('returns empty sections + empty lines for empty state', () => {
@@ -56,24 +56,6 @@ describe('aggregate', () => {
     const news = r.sections.find((s) => s.kind === 'news');
     expect(news.items).toHaveLength(1);
     expect(news.items[0].title).toBe('新闻头条');
-  });
-
-  it('aggregates funds section (only holdings with |today_change_pct| > 1)', () => {
-    const r = aggregate(
-      {
-        funds: {
-          holdings: [
-            { code: '161039', name: '先进制造', today_change_pct: 2.3 },
-            { code: '005827', name: '蓝筹精选', today_change_pct: 0.4 },
-            { code: '161725', name: '科技', today_change_pct: -1.8 },
-            { code: '003096', name: '医药', today_change_pct: 0.1 },
-          ],
-        },
-      },
-      { now: NOW },
-    );
-    const funds = r.sections.find((s) => s.kind === 'funds');
-    expect(funds.items.map((i) => i.code)).toEqual(['161039', '161725']);
   });
 
   it('aggregates ai_usage section (only providers with percent > 80)', () => {
@@ -126,7 +108,6 @@ describe('aggregate', () => {
       apps: { A1: { name: 'A1', has_update: true }, A2: { name: 'A2', has_update: true }, A3: { name: 'A3', has_update: true } },
       wechatHot: { items: [{ title: 'H1' }, { title: 'H2' }] },
       ithome_news: { articles: [{ title: 'N1' }] },
-      funds: { holdings: [{ code: 'F1', name: 'F1', today_change_pct: 2.0 }] },
       ai_usage: { providers: { minimax: { percent: 90 } } },
     };
     const r = aggregate(state, { now: NOW });
@@ -146,7 +127,6 @@ describe('aggregate', () => {
   it('returns empty lines (silent skip) when only low-signal data', () => {
     const r = aggregate(
       {
-        funds: { holdings: [{ code: 'F1', name: 'F1', today_change_pct: 0.3 }] },
         ai_usage: { providers: { minimax: { percent: 50 } } },
       },
       { now: NOW },

@@ -99,13 +99,13 @@ describe("NavDrawer — section 过滤", () => {
     expect(items.length).toBe(3);
   });
 
-  it("section=holdings → 渲染 2 个 item (invest/ai-usage)", () => {
+  it("section=holdings → 渲染 1 个 item (ai-usage, v3.4 删 invest)", () => {
     const { container } = render(<NavDrawer section="holdings" />);
     const items = container.querySelectorAll(".nav-drawer-item");
-    expect(items.length).toBe(2);
+    expect(items.length).toBe(1);
     const keys = Array.from(items).map((it) => it.getAttribute("data-nav"));
-    expect(keys).toContain("invest");
     expect(keys).toContain("ai-usage");
+    expect(keys).not.toContain("invest");
   });
 
   it("section=system → 渲染 4 个独立页面入口 (v3.2: +CLI 包)", () => {

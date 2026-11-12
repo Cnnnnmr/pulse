@@ -18,7 +18,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { NavDrawerItem } from "./NavDrawerItem.tsx";
 import { HiddenItemsDrawer } from "./HiddenItemsDrawer.tsx";
-import { activeNav, setActiveNav, goInvest, effectiveVisibleItems } from "../nav/navStore.ts";
+import { activeNav, setActiveNav, effectiveVisibleItems } from "../nav/navStore.ts";
 import { currentRoute, navigateTo } from "../store/route-store.ts";
 import {
   NAV_REGISTRY,
@@ -27,7 +27,6 @@ import {
   NAV_TO_PREFS_SEGMENT,
   type NavSectionId,
 } from "../../shared/nav-keys.ts";
-import { LEGACY_NAV_ALIAS } from "../../shared/nav-keys.ts";
 
 // NAV_ITEMS 本地派生 (跟 SideNav 同 schema, 避免两处维护 label/tooltip).
 const NAV_ITEMS = NAV_REGISTRY.map((e) => ({ key: e.key, label: e.label, tooltip: e.tooltip }));
@@ -106,9 +105,6 @@ export function NavDrawer({ section, onEnter, onLeave }: NavDrawerProps) {
     if (section === "system" && SYSTEM_VIEW_KEYS.has(key)) {
       setActiveNav("versions");
       navigateTo(key);
-    // invest 系子模块 (funds/metals/stocks, legacy alias) 走 goInvest 设 primary.
-    } else if (key === "invest" || LEGACY_NAV_ALIAS[key] === "invest") {
-      goInvest(key === "invest" ? undefined : key);
     } else {
       setActiveNav(key);
     }

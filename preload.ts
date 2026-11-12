@@ -46,30 +46,21 @@ import type {
   ConfigPortabilityApiContract,
   CoreEventsApiContract,
   FinanceApiContract,
-  FundsHistoryUpdatedPayload,
-  FundsApiContract,
-  FundsNavFetchedPayload,
-  FundsNavStatePayload,
   IthomeApiContract,
   IthomeArticleIdPayload,
   IthomeSummarizePayload,
-  MetalQuoteChangedPayload,
-  MetalStateResponse,
-  MetalsApiContract,
   RecentApiContract,
   RecentUpdatedPayload,
   ReleaseNotesApiContract,
   ReminderFiredPayload,
   ReminderOpenModalPayload,
   RemindersApiContract,
-  StocksApiContract,
   SelfUpdateApiContract,
   SelfUpdateState,
   SearchApiContract,
   PulseTrayApiContract,
   ThemeControlApiContract,
   ThemeChangedPayload,
-  ThemeSyncApiContract,
   WechatHotApiContract,
   WechatHotPayload,
   MoviesPayload,
@@ -270,7 +261,8 @@ export const api = {
   },
 
   // P10: 主题切换顶层 bridge (renderer/index.tsx bootstrap + theme-manager 都用)
-  // 同时也在 metalsApi 里留一份以兼容早期 theme-manager 直接用 window.metalsApi.themeSet 的代码.
+  // v3.4 起为唯一入口 (原 metalsApi 上的副本已随投资模块移除)
+  themeGet: () => invokeChannel("theme:get"),
   themeSet: (mode: IpcChannelMap["theme:set"]["args"][0]) =>
     invokeChannel("theme:set", mode),
   onThemeChanged: (cb: Callback<ThemeChangedPayload>) => {
@@ -392,27 +384,6 @@ export const api = {
   openUrl: (url: IpcChannelMap["open-url:open"]["args"][0]) =>
     invokeChannel("open-url:open", url),
 
-  // 闲鱼嵌入 (v3.3: 主进程 WebContentsView, guest 由 goofish-embed 管理)
-  goofishSync: (payload: IpcChannelMap["goofish:sync"]["args"][0]) =>
-    invokeChannel("goofish:sync", payload),
-  goofishNav: (payload: IpcChannelMap["goofish:nav"]["args"][0]) =>
-    invokeChannel("goofish:nav", payload),
-  goofishSnapshot: () => invokeChannel("goofish:snapshot"),
-  goofishGetPrefs: () => invokeChannel("goofish:get-prefs"),
-  goofishSetPrefs: (patch: IpcChannelMap["goofish:set-prefs"]["args"][0]) =>
-    invokeChannel("goofish:set-prefs", patch),
-  goofishCheckNow: () => invokeChannel("goofish:check-now"),
-  goofishGetAuth: () => invokeChannel("goofish:get-auth"),
-  onGoofishUrl: (cb: Callback<string>) => subscribe("goofish:url", cb),
-  onGoofishUnread: (cb: Callback<number>) => subscribe("goofish:unread", cb),
-  onGoofishOpenRequest: (cb: Callback<{ url?: string }>) =>
-    subscribe("goofish:open-request", cb),
-  onGoofishAlert: (
-    cb: Callback<{ title?: string; body?: string; unread?: number; url?: string }>,
-  ) => subscribe("goofish:alert", cb),
-  onGoofishAuth: (cb: Callback<{ status: string }>) =>
-    subscribe("goofish:auth", cb),
-
   // 微信热搜 (v2.24)
   wechatHotLoad: () => invokeChannel("wechat-hot:load"),
   wechatHotRefresh: () => invokeChannel("wechat-hot:refresh"),
@@ -499,58 +470,7 @@ export const api = {
   // 通过 IPC 直接驱动主进程 readiness 解析,稳如老狗
   shareCardReady: () => ipcRenderer.send("share-card:ready"),
 
-  // v2.10+ 基金管理: 持仓 CRUD + 净值拉取 / 推送
-  fundsList: () => invokeChannel("funds:list"),
-  fundsAdd: (input: IpcChannelMap["funds:add"]["args"][0]) =>
-    invokeChannel("funds:add", input),
-  fundsUpdate: (
-    id: IpcChannelMap["funds:update"]["args"][0],
-    patch: IpcChannelMap["funds:update"]["args"][1],
-  ) => invokeChannel("funds:update", id, patch),
-  fundsRemove: (id: IpcChannelMap["funds:remove"]["args"][0]) =>
-    invokeChannel("funds:remove", id),
-  fundsRestore: (id: IpcChannelMap["funds:restore"]["args"][0]) =>
-    invokeChannel("funds:restore", id),
-  fundsSearch: (query: IpcChannelMap["funds:search"]["args"][0]) =>
-    invokeChannel("funds:search", query),
-  fundsBackfill: (code: IpcChannelMap["funds:backfill"]["args"][0]) =>
-    invokeChannel("funds:backfill", code),
-  fundsNavFetch: () => invokeChannel("funds:nav:fetch"),
-  fundsNavFetchCodes: (codes: IpcChannelMap["funds:nav:fetch-codes"]["args"][0]) =>
-    invokeChannel("funds:nav:fetch-codes", codes),
-  fundsNavState: () => invokeChannel("funds:nav:state"),
-  fundsHistoryList: () => invokeChannel("funds:history:list"),
-  fundsNavHistory: (
-    code: IpcChannelMap["funds:nav:history"]["args"][0],
-    opts: IpcChannelMap["funds:nav:history"]["args"][1],
-  ) => invokeChannel("funds:nav:history", code, opts),
-  fundsIndexHistory: (
-    symbol: IpcChannelMap["funds:index:history"]["args"][0],
-    opts: IpcChannelMap["funds:index:history"]["args"][1],
-  ) => invokeChannel("funds:index:history", symbol, opts),
-  fundsSetNavSource: (source: IpcChannelMap["funds:set-nav-source"]["args"][0]) =>
-    invokeChannel("funds:set-nav-source", source),
-  fundsAlertPrefsGet: () => invokeChannel("funds:alert-prefs:get"),
-  fundsAlertPrefsSet: (patch: IpcChannelMap["funds:alert-prefs:set"]["args"][0]) =>
-    invokeChannel("funds:alert-prefs:set", patch),
-  onFundsNavFetched: (cb: Callback<FundsNavFetchedPayload>) => {
-    const handler = (_evt: IpcRendererEvent, data: unknown) =>
-      cb(data as FundsNavFetchedPayload);
-    ipcRenderer.on("funds:nav:fetched", handler);
-    return () => ipcRenderer.removeListener("funds:nav:fetched", handler);
-  },
-  onFundsNavState: (cb: Callback<FundsNavStatePayload>) => {
-    const handler = (_evt: IpcRendererEvent, data: unknown) =>
-      cb(data as FundsNavStatePayload);
-    ipcRenderer.on("funds:nav:state", handler);
-    return () => ipcRenderer.removeListener("funds:nav:state", handler);
-  },
-  onFundsHistoryUpdated: (cb: Callback<FundsHistoryUpdatedPayload>) => {
-    const handler = (_evt: IpcRendererEvent, data: unknown) =>
-      cb(data as FundsHistoryUpdatedPayload);
-    ipcRenderer.on("funds:history:updated", handler);
-    return () => ipcRenderer.removeListener("funds:history:updated", handler);
-  },
+  // v2.10+ 基金管理 bridge 已随投资模块移除 (v3.4)
 
   // v2.11 提醒
   remindersList: () => invokeChannel("reminders:list"),
@@ -612,28 +532,7 @@ export const api = {
   onSelfUpdateState: (cb: Callback<SelfUpdateState>) =>
     subscribe("self-update:state", cb),
 
-  // 选股分析 (阶段一): 筛选 + 搜索
-  stocksScreen: (payload: IpcChannelMap["stocks:screen"]["args"][0]) =>
-    invokeChannel("stocks:screen", payload),
-  stocksSearch: (query: IpcChannelMap["stocks:search"]["args"][0]) =>
-    invokeChannel("stocks:search", query),
-  // 阶段二: AI 推荐筛选条件 (chatCompletion + 24h 缓存)
-  stocksAiAdvise: (payload: IpcChannelMap["stocks:ai-advise"]["args"][0]) =>
-    invokeChannel("stocks:ai-advise", payload),
-  // 阶段三: 个股多角度分析 + AI 详情
-  stocksDetailAngles: (payload: IpcChannelMap["stocks:detail-angles"]["args"][0]) =>
-    invokeChannel("stocks:detail-angles", payload),
-  stocksDetailAnalyze: (payload: IpcChannelMap["stocks:detail-analyze"]["args"][0]) =>
-    invokeChannel("stocks:detail-analyze", payload),
-  // ponytail: 2026-07-07 P1-2 — 单条 angle 的本地快速重解读 (不走 LLM)
-  stocksAngleRefresh: (payload: IpcChannelMap["stocks:angle-refresh"]["args"][0]) =>
-    invokeChannel("stocks:angle-refresh", payload),
-  // ponytail 2026-07-18 P0-1 polish #2 — 单条 angle 数据重拉 (走 fetcher, 不是 LLM)
-  stocksAngleReload: (payload: IpcChannelMap["stocks:angle-reload"]["args"][0]) =>
-    invokeChannel("stocks:angle-reload", payload),
-  // 2026-07-07 — 诊断报告导出 PNG (主进程 capturePage + showSaveDialog)
-  stocksExportDiagnosisPng: (payload: IpcChannelMap["stocks:export-diagnosis-png"]["args"][0]) =>
-    invokeChannel("stocks:export-diagnosis-png", payload),
+  // 选股分析 bridges 已随投资模块移除 (v3.4)
 
   // v2.49 Overview + Command Palette (T5/T18): IPC bridge
   versionsCommandSearch: (q: string) =>
@@ -652,25 +551,12 @@ export const api = {
   githubFetchRelease: (input: string, token: string = "") =>
     invokeChannel("github:fetch-release", { input, token }),
 
-  // v2.83 密钥库：明文只在主进程流转，list 只给掩码
+  // 密钥存储（v2.83 底层保留; v3.4 起面板移除）：GitHub token 加密存取
   vaultList: () => invokeChannel("vault:list"),
   vaultSet: (input: IpcChannelMap["vault:set"]["args"][0]) =>
     invokeChannel("vault:set", input),
   vaultDelete: (id: IpcChannelMap["vault:delete"]["args"][0]) =>
     invokeChannel("vault:delete", id),
-  vaultReveal: (id: IpcChannelMap["vault:reveal"]["args"][0]) =>
-    invokeChannel("vault:reveal", id),
-  vaultCopy: (id: IpcChannelMap["vault:copy"]["args"][0], fieldLabel?: string) =>
-    invokeChannel("vault:copy", id, fieldLabel),
-  // 导出为明文 JSON（renderer 二次确认后调用）；导入预览只含掩码
-  vaultExport: () => invokeChannel("vault:export"),
-  vaultImportLoad: () => invokeChannel("vault:import-load"),
-  vaultImportApply: (importId: IpcChannelMap["vault:import-apply"]["args"][0]) =>
-    invokeChannel("vault:import-apply", importId),
-
-  // v2.83 AI 设置从密钥库引用 key（主进程解密写入 ai-keys）
-  aiUseVaultKey: (payload: IpcChannelMap["ai-sessions:use-vault-key"]["args"][0]) =>
-    invokeChannel("ai-sessions:use-vault-key", payload),
 
   // AI 榜单排名模块 (v2.82): 白名单双通道
   getLeaderboard: (opts: IpcChannelMap["leaderboard:get"]["args"][0]) =>
@@ -730,17 +616,15 @@ export const api = {
   ConfigPortabilityApiContract &
   AiUsageApiContract &
   DiagnosticsApiContract &
-  FundsApiContract &
   FinanceApiContract &
   IthomeApiContract &
   AiLeaderboardApiContract &
-  StocksApiContract &
   WechatHotApiContract &
   RecentApiContract &
   RemindersApiContract &
   WatchlistApiContract &
   ReleaseNotesApiContract &
-  ThemeSyncApiContract &
+  ThemeControlApiContract &
   SelfUpdateApiContract &
   AiPromptsApiContract &
   SearchApiContract &
@@ -765,7 +649,7 @@ export const api = {
   Record<string, unknown>;
 
 // Phase v1: Tray 菜单配置 (主面板内 modal)
-// 独立 contextBridge 跟在 metalsApi 后面, 不并入 `api` 因为 spec 把这个当作"用户偏好面板",
+// 独立 contextBridge, 不并入 `api` 因为 spec 把这个当作"用户偏好面板",
 // 不属于业务 API 表面 (供未来 power user / 第三方接入复用).
 export const pulse = {
   tray: {
@@ -790,55 +674,8 @@ export const pulse = {
   },
 } satisfies { tray: PulseTrayApiContract } & Record<string, unknown>;
 
-// 贵金属 (v2.20.0) — 独立 contextBridge, 跟 funds / reminders / metals 一致
-export const metalsApi = {
-  list: () => invokeChannel("metals:list"),
-  updateConfig: (
-    patch: IpcChannelMap["metals:config:update"]["args"][0]["patch"],
-  ) => invokeChannel("metals:config:update", { patch }),
-  upsertHolding: (
-    id: IpcChannelMap["metals:holding:upsert"]["args"][0]["id"],
-    holding: IpcChannelMap["metals:holding:upsert"]["args"][0]["holding"],
-  ) => invokeChannel("metals:holding:upsert", { id, holding }),
-  removeHolding: (id: IpcChannelMap["metals:holding:remove"]["args"][0]["id"]) =>
-    invokeChannel("metals:holding:remove", { id }),
-  fetchNow: () => invokeChannel("metals:quote:fetch"),
-  getState: () => invokeChannel("metals:quote:state"),
-  onQuoteChanged: (cb: Callback<MetalQuoteChangedPayload>) => {
-    const handler = (_evt: IpcRendererEvent, data: unknown) =>
-      cb(data as MetalQuoteChangedPayload);
-    ipcRenderer.on("metals:quote:changed", handler);
-    return () => ipcRenderer.removeListener("metals:quote:changed", handler);
-  },
-  onStateUpdate: (cb: Callback<MetalStateResponse["scheduler"]>) => {
-    const handler = (_evt: IpcRendererEvent, data: unknown) =>
-      cb(data as MetalStateResponse["scheduler"]);
-    ipcRenderer.on("metals:quote:state-changed", handler);
-    return () =>
-      ipcRenderer.removeListener("metals:quote:state-changed", handler);
-  },
-  getHistory: () => invokeChannel("metals:history:get"),
-  onHistoryChanged: (cb: Callback<{ historyMap?: Record<string, unknown> }>) => {
-    const handler = (_evt: IpcRendererEvent, data: unknown) =>
-      cb(data as { historyMap?: Record<string, unknown> });
-    ipcRenderer.on("metals:history:changed", handler);
-    return () => ipcRenderer.removeListener("metals:history:changed", handler);
-  },
-
-  // P10: 主题切换 IPC 桥接 (顶层 themeSet / onThemeChanged 在 api 上重复暴露,
-  // 这里保留方便 theme-manager 之类直接走 metalsApi 的代码).
-  themeGet: () => invokeChannel("theme:get"),
-  themeSet: (mode: IpcChannelMap["theme:set"]["args"][0]) =>
-    invokeChannel("theme:set", mode),
-  onThemeChanged: (cb: Callback<ThemeChangedPayload>) => {
-    const handler = (_evt: IpcRendererEvent, data: unknown) =>
-      cb(data as ThemeChangedPayload);
-    ipcRenderer.on("theme:changed", handler);
-    return () => ipcRenderer.removeListener("theme:changed", handler);
-  },
-} satisfies MetalsApiContract & ThemeControlApiContract & Record<string, unknown>;
+// 贵金属 (v2.20.0) 与 闲鱼嵌入 contextBridge 已随投资/闲鱼模块移除 (v3.4)
 
 contextBridge.exposeInMainWorld("platformInfo", platformInfo);
 contextBridge.exposeInMainWorld("api", api);
 contextBridge.exposeInMainWorld("pulse", pulse);
-contextBridge.exposeInMainWorld("metalsApi", metalsApi);

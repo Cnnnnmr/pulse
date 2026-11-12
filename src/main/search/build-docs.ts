@@ -110,25 +110,6 @@ export function buildReminderDocs(reminders: any): Doc[] {
   return docs;
 }
 
-export function buildFundDocs(funds: any): Doc[] {
-  const docs: Doc[] = [];
-  const holdings = funds && Array.isArray(funds.holdings) ? funds.holdings : [];
-  for (const h of holdings) {
-    if (!h || !h.id) continue;
-    const searchText = [h.name, h.note].filter(Boolean).join(" ");
-    docs.push({
-      id: `fund:${h.id}`,
-      source: "fund",
-      nativeId: h.id,
-      title: h.name || h.code || h.id,
-      snippet: h.note || "",
-      searchText,
-      payload: { navTarget: "funds", code: h.code },
-    });
-  }
-  return docs;
-}
-
 export function buildAppDocs(apps: any): Doc[] {
   const docs: Doc[] = [];
   if (!apps || typeof apps !== "object") return docs;
@@ -156,7 +137,6 @@ export function buildDocsFromState(state: any): Doc[] {
     ...buildNewsDocs(state.ithome_news),
     ...buildAiTaskDocs(state.task_summaries),
     ...buildReminderDocs(state.reminders),
-    ...buildFundDocs(state.funds),
     ...buildAppDocs(state.apps),
   ];
 }

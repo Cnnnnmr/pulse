@@ -10,10 +10,8 @@ import { VersionsLayout } from './VersionsLayout.tsx';
 const LOADERS = {
   // P-N+: 'news' 单 nav 合并 IT 新闻 + 微博热搜, 容器做 sub-tab 切换.
   // 子 layout (ithome / wechat-hot) 仍走独立 chunk, 这里不再单独暴露.
-  // 2026-07-13: 投资 nav 合并 funds/metals/stocks → 'invest', 三 layout 内嵌为 FundContent/MetalContent/StockContent.
+  // (v3.4: invest/goofish/vault loader 已随三模块移除)
   news: () => import('../news/NewsLayout.tsx').then((m) => m.NewsLayout),
-  invest: () =>
-    import('../invest/InvestLayout.tsx').then((m) => m.InvestLayout),
   'ai-usage': () =>
     import('./AIUsageLayout.tsx').then((m) => m.AIUsageLayout),
   github: () =>
@@ -24,10 +22,6 @@ const LOADERS = {
     import('../movies/MoviesLayout.tsx').then((m) => m.MoviesLayout),
   concerts: () =>
     import('../concerts/ConcertsLayout.tsx').then((m) => m.ConcertsLayout),
-  goofish: () =>
-    import('../goofish/GoofishLayout.tsx').then((m) => m.GoofishLayout),
-  vault: () =>
-    import('../vault/VaultLayout.tsx').then((m) => m.VaultLayout),
 };
 
 export function LazyNavPanel({

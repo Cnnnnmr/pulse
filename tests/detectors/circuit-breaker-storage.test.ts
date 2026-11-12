@@ -24,7 +24,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createRequire } from 'node:module';
 
 const _require = createRequire(import.meta.url);
-const { requireMain, requirePlatform, requireUtils, requireConfig, requireDetector, requireMetals, requireFunds, requireStocks, requireAi, requireAiSessions, requireAiUsage, requireWorkers, requireReleaseNotes, mainArtifactPath, platformArtifactPath, detectorArtifactPath } = _require("../_setup/require-main.cjs");
+const { requireMain, requirePlatform, requireUtils, requireConfig, requireDetector, requireAi, requireAiSessions, requireAiUsage, requireWorkers, requireReleaseNotes, mainArtifactPath, platformArtifactPath, detectorArtifactPath } = _require("../_setup/require-main.cjs");
 
 const mockPatchState = vi.fn();
 const mockLoad = vi.fn();

@@ -8,7 +8,7 @@
  *   - reports shell failures → { ok: false, reason: "shell_failed" }
  *   - no-ops when ctx.safeHandle is missing
  *
- * 沿用 tests/main/metal-ipc.test.js 的 require.cache stub 模式 —
+ * 沿用 main 进程 IPC 测试的 require.cache stub 模式 —
  * 静态 vi.mock('electron') 在 vite module graph 下对 CJS require 路径不稳,
  * 用 require.cache + vi.resetModules 才是 work 的.
  */

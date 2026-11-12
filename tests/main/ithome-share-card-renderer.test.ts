@@ -7,7 +7,7 @@
  *   3. empty:      capturePage 返回 null → 抛 capture_empty,窗口 destroy
  *
  * electron 包在 vite module graph 下用静态 vi.mock('electron') 拦不住 CJS
- * require (interop 问题), 跟 tests/main/metal-ipc.test.js / tray-debounce.test.js
+ * require (interop 问题), 跟其它 main 进程 CJS 测试 (e.g. tray-debounce.test.js)
  * 同样的套路: require.cache 注入 stub electron + vi.resetModules。
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";

@@ -24,27 +24,11 @@ function tmpUserData() {
 
 describe("secret-vault", () => {
   let userData: string;
-  let clipboard: { text: string; writeCalls: number };
 
   beforeEach(() => {
     userData = tmpUserData();
-    clipboard = { text: "", writeCalls: 0 };
     vault.__setSafeStorageForTest(fakeSafeStorage());
     vault.__setUserDataDirForTest(userData);
-    vault.__setClipboardForTest({
-      writeText: (t: string) => {
-        clipboard.text = t;
-        clipboard.writeCalls += 1;
-      },
-      readText: () => clipboard.text,
-    });
-    let timerFn: (() => void) | null = null;
-    vault.__setTimersForTest((fn: () => void) => {
-      timerFn = fn;
-      return "timer";
-    }, () => {
-      timerFn = null;
-    });
   });
 
   afterEach(() => {
@@ -95,15 +79,15 @@ describe("secret-vault", () => {
     expect(vault.listEntries().entries[0].note).toBe("new");
   });
 
-  it("revealEntry 显式返回明文；deleteEntry 删除", () => {
+  it("readEntryFull 主进程内部读明文；deleteEntry 删除", () => {
     const created = vault.setEntry({ name: "k", value: "secret-xyz" });
-    expect(vault.revealEntry(created.entry.id)).toEqual({
-      ok: true,
+    expect(vault.readEntryFull(created.entry.id)).toEqual({
       value: "secret-xyz",
+      note: "",
       fields: [],
     });
     expect(vault.deleteEntry(created.entry.id)).toEqual({ ok: true });
-    expect(vault.revealEntry(created.entry.id).reason).toBe("not_found");
+    expect(vault.readEntryFull(created.entry.id)).toBeNull();
     expect(vault.listEntries().entries).toHaveLength(0);
   });
 
@@ -114,30 +98,6 @@ describe("secret-vault", () => {
     expect(res.reason).toBe("no_safe_storage");
     expect(vault.listEntries().ok).toBe(false);
     expect(fs.existsSync(path.join(userData, "vault", "secrets-index.json"))).toBe(false);
-  });
-
-  it("copyEntry 写剪贴板 + 定时清空（内容未变才清）", () => {
-    const created = vault.setEntry({ name: "k", value: "secret-copy" });
-    const timers: Array<() => void> = [];
-    vault.__setTimersForTest((fn: () => void) => {
-      timers.push(fn);
-      return timers.length - 1;
-    }, () => {});
-    const res = vault.copyEntry(created.entry.id);
-    expect(res).toEqual({ ok: true, clearAfterSec: vault.CLIPBOARD_CLEAR_AFTER_SEC });
-    expect(clipboard.text).toBe("secret-copy");
-    expect(timers).toHaveLength(1);
-
-    // 内容未变 → 清空
-    timers[0]();
-    expect(clipboard.text).toBe("");
-
-    // 再次复制后用户覆盖剪贴板 → 定时器不覆盖用户的新内容
-    vault.copyEntry(created.entry.id);
-    expect(timers).toHaveLength(2);
-    clipboard.text = "user-new-clipboard";
-    timers[1]();
-    expect(clipboard.text).toBe("user-new-clipboard");
   });
 
   it("getSecretValue / hasEntryNamed / deleteEntryByName", () => {
@@ -179,7 +139,7 @@ describe("secret-vault", () => {
     expect(cleared.entry.expiresAt).toBeNull();
   });
 
-  it("附加字段：新建带 fields，list 掩码 / reveal 明文 / 按字段复制", () => {
+  it("附加字段：新建带 fields，list 掩码 / readEntryFull 明文", () => {
     const created = vault.setEntry({
       name: "Coding Plan",
       value: "sk-plan-primary",
@@ -199,27 +159,16 @@ describe("secret-vault", () => {
     expect(JSON.stringify(vault.listEntries())).not.toContain("https://api.example.com");
     expect(JSON.stringify(vault.listEntries())).not.toContain("glm-5.3");
 
-    // reveal：字段明文一并返回
-    const rev = vault.revealEntry(created.entry.id);
-    expect(rev.ok).toBe(true);
-    expect(rev.value).toBe("sk-plan-primary");
-    expect(rev.fields).toEqual([
-      { label: "baseUrl", value: "https://api.example.com" },
-      { label: "model", value: "glm-5.3" },
-    ]);
-
-    // 按字段复制
-    const copied = vault.copyEntry(created.entry.id, "baseUrl");
-    expect(copied.ok).toBe(true);
-    expect(clipboard.text).toBe("https://api.example.com");
-    // 大小写不敏感
-    expect(vault.copyEntry(created.entry.id, "MODEL").ok).toBe(true);
-    expect(clipboard.text).toBe("glm-5.3");
-    // 不存在的字段
-    expect(vault.copyEntry(created.entry.id, "nope").reason).toBe("field_not_found");
-    // 无 label = 主值
-    vault.copyEntry(created.entry.id);
-    expect(clipboard.text).toBe("sk-plan-primary");
+    // readEntryFull：字段明文一并返回（主进程内部）
+    const full = vault.readEntryFull(created.entry.id);
+    expect(full).toEqual({
+      value: "sk-plan-primary",
+      note: "",
+      fields: [
+        { label: "baseUrl", value: "https://api.example.com" },
+        { label: "model", value: "glm-5.3" },
+      ],
+    });
   });
 
   it("附加字段：编辑时 value 留空 = 保持原字段值；新字段必须有值", () => {
@@ -241,8 +190,8 @@ describe("secret-vault", () => {
       ],
     });
     expect(updated.ok).toBe(true);
-    const rev = vault.revealEntry(id);
-    expect(rev.fields).toEqual([
+    const full = vault.readEntryFull(id);
+    expect(full.fields).toEqual([
       { label: "baseUrl", value: "https://old.example.com" },
       { label: "model", value: "glm-5.3" },
     ]);
@@ -256,11 +205,11 @@ describe("secret-vault", () => {
     const cleared = vault.setEntry({ id, name: "plan", value: "", fields: [] });
     expect(cleared.ok).toBe(true);
     expect(cleared.entry.fields).toEqual([]);
-    expect(vault.revealEntry(id).fields).toEqual([]);
+    expect(vault.readEntryFull(id).fields).toEqual([]);
 
     // 编辑不带 fields = 保持原字段（当前为空 → 仍空）
     expect(vault.setEntry({ id, name: "plan", value: "" }).ok).toBe(true);
-    expect(vault.revealEntry(id).fields).toEqual([]);
+    expect(vault.readEntryFull(id).fields).toEqual([]);
   });
 
   it("附加字段：非法输入拒绝（非数组/超量/空 label/重复 label）", () => {
@@ -284,13 +233,14 @@ describe("secret-vault", () => {
     const plain = JSON.stringify({ value: "old-value", note: "" });
     const buf = Buffer.from(`enc1:${Buffer.from(plain, "utf8").toString("base64")}`, "utf8");
     fs.writeFileSync(blobFile, buf);
-    const rev = vault.revealEntry(created.entry.id);
-    expect(rev.ok).toBe(true);
-    expect(rev.fields).toEqual([]);
+    const full = vault.readEntryFull(created.entry.id);
+    expect(full).not.toBeNull();
+    expect(full.fields).toEqual([]);
     expect(vault.listEntries().entries[0].fields).toEqual([]);
   });
 
-  it("listIndexEntries / markExpiryReminded 走索引（不解密）", () => {    vault.setEntry({ name: "k", value: "v", expiresAt: "2026-09-15" });
+  it("listIndexEntries / markExpiryReminded 走索引（不解密）", () => {
+    vault.setEntry({ name: "k", value: "v", expiresAt: "2026-09-15" });
     const metas = vault.listIndexEntries();
     expect(metas).toHaveLength(1);
     expect(metas[0].name).toBe("k");

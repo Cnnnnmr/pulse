@@ -168,12 +168,6 @@ export const ASSISTANT_UI_EVAL_CASES: AssistantUiEvalCase[] = [
     tags: ["nav", "user-open"],
   },
   {
-    id: "nav-funds-tab",
-    userText: "打开基金页面",
-    expect: { tool: "navigate", params: { nav: "invest", tab: "funds" } },
-    tags: ["nav", "user-open"],
-  },
-  {
     id: "nav-news-finance",
     userText: "打开财经新闻",
     expect: { tool: "navigate", params: { nav: "news", subTab: "finance" } },
@@ -200,12 +194,6 @@ export const ASSISTANT_UI_EVAL_CASES: AssistantUiEvalCase[] = [
   {
     id: "no-nav-apps-query",
     userText: "有哪些应用需要更新？",
-    expect: null,
-    tags: ["negative"],
-  },
-  {
-    id: "no-nav-funds-query",
-    userText: "我的基金盈亏怎样？",
     expect: null,
     tags: ["negative"],
   },
@@ -243,13 +231,6 @@ export const ASSISTANT_UI_EVAL_CASES: AssistantUiEvalCase[] = [
     context: { assistantText: "为你打开《八仙！》的详情页面" },
     expect: { tool: "open_movie_detail", params: { title: "八仙" } },
     tags: ["movie", "claim"],
-  },
-  {
-    id: "stock-diagnosis-code",
-    userText: "看看600519诊断",
-    context: { activeNav: "invest" },
-    expect: { tool: "open_stock_diagnosis", params: { code: "600519" } },
-    tags: ["stock"],
   },
   {
     id: "pulse-open-versions",

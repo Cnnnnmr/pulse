@@ -126,11 +126,7 @@ describe('state-store-schema', () => {
       aiFeedback: [],
       tokenSpend: {},
       tokenBudgetConfig: {},
-      stockScreener: {},
-      aiStockAdviseCache: {},
-      stockDetailCache: {},
       overviewCache: {},
-      metals: {},
     };
     expect(isStateValid(valid)).toBe(true);
 
@@ -146,11 +142,7 @@ describe('state-store-schema', () => {
       ['aiFeedback', {}],
       ['tokenSpend', []],
       ['tokenBudgetConfig', []],
-      ['stockScreener', []],
-      ['aiStockAdviseCache', []],
-      ['stockDetailCache', []],
       ['overviewCache', []],
-      ['metals', []],
     ] as const;
 
     for (const [field, value] of invalidCases) {

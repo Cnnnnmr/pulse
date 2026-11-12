@@ -48,7 +48,6 @@ import { formatMemoryForPrompt } from "./assistant-memory";
 import { digestParams, type ToolAuditEntry } from "../main/assistant-audit";
 export type AgentDeps = {
   searchIndex?: any;
-  fundScheduler?: any;
   pageData?: Record<string, unknown>;
   model?: string;
   onDelta?: (delta: string) => void;
@@ -376,7 +375,6 @@ async function runToolWithTimeout(
   let poller: ReturnType<typeof setInterval> | null = null;
   const work = executeMainTool(action, {
     searchIndex: deps.searchIndex,
-    fundScheduler: deps.fundScheduler,
     pageData: deps.pageData,
   })
     .then((r) => r ?? toolFailureResult(action.tool, "未知工具"))

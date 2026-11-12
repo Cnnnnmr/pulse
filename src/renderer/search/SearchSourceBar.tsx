@@ -10,7 +10,6 @@ const SOURCES: Array<{ key: SearchSource | null; label: string }> = [
   { key: 'news', label: '新闻' },
   { key: 'ai-task', label: 'AI 任务' },
   { key: 'reminder', label: '提醒' },
-  { key: 'fund', label: '基金' },
 ];
 
 export function SearchSourceBar() {

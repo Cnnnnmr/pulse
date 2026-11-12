@@ -53,7 +53,6 @@ describe("register-config-portability IPC", () => {
       load.mockReturnValue({
         watchlist: [{ type: "app", ref: "X" }],
         reminders: [],
-        funds: null,
         ai_prompts: null,
       });
       const handlers = loadHandlers(null);
@@ -89,14 +88,13 @@ describe("register-config-portability IPC", () => {
         fields: {
           watchlist: [{ type: "app", ref: "Y" }],
           reminders: null,
-          funds: null,
           ai_prompts: null,
         },
       }));
       const dialog = {
         showOpenDialog: vi.fn(async () => ({ canceled: false, filePaths: [tmp] })),
       };
-      load.mockReturnValue({ watchlist: [], reminders: null, funds: null, ai_prompts: null });
+      load.mockReturnValue({ watchlist: [], reminders: null, ai_prompts: null });
       const handlers = loadHandlers(dialog);
       const r = await handlers["config:import-load"]({});
       expect(r.ok).toBe(true);
@@ -145,18 +143,16 @@ describe("register-config-portability IPC", () => {
       expect(saveWatchlist).toHaveBeenCalledWith([{ type: "app", ref: "Z" }]);
     });
 
-    it("选中 reminders/funds → 走 patchState (绕开 reminders.js 竞态, 完整恢复 funds)", async () => {
+    it("选中 reminders → 走 patchState (绕开 reminders.js raw writeAtomic 竞态)", async () => {
       const handlers = loadHandlers(null);
       const r = await handlers["config:import-apply"]({}, {
         fields: {
           reminders: [{ id: "r1" }],
-          funds: { holdings: [{ code: "1" }], navSource: "eastmoney" },
         },
       });
       expect(r.ok).toBe(true);
-      expect(r.applied).toEqual(expect.arrayContaining(["reminders", "funds"]));
-      // patchState 应被调用两次 (reminders + funds)
-      expect(patchState.mock.calls.length).toBeGreaterThanOrEqual(2);
+      expect(r.applied).toEqual(["reminders"]);
+      expect(patchState).toHaveBeenCalled();
     });
 
     it("选中 ai_prompts → 调用 saveAiPrompts", async () => {

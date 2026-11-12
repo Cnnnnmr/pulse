@@ -46,7 +46,6 @@
  *       "segments": {
  *         "updates": true,         // 🔄 检查更新(动态段)
  *         "ai_usage": true,        // 📊 AI 用量
- *         "metals": true,          // 💎 贵金属
  *         "check_action": true,    // 底部「检查更新」按钮
  *         "config_action": true    // 底部「打开配置文件」按钮
  *       }
@@ -257,12 +256,13 @@ export function migrateLegacyStateIfNeeded(targetPath: any) {
 // 当前 preserve 的字段:
 //   - classify_llm_cache: { appName: catId } (Step B LLM classify 用)
 //   - task_summaries: { taskKey: entry } (AI 任务总结缓存)
-//   - funds: { holdings, deletedIds, dailySnapshots } (基金管理, fund-store 写入)
 //   - ithome_news: { articles, summaries, favorites, ts } (IT之家新闻, news-store 写入)
 //   - reminders: [] (提醒, reminders.js 写入)
 //   - recentActivity: [] (最近活动时间线, recent-activity.js 写入)
 //
-// 旧字段 daily_digests / daily_digest_v2 / last_digest_attempts 已废弃 —
+// 旧字段 daily_digests / daily_digest_v2 / last_digest_attempts /
+// funds / metals / stockScreener / aiStockAdviseCache / stockDetailCache /
+// goofish 已废弃 (v3.4 移除投资/闲鱼/密钥库面板) —
 // 不再 preserve, 下次写盘自然消失.
 //
 // 注: caller 不应该 mutate existing 直接, 应该从 load() 拿 immutable 副本.
@@ -270,7 +270,6 @@ export function migrateLegacyStateIfNeeded(targetPath: any) {
 const PRESERVE_FIELDS = [
   { key: "classify_llm_cache", kind: "object" },
   { key: "task_summaries", kind: "object", notArray: true },
-  { key: "funds", kind: "object", notArray: true },
   { key: "ithome_news", kind: "object", notArray: true },
   { key: "reminders", kind: "array" },
   { key: "recentActivity", kind: "array" },
@@ -291,24 +290,25 @@ const PRESERVE_FIELDS = [
   { key: "aiFeedback", kind: "array" }, // A8: AI 反馈样本 cap-500
   { key: "tokenSpend", kind: "object" }, // P71: 每日 token 消耗
   { key: "tokenBudgetConfig", kind: "object" }, // P71: 预算配置 { dailyLimit, mode }
-  { key: "stockScreener", kind: "object", notArray: true }, // 股票筛选器: 上次条件 + 策略 + 排序
-  { key: "aiStockAdviseCache", kind: "object", notArray: true }, // 选股 AI 推荐缓存: { "v1::<sha1>": {result, fetchedAt} }
-  { key: "stockDetailCache", kind: "object", notArray: true }, // 个股 AI 分析缓存: { "v1::<sha1>": {result, fetchedAt} }
   { key: "overviewCache", kind: "object", notArray: true }, // Task 15: overview AI summary cache { text, fetchedAt }
-  { key: "metals", kind: "object", notArray: true }, // 贵金属: watchedIds / holdings / historyMap / lastBackfillAt (metal-ipc 写入)
   { key: "last_active_nav", kind: "string" },  // P-N: HomeGrid 落点
   { key: "upgrade_diagnostics", kind: "object" }, // v3.0 alpha: 升级路径诊断 attempts 环形缓冲 (按 appId 分桶)
   { key: "briefing_snapshot", kind: "object" }, // v3.0 beta: 每日早报最后一次推送的 snapshot (给 Drawer 离线打开)
   { key: "github_releases_digest", kind: "object", notArray: true }, // v3.1: 早报 GitHub 收录更新 { items, ts } (register-briefing ingest 写入)
   { key: "wechatHot", kind: "object", notArray: true }, // v3.1: 微博热搜快照落盘 { items, fetchedAt, source } (register-wechat-hot 写入)
   { key: "cli_packages", kind: "object", notArray: true }, // v3.2: CLI 包扫描 { items, ignored, errors, checkedAt } (cli-packages service 写入)
-  { key: "goofish", kind: "object", notArray: true }, // v3.3.x: { notify_enabled, humans_only }
 ];
 const PRESERVE_KEYS = new Set(PRESERVE_FIELDS.map((spec: any) => spec.key));
 const RETIRED_KEYS = new Set([
   "daily_digests",
   "daily_digest_v2",
   "last_digest_attempts",
+  "funds",
+  "metals",
+  "stockScreener",
+  "aiStockAdviseCache",
+  "stockDetailCache",
+  "goofish",
 ]);
 
 function shouldPreserveValue(val: any, spec: any) {
@@ -1115,7 +1115,7 @@ export function loadTrayMenuPrefs(statePath = defaultPath()) {
 
 /**
  * 写 tray_menu_prefs. atomic write, 保留 apps / mutes / last_opened / active_category /
- * classify_llm_cache / task_summaries / funds / ithome_news / reminders /
+ * classify_llm_cache / task_summaries / ithome_news / reminders /
  * recentActivity / ai_usage / ai_usage_history / circuitBreakers / daily_digest 等所有字段
  * (走 patchState 公共范式, 自动 preserve).
  *
@@ -1200,69 +1200,6 @@ export function saveCliPackages(data: any, statePath = defaultPath()) {
   }, statePath);
 }
 
-/** v3.3.x: 闲鱼偏好 { notify_enabled, humans_only, dnd_session_keys } — 默认均开 */
-export function loadGoofishPrefs(statePath = defaultPath()): {
-  notify_enabled: boolean;
-  humans_only: boolean;
-  dnd_session_keys: string[];
-} {
-  const s = load(statePath);
-  const def = { notify_enabled: true, humans_only: true, dnd_session_keys: [] };
-  if (!s || !s.goofish || typeof s.goofish !== "object" || Array.isArray(s.goofish)) {
-    return def;
-  }
-  const rawKeys = (s.goofish as any).dnd_session_keys;
-  const dndKeys =
-    Array.isArray(rawKeys)
-      ? rawKeys
-          .filter((k) => typeof k === "string" && k.length > 0 && k.length < 128)
-          .slice(0, 256)
-      : def.dnd_session_keys;
-  return {
-    notify_enabled:
-      typeof s.goofish.notify_enabled === "boolean"
-        ? s.goofish.notify_enabled
-        : def.notify_enabled,
-    humans_only:
-      typeof s.goofish.humans_only === "boolean"
-        ? s.goofish.humans_only
-        : def.humans_only,
-    dnd_session_keys: dndKeys,
-  };
-}
-
-export function saveGoofishPrefs(
-  patch: {
-    notify_enabled?: boolean;
-    humans_only?: boolean;
-    dnd_session_keys?: string[];
-  },
-  statePath = defaultPath(),
-) {
-  if (!patch || typeof patch !== "object" || Array.isArray(patch)) {
-    throw new TypeError("saveGoofishPrefs: patch must be plain object");
-  }
-  return patchState((next: any, existing: any) => {
-    const prev =
-      existing.goofish && typeof existing.goofish === "object"
-        ? existing.goofish
-        : {};
-    const merged = { ...prev };
-    if (typeof patch.notify_enabled === "boolean") {
-      merged.notify_enabled = patch.notify_enabled;
-    }
-    if (typeof patch.humans_only === "boolean") {
-      merged.humans_only = patch.humans_only;
-    }
-    if (Array.isArray(patch.dnd_session_keys)) {
-      merged.dnd_session_keys = patch.dnd_session_keys
-        .filter((k) => typeof k === "string" && k.length > 0 && k.length < 128)
-        .slice(0, 256);
-    }
-    next.goofish = merged;
-  }, statePath);
-}
-
 /**
  * Phase I5 + A7: read daily_digest sub-state. Missing/invalid → default shape.
  * @param {string} [statePath]
@@ -1293,7 +1230,7 @@ export function loadDailyDigest(statePath = defaultPath()) {
 }
 
 // ─── v3.0 alpha: digest 完整配置 (含模块订阅 + LLM 改写开关) ──────
-const DIGEST_SECTIONS_DEFAULT = ["updates", "hot", "news", "funds", "ai_usage"];
+const DIGEST_SECTIONS_DEFAULT = ["updates", "hot", "news", "ai_usage"];
 const VALID_HHMM = /^([01]?\d|2[0-3]):[0-5]\d$/;
 
 function _normalizeDigestConfig(raw: any) {
@@ -2063,8 +2000,10 @@ export function saveAssistantThreads(data: any, statePath = defaultPath()) {
 
 /**
  * I2 v1: load watchlist (pinned apps).
- * I2 v2: 支持 type=app|fund|keyword, ref 为统一主键.
+ * I2 v2: 支持 type=app|keyword, ref 为统一主键.
  * Old state.json without watchlist field → []. 兼容老数据 (appName → type:app).
+ * v3.4: fund/metal watch 类型已随投资模块移除, 老 state.json 里的该类条目
+ * 在 load 时被 normalize 丢弃.
  * @returns {Array<object>}
  */
 export function normalizeWatchlistItem(w: any) {
@@ -2097,31 +2036,12 @@ export function normalizeWatchlistItem(w: any) {
           : null,
     };
   }
-  if (type === "fund") {
-    const nav = w.lastNotifiedNav == null ? null : Number(w.lastNotifiedNav);
-    return {
-      type: "fund",
-      ref,
-      addedAt,
-      lastNotifiedNav: Number.isFinite(nav) ? nav : null,
-    };
-  }
   if (type === "keyword") {
     return {
       type: "keyword",
       ref,
       addedAt,
       lastMatchKey: typeof w.lastMatchKey === "string" ? w.lastMatchKey : null,
-    };
-  }
-  if (type === "metal") {
-    const price =
-      w.lastNotifiedPrice == null ? null : Number(w.lastNotifiedPrice);
-    return {
-      type: "metal",
-      ref,
-      addedAt,
-      lastNotifiedPrice: Number.isFinite(price) ? price : null,
     };
   }
   return null;
@@ -2199,8 +2119,8 @@ module.exports = {
   initStateStorePaths,
   migrateLegacyStateIfNeeded,
   SCHEMA_VERSION,
-  writeAtomic, // 暴露给同进程的 fund-store 复用 (跟 saveAll 一致 atomic)
-  patchState, // 公共 patch 范式, 给 fund-store / news-store / bets-store 等使用
+  writeAtomic, // 暴露给同进程的 news-store 等复用 (跟 saveAll 一致 atomic)
+  patchState, // 公共 patch 范式, 给 news-store 等使用
   // Phase 27
   isMuteActive,
   cleanExpiredMutes,
@@ -2257,9 +2177,6 @@ module.exports = {
   saveWechatHotSnapshot,
   // v3.2: CLI 包扫描结果
   saveCliPackages,
-  // v3.3.1: 闲鱼通知偏好
-  loadGoofishPrefs,
-  saveGoofishPrefs,
   // Phase v1: tray menu prefs
   loadTrayMenuPrefs,
   saveTrayMenuPrefs,

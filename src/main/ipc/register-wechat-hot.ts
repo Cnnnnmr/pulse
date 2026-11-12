@@ -51,7 +51,7 @@ export function registerWechatHotHandlers(ctx: any) {
     }
   }
 
-  // 单例 HttpClient — 单次 GET 拉取, 跟 metal-ipc.js 同模式
+  // 单例 HttpClient — 单次 GET 拉取
   const httpClient = new HttpClient({ timeout: TIMEOUT_MS, maxRetries: 0 });
   const cache = createWechatHotCache({
     fetcher: () => fetchWechatHot({ httpClient, timeoutMs: TIMEOUT_MS }),

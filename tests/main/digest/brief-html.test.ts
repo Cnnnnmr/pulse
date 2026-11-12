@@ -29,7 +29,7 @@ function mkSnapshot(
 }
 
 describe("briefHtmlShell", () => {
-  it("渲染 updates / hot / news / funds / ai_usage 5 种 section", () => {
+  it("渲染 updates / hot / news / ai_usage 等全部 section", () => {
     const snap = mkSnapshot([
       {
         kind: "updates",
@@ -47,13 +47,6 @@ describe("briefHtmlShell", () => {
         kind: "news",
         title: "News",
         items: [{ id: "n1", title: "IT 新闻: bar" }],
-      } as any,
-      {
-        kind: "funds",
-        title: "Funds",
-        items: [
-          { id: "f1", name: "沪深 300", today_change_pct: 1.25, today_change: 0 },
-        ],
       } as any,
       {
         kind: "ai_usage",
@@ -79,7 +72,6 @@ describe("briefHtmlShell", () => {
     expect(html).toContain("Brave 1.50 → 1.51");
     expect(html).toContain("微博热搜 #1: foo");
     expect(html).toContain("IT 新闻: bar");
-    expect(html).toContain("沪深 300 +1.3%");
     expect(html).toContain("minimax 70%");
     expect(html).toContain("Claude-5 text榜 #5→#2");
     expect(html).toContain("Kimi-K3 新上榜 (code榜 #3)");

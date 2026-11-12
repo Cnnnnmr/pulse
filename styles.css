@@ -2107,15 +2107,6 @@ body.platform-win #app { padding-top: var(--titlebar-height); }
   gap: var(--space-2);
 }
 
-/* v2.83: 密钥库引用 — 下拉选条目 + 导入按钮, 左对齐占满 */
-.ai-settings-key-vault {
-  justify-content: flex-start;
-}
-.ai-settings-key-vault select {
-  flex: 1;
-  min-width: 0;
-}
-
 /* P16.2: 验证连接: 按钮 + 结果 badge 同行右对齐, badge 跟按钮 baseline 平齐 */
 .ai-settings-test {
   display: flex;

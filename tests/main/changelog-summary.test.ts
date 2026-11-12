@@ -11,7 +11,7 @@ import { tmpdir } from "os";
 import { join } from "path";
 
 const _require = createRequire(import.meta.url);
-const { requireMain, requirePlatform, requireUtils, requireConfig, requireDetector, requireMetals, requireFunds, requireStocks, requireAi, requireAiSessions, requireAiUsage, requireWorkers, requireReleaseNotes } = _require("../_setup/require-main.cjs");
+const { requireMain, requirePlatform, requireUtils, requireConfig, requireDetector, requireAi, requireAiSessions, requireAiUsage, requireWorkers, requireReleaseNotes } = _require("../_setup/require-main.cjs");
 
 const chatCompletion = vi.fn();
 // Phase 7 7a: shared-llm 保留 module.exports = {…} (给 CJS 互操作 + 测试改写

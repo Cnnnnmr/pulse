@@ -34,13 +34,6 @@ if (app && typeof app.setName === "function") {
   }
 }
 
-// webview guest 围栏必须在任何 <webview> 创建前注册 (v3.3 闲鱼嵌入)
-try {
-  installWebviewGuard();
-} catch {
-  /* noop — vitest 环境 */
-}
-
 // CursorDetector 读取 vscdb 依赖 node:sqlite，必须在 app.whenReady() 前启用。
 try {
   if (
@@ -68,23 +61,12 @@ const {
 } = require("./bootstrap/state-init.ts");
 import { initErrorCapture } from "./bootstrap/error-init";
 import { mainLog, detectLog } from "./log";
-import {
-  installWebviewGuard,
-  hardenGoofishSession,
-} from "./webview-guard";
 import * as stateStore from "./state-store";
 import * as aiStorage from "../ai-sessions/storage";
 import { HttpClient } from "./http-client";
 import { computePoolSize } from "./pool-size";
 import { auditTimers, clearAllManaged } from "./timer-registry";
 import { markBootstrapDone } from "./diagnostics";
-import * as fundStore from "./funds/fund-store";
-import { FundScheduler } from "./funds/fund-scheduler";
-const {
-  registerMetalIpc,
-  startMetalScheduler,
-  stopMetalScheduler,
-} = require("./metal-ipc.ts");
 import * as reminders from "./reminders";
 import * as recentActivity from "./recent-activity";
 
@@ -101,7 +83,6 @@ const {
 } = require("./bootstrap/category.ts");
 import { initAiTasksWiring } from "./bootstrap/ai-tasks";
 const {
-  startFundScheduler,
   startRemindersScheduler,
   wireRecentActivityListener,
   startAutoCheckTimer,
@@ -128,7 +109,6 @@ let isQuitting = false;
 let pool: any = null;
 let trayMgr: any = null;
 let winMgr: any = null;
-let fundScheduler: any = null;
 let aiUsageScheduler: any = null;
 let runtimeConfigRef: { current: any } = { current: null };
 
@@ -341,59 +321,7 @@ function createMainWindow(runtimeConfig: any) {
       `state.json recovery pushed to renderer: reason=${evt.reason} backup=${evt.backup || "(none)"}`,
     );
   });
-  // 闲鱼: 已登录则预热 guest (屏外保活) + 协议层未读通知 (session.sync)
-  setTimeout(() => {
-    try {
-      const w = getWindow();
-      if (!w || w.isDestroyed()) return;
-      const { goofishEmbedWarmStart, goofishEmbedSoftRefresh, goofishEmbedGetWebContents } = require("./goofish-embed.ts");
-      goofishEmbedWarmStart(w);
-      const { startGoofishNotifyService, defaultGoofishQuietHoursCheck } = require("./goofish/notify-service.ts");
-      startGoofishNotifyService({
-        getWindow,
-        getGuestWebContents: () => goofishEmbedGetWebContents(),
-        refreshSession: (win: any) => goofishEmbedSoftRefresh(win),
-        openIm: (win: any, url: string) => {
-          const { goofishEmbedNav } = require("./goofish-embed.ts");
-          goofishEmbedNav(win, {
-            action: "load",
-            url: url || "https://www.goofish.com/im",
-          });
-        },
-        isNotifyEnabled: () => {
-          try {
-            return stateStore.loadGoofishPrefs().notify_enabled !== false;
-          } catch {
-            return true;
-          }
-        },
-        isHumansOnly: () => {
-          try {
-            return stateStore.loadGoofishPrefs().humans_only !== false;
-          } catch {
-            return true;
-          }
-        },
-        // B4: 会话级 DND 由 prefs.dnd_session_keys 维护；用户点「不再提醒」时
-        // 通过 goofishSetPrefs 写入。这里按 key O(1) 查一次。
-        isSessionDnd: (sessionKey: string) => {
-          try {
-            const keys = stateStore.loadGoofishPrefs().dnd_session_keys || [];
-            return keys.indexOf(sessionKey) !== -1;
-          } catch {
-            return false;
-          }
-        },
-        isInQuietHours: defaultGoofishQuietHoursCheck(
-          () => runtimeConfigRef.current || {},
-        ),
-      });
-    } catch (err: unknown) {
-      mainLog.warn(
-        `[goofish] warm-start/notify hook failed: ${errMsg(err)}`,
-      );
-    }
-  }, 2500);
+  // 闲鱼模块已移除 (v3.4): warm-start/notify 钩子一并拆除
   return { ms: Date.now() - tWindow };
 }
 
@@ -547,31 +475,6 @@ function initAiUsageTray() {
 }
 
 /**
- * Bootstrap 子阶段: 贵金属 tray (从 metal-ipc 模块级 cache 读 quoteCache).
- */
-function initMetalsTray() {
-  try {
-    const { getTraySnapshot: getMetalsTraySnapshot } = require("./metal-ipc.ts");
-    function pushMetalsToTray() {
-      if (!trayMgr) return;
-      const snap = getMetalsTraySnapshot();
-      trayMgr.setMetals(snap);
-    }
-    pushMetalsToTray();
-    mainLog.info("metals tray initialized (live quoteCache)");
-
-    const METALS_TRAY_REFRESH_MS = 60 * 1000;
-    // timer-registry：before-quit clearAllManaged 统一回收
-    const { setManagedInterval } = require("./timer-registry.ts");
-    setManagedInterval(pushMetalsToTray, METALS_TRAY_REFRESH_MS, {
-      label: "metals-tray",
-    });
-  } catch (err: any) {
-    mainLog.warn(`metals tray init failed: ${errMsg(err)}`);
-  }
-}
-
-/**
  * Bootstrap 子阶段: 注册全部 IPC handler (主 IPC + search + daily digest).
  * @param {object} selfUpdateHandle - self-update controller, IPC handler 读
  * @returns {{ ms: number }}
@@ -602,7 +505,6 @@ function registerAllIpc(selfUpdateHandle: any) {
       }
       refreshLastOpenedAfterCheck();
     },
-    getFundScheduler: () => fundScheduler,
     getSelfUpdateController: () =>
       selfUpdateHandle && selfUpdateHandle.controller
         ? selfUpdateHandle.controller
@@ -718,28 +620,10 @@ function registerAllIpc(selfUpdateHandle: any) {
 }
 
 /**
- * Bootstrap 子阶段: 启动 metals IPC + scheduler + ai-usage warmup +
- * fund/reminders/recent/auto-check timer.
+ * Bootstrap 子阶段: 启动 ai-usage warmup + reminders/recent/auto-check timer.
  * 步骤 7.4 / 7.5 / 8.
  */
 function startSchedulers() {
-  // 必须在 renderer 可能 invoke metals:* 前同步注册 IPC。
-  registerMetalIpc();
-  startMetalScheduler({
-    getConfig: () => runtimeConfigRef.current,
-    onUpdateTray: () => {
-      if (!trayMgr) return;
-      try {
-        const {
-          getTraySnapshot: getMetalsTraySnapshot,
-        } = require("./metal-ipc.ts");
-        trayMgr.setMetals(getMetalsTraySnapshot());
-      } catch (err: any) {
-        /* noop */
-      }
-    },
-  });
-
   // 延后 AI usage warmup，避免阻塞 bootstrap 同步段。
   setImmediate(() => {
     bootstrapAiUsage(
@@ -760,14 +644,6 @@ function startSchedulers() {
     );
   });
 
-  fundScheduler = startFundScheduler({
-    httpClient,
-    fundStore,
-    FundScheduler,
-    sendToRenderer,
-    getConfig: () => runtimeConfigRef.current,
-  });
-  (globalThis as any).__pulse_fundScheduler = fundScheduler;
   startRemindersScheduler({ reminders, getWindow, sendToRenderer });
   wireRecentActivityListener({ recentActivity, sendToRenderer });
   startAutoCheckTimer({
@@ -878,9 +754,6 @@ async function bootstrap() {
   // 6.5) ai-usage tray
   initAiUsageTray();
 
-  // 6.6) metals tray
-  initMetalsTray();
-
   // 7) ipc
   const ipcOut = registerAllIpc(selfUpdateHandle);
   timings.ipc = ipcOut.ms;
@@ -900,13 +773,6 @@ async function bootstrap() {
 
 if (app && typeof app.whenReady === "function") {
   app.whenReady().then(() => {
-    try {
-      // 闲鱼 persist 分区: UA 伪装 + 权限全拒 (需 session API ready)
-      hardenGoofishSession();
-    } catch {
-      /* noop */
-    }
-
     try {
       const audit = auditTimers(
         path.join(__dirname, "..", "tests", "fixtures", "timer-audit"),
@@ -1002,11 +868,6 @@ if (app && typeof app.whenReady === "function") {
       } catch {
         /* noop */
       }
-    }
-    try {
-      stopMetalScheduler();
-    } catch {
-      /* noop */
     }
     if (aiUsageScheduler) {
       try {

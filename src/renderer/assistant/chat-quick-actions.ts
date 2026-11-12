@@ -14,7 +14,6 @@ export type QuickAction = {
 const ALL_ACTIONS: QuickAction[] = [
   { id: "updates", label: "查更新", message: "有哪些应用需要更新？" },
   { id: "digest", label: DIGEST_UI_TITLE, message: DIGEST_QUERY_PROMPT },
-  { id: "funds", label: "基金盈亏", message: "我的基金盈亏怎样？" },
   { id: "check", label: "检查更新", action: { tool: "trigger_check", params: {} } },
   { id: "search", label: "全局搜索", action: { tool: "open_search", params: {} } },
   { id: "concerts", label: "演出票价", message: "我监控的演出票价怎样？" },
@@ -23,8 +22,7 @@ const ALL_ACTIONS: QuickAction[] = [
 
 const NAV_PRIORITY: Record<string, string[]> = {
   versions: ["updates", "check", "search"],
-  home: ["digest", "updates", "funds", "concerts"],
-  invest: ["funds", "updates", "search"],
+  home: ["digest", "updates", "concerts"],
   news: ["digest", "search", "updates"],
   concerts: ["concerts", "refresh-concerts", "updates"],
   github: ["updates", "search", "digest"],
@@ -41,7 +39,6 @@ export function getQuickActionsForNav(
     "updates",
     "digest",
     "search",
-    "funds",
   ];
   const byId = new Map(ALL_ACTIONS.map((a) => [a.id, a]));
   const out: QuickAction[] = [];

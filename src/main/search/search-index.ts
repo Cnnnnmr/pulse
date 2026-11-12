@@ -163,7 +163,7 @@ export function createSearchIndex(): SearchIndex {
   }
 
   function _emptyCounts(): Record<string, number> {
-    return { news: 0, "ai-task": 0, reminder: 0, fund: 0, app: 0 };
+    return { news: 0, "ai-task": 0, reminder: 0, app: 0 };
   }
 
   function size(): number {

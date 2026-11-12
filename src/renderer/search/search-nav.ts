@@ -4,7 +4,7 @@
  * A3: 搜索结果跳转. 切面板 + 滚动 + 高亮 (复用 .search-highlight class).
  * 找不到目标元素时只切面板, console.warn.
  */
-import { setActiveNav, goInvest } from '../nav/navStore.ts';
+import { setActiveNav } from '../nav/navStore.ts';
 import { closeSearch } from './searchStore.ts';
 
 const HIGHLIGHT_CLASS = 'search-highlight';
@@ -36,7 +36,7 @@ function cssEscape(s: string) {
 
 export function navigateToResult(result: any) {
   if (!result) return;
-  const { source, nativeId, payload } = result;
+  const { source, nativeId } = result;
   switch (source) {
     case 'news':
       setActiveNav('news'); // P-N+ 合并: 单 nav "news" 包裹 IT + 微博热搜
@@ -49,10 +49,6 @@ export function navigateToResult(result: any) {
     case 'reminder':
       setActiveNav('reminders');
       scrollAndHighlight(`[data-reminder-id="${cssEscape(nativeId)}"]`);
-      break;
-    case 'fund':
-      goInvest('funds'); // ponytail 2026-07-13: 切到投资 nav 的基金子模块
-      scrollAndHighlight(`[data-fund-code="${cssEscape((payload && payload.code) || '')}"]`);
       break;
     case 'app':
       setActiveNav('versions');

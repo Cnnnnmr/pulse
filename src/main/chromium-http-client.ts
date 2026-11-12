@@ -46,7 +46,7 @@ export class ChromiumHttpClient {
 
   async _getOnce(url: string, opts: { timeout?: number; headers?: Record<string, string> }): Promise<HttpClientResult> {
     const timeout = opts.timeout ?? this.defaultTimeout;
-    // ponytail: net.fetch 在 app.whenReady() 之后才能用, 但 register-stocks.js
+    // ponytail: net.fetch 在 app.whenReady() 之后才能用, 但 IPC handler
     // 只在 user 点按钮时调用 (那时 app 已 ready), 不需要 lazy guard.
     const { net } = require("electron");
     const controller = new AbortController();

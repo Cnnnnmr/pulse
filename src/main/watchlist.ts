@@ -1,8 +1,8 @@
 /**
  * src/main/watchlist.ts
  *
- * I2 v1: pinned app 升级通知
- * I2 v2: + fund 净值异动 + keyword 热搜/新闻匹配
+ * I2 v1: pinned app 升级通知 + keyword 热搜/新闻匹配
+ * v3.4: fund/metal watch 类型已随投资模块移除。
  *
  * Spec: docs/superpowers/specs/2026-06-23-i2-watchlist-design.md
  */
@@ -11,12 +11,6 @@ import { Notification as ElectronNotification } from "electron";
 import * as stateStore from "./state-store";
 import { mainLog } from "./log";
 import { inQuietHours } from "./notification-policy";
-import { pickEffectiveNavNumber } from "../funds/fund-nav-merge";
-
-/** ponytail: 基金净值相对上次通知变动 ≥ 此值才再提醒 */
-export const FUND_NAV_CHANGE_PCT = 2;
-/** ponytail: 贵金属现货价相对上次通知变动 ≥ 此值才再提醒 */
-export const METAL_PRICE_CHANGE_PCT = 2;
 
 type WatchItem = {
   type?: string;
@@ -24,8 +18,6 @@ type WatchItem = {
   appName?: string;
   lastNotifiedVersion?: string;
   latestVersion?: string;
-  lastNotifiedNav?: number;
-  lastNotifiedPrice?: number;
   lastMatchKey?: string;
 };
 
@@ -168,52 +160,6 @@ export function checkWatchlistUpdatesPure(results: any[], watchlist: WatchItem[]
 }
 
 /**
- * @param args
- * @param args.watchlist
- * @param args.navMap
- * @param args.navSource
- */
-export function checkWatchlistFundUpdatesPure({ watchlist, navMap, navSource }: { watchlist: WatchItem[]; navMap: Record<string, any>; navSource?: string }): CheckResult {
-  if (!Array.isArray(watchlist) || watchlist.length === 0) {
-    return { checked: 0, notified: 0, items: [], baselines: [] };
-  }
-  const map = navMap && typeof navMap === "object" ? navMap : {};
-  const items: any[] = [];
-  const baselines: any[] = [];
-  let checked = 0;
-
-  for (const w of watchlist) {
-    if (w.type !== "fund") continue;
-    checked++;
-    const code = w.ref;
-    const snap = code ? map[code] : null;
-    const nav = pickEffectiveNavNumber(snap, navSource);
-    if (!nav || nav <= 0) continue;
-
-    if (w.lastNotifiedNav == null) {
-      baselines.push({ type: "fund", ref: code, lastNotifiedNav: nav });
-      continue;
-    }
-
-    const changePct =
-      (Math.abs(nav - w.lastNotifiedNav) / w.lastNotifiedNav) * 100;
-    if (changePct < FUND_NAV_CHANGE_PCT) continue;
-
-    const dir = nav >= w.lastNotifiedNav ? "涨" : "跌";
-    items.push({
-      type: "fund",
-      ref: code,
-      lastNotifiedNav: nav,
-      nav,
-      changePct,
-      dir,
-    });
-  }
-
-  return { checked, notified: items.length, items, baselines };
-}
-
-/**
  * @param watchlist
  * @param headlines
  */
@@ -259,62 +205,13 @@ export function checkWatchlistKeywordUpdatesPure(watchlist: WatchItem[], headlin
   return { checked, notified: items.length, items, baselines };
 }
 
-/**
- * @param args
- * @param args.watchlist
- * @param args.quoteMap
- */
-export function checkWatchlistMetalUpdatesPure({ watchlist, quoteMap }: { watchlist: WatchItem[]; quoteMap: Record<string, { price: number }> }): CheckResult {
-  if (!Array.isArray(watchlist) || watchlist.length === 0) {
-    return { checked: 0, notified: 0, items: [], baselines: [] };
-  }
-  const map = quoteMap && typeof quoteMap === "object" ? quoteMap : {};
-  const items: any[] = [];
-  const baselines: any[] = [];
-  let checked = 0;
-
-  for (const w of watchlist) {
-    if (w.type !== "metal") continue;
-    checked++;
-    const id = w.ref;
-    const quote = id ? map[id] : null;
-    const price = quote && Number.isFinite(quote.price) ? quote.price : null;
-    if (!price || price <= 0) continue;
-
-    if (w.lastNotifiedPrice == null) {
-      baselines.push({ type: "metal", ref: id, lastNotifiedPrice: price });
-      continue;
-    }
-
-    const changePct =
-      (Math.abs(price - w.lastNotifiedPrice) / w.lastNotifiedPrice) * 100;
-    if (changePct < METAL_PRICE_CHANGE_PCT) continue;
-
-    const dir = price >= w.lastNotifiedPrice ? "涨" : "跌";
-    items.push({
-      type: "metal",
-      ref: id,
-      lastNotifiedPrice: price,
-      price,
-      changePct,
-      dir,
-    });
-  }
-
-  return { checked, notified: items.length, items, baselines };
-}
-
 type CheckDeps = {
   watchlist?: WatchItem[];
   saveWatchlist?: (w: WatchItem[]) => void;
   sendNotification?: ((n: any) => void) | null;
   log?: any;
   results?: any[];
-  navMap?: Record<string, any>;
-  navSource?: string;
   headlines?: any[];
-  quoteMap?: Record<string, { price: number }>;
-  getMetalLabel?: ((id: string) => string) | null;
 };
 
 export function checkWatchlistUpdates(deps: CheckDeps = {}): CheckResult {
@@ -333,27 +230,6 @@ export function checkWatchlistUpdates(deps: CheckDeps = {}): CheckResult {
     (it: any) => ({
       title: `⭐ ${it.ref} 升级`,
       body: `新版本 ${it.latestVersion}`,
-    }),
-  );
-}
-
-export function checkWatchlistFundUpdates(deps: CheckDeps = {}): CheckResult {
-  const {
-    navMap,
-    navSource,
-    watchlist = stateStore.loadWatchlist(),
-    sendNotification = null,
-    saveWatchlist = stateStore.saveWatchlist,
-    log = mainLog,
-  } = deps;
-  const out = checkWatchlistFundUpdatesPure({ watchlist, navMap: navMap || {}, navSource });
-  if (out.notified === 0 && out.baselines.length === 0) return out;
-  return persistAndNotify(
-    { watchlist, saveWatchlist, sendNotification, log },
-    out,
-    (it: any) => ({
-      title: `💰 基金 ${it.ref} 净值${it.dir}`,
-      body: `现价 ${Number(it.nav).toFixed(4)}，较上次提醒变动 ${it.changePct.toFixed(2)}%`,
     }),
   );
 }
@@ -377,31 +253,3 @@ export function checkWatchlistKeywordUpdates(deps: CheckDeps = {}): CheckResult 
     }),
   );
 }
-
-export function checkWatchlistMetalUpdates(deps: CheckDeps = {}): CheckResult {
-  const {
-    quoteMap,
-    watchlist = stateStore.loadWatchlist(),
-    sendNotification = null,
-    saveWatchlist = stateStore.saveWatchlist,
-    log = mainLog,
-    getMetalLabel = null,
-  } = deps;
-  const out = checkWatchlistMetalUpdatesPure({ watchlist, quoteMap: quoteMap || {} });
-  if (out.notified === 0 && out.baselines.length === 0) return out;
-  return persistAndNotify(
-    { watchlist, saveWatchlist, sendNotification, log },
-    out,
-    (it: any) => {
-      const name =
-        typeof getMetalLabel === "function"
-          ? getMetalLabel(it.ref) || it.ref
-          : it.ref;
-      return {
-        title: `🥇 ${name} 价格${it.dir}`,
-        body: `现价 ${Number(it.price).toFixed(2)}，较上次提醒变动 ${it.changePct.toFixed(2)}%`,
-      };
-    },
-  );
-}
-

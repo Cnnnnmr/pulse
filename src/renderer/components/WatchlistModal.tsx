@@ -1,15 +1,16 @@
 /**
- * src/renderer/components/WatchlistModal.jsx
+ * src/renderer/components/WatchlistModal.tsx
  *
  * Phase 33: 关注列表 弹窗版 (替代原 WatchlistDrawer 480px 抽屉).
+ * v3.4: fund/metal watch 类型已随投资模块移除。
  *
  * 设计:
  *   - 顶栏: title + 计数 + 关闭
- *   - 工具栏: type filter chips (全部 / App / 基金 / 关键词 / 贵金属)
+ *   - 工具栏: type filter chips (全部 / App / 关键词)
  *   - 关键词 始终在顶部一行 inline form (快捷入口, 不藏)
- *   - 4 个分组 section: App / 基金 / 贵金属 / 关键词
+ *   - 2 个分组 section: App / 关键词
  *     每个分组可单独折叠, 显示 count + 空态
- *   - 每行: 图标 + 名字 + meta (上次通知版本/净值/价/匹配) + 移除按钮
+ *   - 每行: 图标 + 名字 + meta (上次通知版本/匹配) + 移除按钮
  */
 import { useEffect, useMemo, useState } from "preact/hooks";
 import {
@@ -20,7 +21,6 @@ import {
   addWatchlistItem,
   itemKey,
 } from "../watchlist/watchlist-store.ts";
-import { getMetalById } from "../../metals/metal-config.ts";
 import { ModalShell, ModalHeader } from "./ModalShell.tsx";
 import { IconStar, IconX, WatchlistTypeIcon } from "./icons.tsx";
 
@@ -33,12 +33,10 @@ function fmtTs(ts: any) {
 
 const TYPE_LABEL: Record<string, { key: string; label: string; icon: string }> = {
   app: { key: "app", label: "App", icon: "📦" },
-  fund: { key: "fund", label: "基金", icon: "💰" },
-  metal: { key: "metal", label: "贵金属", icon: "🥇" },
   keyword: { key: "keyword", label: "关键词", icon: "🔍" },
 };
 
-const TYPE_ORDER = ["app", "fund", "metal", "keyword"];
+const TYPE_ORDER = ["app", "keyword"];
 
 const FILTERS = [
   { key: "all", label: "全部" },
@@ -47,11 +45,6 @@ const FILTERS = [
 
 function entryTitle(w: any) {
   if (w.type === "app") return w.ref;
-  if (w.type === "fund") return w.ref;
-  if (w.type === "metal") {
-    const m = getMetalById(w.ref);
-    return m ? m.shortName : w.ref;
-  }
   return `「${w.ref}」`;
 }
 
@@ -60,16 +53,6 @@ function entryMeta(w: any) {
     return w.lastNotifiedVersion
       ? `上次通知版本: ${w.lastNotifiedVersion}`
       : "尚未通知";
-  }
-  if (w.type === "fund") {
-    return w.lastNotifiedNav != null
-      ? `基准净值: ${Number(w.lastNotifiedNav).toFixed(4)}`
-      : "等待首次净值";
-  }
-  if (w.type === "metal") {
-    return w.lastNotifiedPrice != null
-      ? `基准价: ${Number(w.lastNotifiedPrice).toFixed(2)}`
-      : "等待首次报价";
   }
   if (w.type === "keyword") {
     return w.lastMatchKey
@@ -168,7 +151,7 @@ export function WatchlistModal() {
 
   // 按 type 分组
   const grouped = useMemo(() => {
-    const out: Record<string, any[]> = { app: [], fund: [], metal: [], keyword: [] };
+    const out: Record<string, any[]> = { app: [], keyword: [] };
     for (const w of filtered) {
       const t = w.type as string | undefined;
       if (t && out[t]) out[t].push(w);
@@ -177,7 +160,7 @@ export function WatchlistModal() {
   }, [filtered]);
 
   const counts = useMemo(() => {
-    const out: Record<string, number> = { app: 0, fund: 0, metal: 0, keyword: 0 };
+    const out: Record<string, number> = { app: 0, keyword: 0 };
     for (const w of items) {
       const t = w.type as string | undefined;
       if (t && out[t] != null) out[t] += 1;
@@ -275,7 +258,7 @@ export function WatchlistModal() {
         <div class="watchlist-empty">
           <div class="watchlist-empty__title">还没有关注</div>
           <div class="watchlist-empty__hint">
-            在应用列表、基金/贵金属卡片点星标关注，或上方添加关键词
+            在应用列表点星标关注，或上方添加关键词
           </div>
         </div>
       ) : (

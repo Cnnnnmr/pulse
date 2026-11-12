@@ -36,12 +36,12 @@ describe("chat-threads tier17", () => {
 });
 
 describe("page-context tier17", () => {
-  it("formatPageContextBadge shows invest tab", () => {
-    const ctx: PageContextSnapshot = {
+  it("v3.4: invest nav 已移除 → badge 不再拼 tab 标签", () => {
+    const ctx = {
       activeNav: "invest",
       route: "funds",
-      investTab: "funds",
-    };
-    expect(formatPageContextBadge(ctx)).toBe("投资 · 基金");
+    } as any;
+    // invest 不在 NAV_LABELS → 兜底显示原 key
+    expect(formatPageContextBadge(ctx)).toBe("invest");
   });
 });

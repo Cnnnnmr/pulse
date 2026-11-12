@@ -13,24 +13,6 @@ vi.mock("../../src/main/state-store.ts", () => ({
   defaultPath: vi.fn(() => "/tmp/pulse-tools-test/state.json"),
 }));
 
-vi.mock("../../src/main/funds/fund-store.ts", () => ({
-  loadAll: vi.fn(() => ({ holdings: [] })),
-}));
-
-// fundCalc 属下层纯计算（另有其自身测试）—— 此处 mock 以聚焦 summarizeFunds 的组装
-vi.mock("../../src/funds/fundCalc.ts", () => ({
-  zipHoldingsWithNav: vi.fn(() => []),
-  calcPortfolioTotal: vi.fn(() => ({
-    countWithNav: 0,
-    totalMarketValue: 0,
-    totalCost: 0,
-    totalProfit: 0,
-    totalProfitPct: 0,
-    todayProfit: 0,
-  })),
-  calcFundMetrics: vi.fn(() => null),
-}));
-
 vi.mock("../../src/main/digest/aggregate.ts", () => ({
   aggregate: vi.fn(() => ({})),
 }));
@@ -61,32 +43,9 @@ vi.mock("../../src/ai/assistant-memory.ts", () => ({
   listMemory: vi.fn(() => []),
 }));
 
-// —— CJS require 迁移（17 处 → 顶层 ESM import）后新进入模块图的依赖：
-//    metal-ipc 顶层 import electron（node 环境无运行时），股票链路涉及
-//    chromium http，全部 mock 隔离副作用；metal-config 是纯数据表，用真实实现 ——
-vi.mock("../../src/main/metal-ipc.ts", () => ({
-  getTraySnapshot: vi.fn(() => ({})),
-}));
-vi.mock("../../src/main/metals/metal-repository.ts", () => ({
-  load: vi.fn(() => ({ watchedIds: [] })),
-  save: vi.fn(),
-}));
-vi.mock("../../src/main/chromium-http-client.ts", () => ({
-  createStockHttpClient: vi.fn(() => ({})),
-}));
-vi.mock("../../src/stocks/stock-search.ts", () => ({
-  searchStocks: vi.fn(async () => []),
-}));
-vi.mock("../../src/stocks/stock-detail-fetcher.ts", () => ({
-  fetchStockDetailAngles: vi.fn(async () => null),
-}));
-vi.mock("../../src/stocks/diagnosis-scorer.ts", () => ({
-  computeScores: vi.fn(() => ({})),
-}));
 vi.mock("../../src/ai/assistant-interpret-tools.ts", () => ({
   runInterpretFinance: vi.fn(() => null),
   runSummarizeIthome: vi.fn(() => null),
-  runAdviseStocks: vi.fn(() => null),
   runQueryMovies: vi.fn(() => null),
   runQueryConcerts: vi.fn(() => null),
 }));
@@ -100,23 +59,11 @@ import {
 import { MAIN_PROCESS_TOOLS } from "../../src/ai/assistant-prompt.ts";
 import { NAV_REGISTRY } from "../../src/shared/nav-keys.ts";
 import * as stateStore from "../../src/main/state-store.ts";
-import * as fundStore from "../../src/main/funds/fund-store.ts";
-import * as metalIpc from "../../src/main/metal-ipc.ts";
-import * as metalRepo from "../../src/main/metals/metal-repository.ts";
-import * as stockSearch from "../../src/stocks/stock-search.ts";
-import * as stockDetailFetcher from "../../src/stocks/stock-detail-fetcher.ts";
-import * as diagnosisScorer from "../../src/stocks/diagnosis-scorer.ts";
 import * as interpretTools from "../../src/ai/assistant-interpret-tools.ts";
 import * as reminders from "../../src/main/reminders.ts";
 import * as memory from "../../src/ai/assistant-memory.ts";
 
 const mockedLoad = vi.mocked(stateStore.load);
-const mockedFundsLoad = vi.mocked(fundStore.loadAll);
-const mockedGetTraySnapshot = vi.mocked(metalIpc.getTraySnapshot);
-const mockedMetalRepoLoad = vi.mocked(metalRepo.load);
-const mockedSearchStocks = vi.mocked(stockSearch.searchStocks);
-const mockedFetchAngles = vi.mocked(stockDetailFetcher.fetchStockDetailAngles);
-const mockedComputeScores = vi.mocked(diagnosisScorer.computeScores);
 const mockedRemindersList = vi.mocked(reminders.list);
 const mockedAddMemory = vi.mocked(memory.addMemory);
 const mockedRemoveMemory = vi.mocked(memory.removeMemory);
@@ -125,18 +72,6 @@ const mockedListMemory = vi.mocked(memory.listMemory);
 beforeEach(() => {
   mockedLoad.mockReset();
   mockedLoad.mockReturnValue(null as never);
-  mockedFundsLoad.mockReset();
-  mockedFundsLoad.mockReturnValue({ holdings: [] } as never);
-  mockedGetTraySnapshot.mockReset();
-  mockedGetTraySnapshot.mockReturnValue({} as never);
-  mockedMetalRepoLoad.mockReset();
-  mockedMetalRepoLoad.mockReturnValue({ watchedIds: [] } as never);
-  mockedSearchStocks.mockReset();
-  mockedSearchStocks.mockResolvedValue([] as never);
-  mockedFetchAngles.mockReset();
-  mockedFetchAngles.mockResolvedValue(null as never);
-  mockedComputeScores.mockReset();
-  mockedComputeScores.mockReturnValue({} as never);
   mockedRemindersList.mockReset();
   mockedRemindersList.mockReturnValue([] as never);
   mockedAddMemory.mockReset();
@@ -148,7 +83,6 @@ beforeEach(() => {
   for (const fn of [
     interpretTools.runInterpretFinance,
     interpretTools.runSummarizeIthome,
-    interpretTools.runAdviseStocks,
     interpretTools.runQueryMovies,
     interpretTools.runQueryConcerts,
   ]) {
@@ -259,30 +193,6 @@ describe("query_apps", () => {
   });
 });
 
-describe("query_funds", () => {
-  it("无持仓时给出引导文案", async () => {
-    mockedFundsLoad.mockReturnValue({ holdings: [] } as never);
-    const r = await executeMainTool({ tool: "query_funds", params: {} });
-    expect(r!.ok).toBe(true);
-    expect(r!.summary).toContain("当前没有基金持仓");
-  });
-
-  it("有持仓时汇总只数并列出前若干只", async () => {
-    mockedFundsLoad.mockReturnValue({
-      holdings: [
-        { code: "000001", name: "测试基金A" },
-        { code: "000002", name: "测试基金B" },
-      ],
-    } as never);
-
-    const r = await executeMainTool({ tool: "query_funds", params: {} });
-    expect(r!.summary).toContain("共 2 只基金");
-    expect(r!.items).toHaveLength(2);
-    expect(r!.items![0].label).toContain("000001");
-    expect(r!.items![0].action?.tool).toBe("open_search_result");
-  });
-});
-
 describe("search", () => {
   it("搜索索引未初始化时返回失败结果", async () => {
     const r = await executeMainTool({ tool: "search", params: { q: "x" } });
@@ -300,181 +210,18 @@ describe("search", () => {
  */
 
 describe("工具可测性清单（防回归）", () => {
-  it("策略表的主进程工具数保持 20", () => {
-    // 39 = 20 main + 19 renderer
-    expect(MAIN_PROCESS_TOOLS.size).toBe(20);
+  it("策略表的主进程工具数保持 15 (v3.4 删 5 个投资类主进程工具)", () => {
+    // 33 = 15 main + 18 renderer (v3.4 删 6 个投资类工具)
+    expect(MAIN_PROCESS_TOOLS.size).toBe(15);
   });
 
   it("无副作用依赖的工具都能返回结果（非 null）", async () => {
-    const testable = ["list_nav", "query_apps", "query_funds", "search"];
+    const testable = ["list_nav", "query_apps", "query_github", "search"];
     for (const tool of testable) {
       const r = await executeMainTool({ tool, params: {} });
       expect(r, `工具 ${tool} 应返回结果而非 null`).not.toBeNull();
       expect(r!.tool).toBe(tool);
     }
-  });
-});
-
-describe("query_metals", () => {
-  it("无 watchedIds 时给出引导文案", async () => {
-    const r = await executeMainTool({ tool: "query_metals", params: {} });
-    expect(r!.ok).toBe(true);
-    expect(r!.summary).toContain("暂无贵金属行情");
-  });
-
-  it("按 watchedIds 组装行情行与跳转卡片", async () => {
-    mockedMetalRepoLoad.mockReturnValue({
-      watchedIds: ["XAU", "XAG", "NOT_EXIST"],
-    } as never);
-    mockedGetTraySnapshot.mockReturnValue({
-      fetchedAt: Date.UTC(2026, 8, 16, 8, 0, 0),
-      quotes: {
-        XAU: { price: 3350.5, changePct: 0.82 },
-        XAG: { price: 38.2, changePct: -1.1 },
-      },
-    } as never);
-
-    const r = await executeMainTool({ tool: "query_metals", params: {} });
-    expect(r!.ok).toBe(true);
-    expect(r!.summary).toContain("更新于");
-    expect(r!.summary).toContain("黄金: 3350.5 oz (+0.82%)");
-    expect(r!.summary).toContain("白银: 38.2 oz (-1.1%)");
-    // 未知 id 被跳过，不产生空行
-    expect(r!.summary).not.toContain("NOT_EXIST");
-    expect(r!.items).toHaveLength(2);
-    expect(r!.items![0].action).toEqual({
-      tool: "navigate",
-      params: { nav: "invest", tab: "metals" },
-    });
-  });
-
-  it("有 watched 但无行情时仍列出名称（价格显示暂无行情）", async () => {
-    mockedMetalRepoLoad.mockReturnValue({ watchedIds: ["XAU"] } as never);
-    mockedGetTraySnapshot.mockReturnValue({ quotes: {} } as never);
-
-    const r = await executeMainTool({ tool: "query_metals", params: {} });
-    expect(r!.summary).toContain("黄金: 暂无行情");
-    expect(r!.items).toHaveLength(1);
-  });
-});
-
-describe("query_stocks", () => {
-  it("缺少 q 时给出参数提示", async () => {
-    const r = await executeMainTool({ tool: "query_stocks", params: {} });
-    expect(r!.ok).toBe(false);
-    expect(r!.summary).toContain("请提供股票名称或代码");
-  });
-
-  it("命中搜索结果时组装 open_stock_diagnosis 卡片", async () => {
-    mockedSearchStocks.mockResolvedValue([
-      { name: "贵州茅台", code: "600519", industry: "白酒" },
-      { name: "五粮液", code: "000858", industry: "白酒" },
-    ] as never);
-
-    const r = await executeMainTool({
-      tool: "query_stocks",
-      params: { q: "白酒" },
-    });
-    expect(r!.ok).toBe(true);
-    expect(r!.summary).toContain("找到 2 只股票（显示前 2 只）");
-    expect(r!.items![0].label).toBe("贵州茅台 (600519)");
-    expect(r!.items![0].action).toEqual({
-      tool: "open_stock_diagnosis",
-      params: { code: "600519", name: "贵州茅台" },
-    });
-  });
-
-  it("无结果时返回未找到文案", async () => {
-    const r = await executeMainTool({
-      tool: "query_stocks",
-      params: { q: "不存在" },
-    });
-    expect(r!.ok).toBe(true);
-    expect(r!.summary).toContain("未找到与「不存在」相关的股票");
-  });
-
-  it("搜索链路抛错时返回失败结果（不向上抛）", async () => {
-    mockedSearchStocks.mockRejectedValue(new Error("net down") as never);
-    const r = await executeMainTool({
-      tool: "query_stocks",
-      params: { q: "茅台" },
-    });
-    expect(r!.ok).toBe(false);
-    expect(r!.summary).toBe("net down");
-  });
-});
-
-describe("query_stock_diagnosis", () => {
-  it("无 code 且无页面上下文时给出参数提示", async () => {
-    const r = await executeMainTool({
-      tool: "query_stock_diagnosis",
-      params: {},
-    });
-    expect(r!.ok).toBe(false);
-    expect(r!.summary).toContain("请提供股票代码");
-  });
-
-  it("code 可从页面上下文 currentStock 兜底", async () => {
-    mockedFetchAngles.mockResolvedValue({
-      fulfilledCount: 1,
-      perAngle: { price_trend: {} },
-    } as never);
-    mockedComputeScores.mockReturnValue({
-      overall: 7.2,
-      dimensions: { fundamental: 8 },
-      rationale: ["估值偏低"],
-    } as never);
-
-    const r = await executeMainTool(
-      { tool: "query_stock_diagnosis", params: {} },
-      { pageData: { currentStock: { code: "600519", name: "贵州茅台" } } },
-    );
-    expect(r!.ok).toBe(true);
-    expect(r!.summary).toContain("贵州茅台 (600519) 诊断");
-    expect(r!.summary).toContain("综合评分 7.2/10");
-    expect(r!.summary).toContain("基本面 8/10");
-    expect(r!.summary).toContain("估值偏低");
-    expect(r!.items![0].label).toBe("查看 贵州茅台 诊断");
-  });
-
-  it("五维 angles 全量下发给 fetcher", async () => {
-    mockedFetchAngles.mockResolvedValue({ fulfilledCount: 0 } as never);
-
-    await executeMainTool({
-      tool: "query_stock_diagnosis",
-      params: { code: "600519" },
-    });
-    expect(mockedFetchAngles).toHaveBeenCalledWith(
-      expect.anything(),
-      "600519",
-      [
-        "price_trend",
-        "valuation",
-        "profitability",
-        "capital_flow",
-        "tech_indicators",
-      ],
-    );
-  });
-
-  it("fulfilledCount 为 0 时返回数据不可用文案", async () => {
-    mockedFetchAngles.mockResolvedValue({ fulfilledCount: 0 } as never);
-    const r = await executeMainTool({
-      tool: "query_stock_diagnosis",
-      params: { code: "600519" },
-    });
-    expect(r!.ok).toBe(false);
-    expect(r!.summary).toContain("未能获取 600519 的诊断数据");
-  });
-
-  it("抓取抛错时返回失败结果（不向上抛）", async () => {
-    mockedFetchAngles.mockRejectedValue(new Error("timeout") as never);
-    const r = await executeMainTool({
-      tool: "query_stock_diagnosis",
-      params: { code: "600519" },
-    });
-    expect(r!.ok).toBe(false);
-    expect(r!.summary).toBe("timeout");
   });
 });
 
@@ -617,23 +364,6 @@ describe("AI 解读类工具 — 透传 interpret-tools", () => {
       { id: 7 },
       { ithome: {} },
     );
-  });
-
-  it("advise_stocks 透传 intent params", async () => {
-    vi.mocked(interpretTools.runAdviseStocks).mockReturnValue({
-      tool: "advise_stocks",
-      ok: true,
-      summary: "组合建议",
-    } as never);
-
-    const r = await executeMainTool({
-      tool: "advise_stocks",
-      params: { intent: "low_value" },
-    });
-    expect(r!.ok).toBe(true);
-    expect(interpretTools.runAdviseStocks).toHaveBeenCalledWith({
-      intent: "low_value",
-    });
   });
 
   it("query_movies 透传 params", async () => {

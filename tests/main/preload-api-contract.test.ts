@@ -4,7 +4,7 @@
  * Contract test: dist/preload.js (esbuild 从 preload.ts 编译的 CommonJS bundle)
  * 通过 contextBridge.exposeInMainWorld 暴露的 namespace, 必须满足:
  *
- *   1. 暴露四个 namespace: api / pulse / metalsApi / platformInfo
+ *   1. 暴露三个 namespace: api / pulse / platformInfo (v3.4: metalsApi 已随投资模块移除)
  *   2. api namespace 的顶层 key 覆盖 src/renderer/api.js createApi() 的所有
  *      顶层 IPC key (除嵌套的 releaseNotes — 那一项 preload/api.js 同样嵌套
  *      处理, 顶层对比按同名跳过)
@@ -148,9 +148,9 @@ describe("dist/preload.js ↔ api.js IPC surface contract", () => {
     removeListenerCalls = null;
   });
 
-  it("exposes the four required contextBridge namespaces", () => {
+  it("exposes the three required contextBridge namespaces", () => {
     requirePreloadFresh();
-    for (const name of ["api", "pulse", "metalsApi", "platformInfo"]) {
+    for (const name of ["api", "pulse", "platformInfo"]) {
       expect(
         exposed.has(name),
         `dist/preload.js 漏 exposeInMainWorld("${name}", ...). 修复: 在 preload.ts 末尾补 contextBridge.exposeInMainWorld("${name}", ${name}).`,
@@ -187,28 +187,23 @@ describe("dist/preload.js ↔ api.js IPC surface contract", () => {
     ).toEqual([]);
   });
 
-  it("pulse / metalsApi 是非空对象 namespace", () => {
+  it("pulse 是非空对象 namespace (v3.4: metalsApi 已移除)", () => {
     requirePreloadFresh();
     expect(typeof exposed.get("pulse")).toBe("object");
     expect(Object.keys(exposed.get("pulse")).length).toBeGreaterThan(0);
-    expect(typeof exposed.get("metalsApi")).toBe("object");
-    expect(Object.keys(exposed.get("metalsApi")).length).toBeGreaterThan(0);
+    expect(exposed.get("metalsApi")).toBeUndefined();
   });
 
-  it("funds / metals 事件 bridge 返回可调用的 unsubscribe 函数", () => {
+  it("v3.4: funds/metals bridge 已从 preload 移除", () => {
     requirePreloadFresh();
     const api = exposed.get("api");
-    const metalsApi = exposed.get("metalsApi");
-    const unsubscribes = [
-      api.onFundsNavFetched(() => {}),
-      api.onFundsNavState(() => {}),
-      api.onFundsHistoryUpdated(() => {}),
-      metalsApi.onQuoteChanged(() => {}),
-      metalsApi.onStateUpdate(() => {}),
-      metalsApi.onHistoryChanged(() => {}),
-    ];
-
-    expect(unsubscribes.every((unsubscribe) => typeof unsubscribe === "function")).toBe(true);
+    expect(api.onFundsNavFetched).toBeUndefined();
+    expect(api.onFundsNavState).toBeUndefined();
+    expect(api.onFundsHistoryUpdated).toBeUndefined();
+    expect(api.fundsList).toBeUndefined();
+    expect(api.stocksScreen).toBeUndefined();
+    expect(api.aiUseVaultKey).toBeUndefined();
+    expect(exposed.get("metalsApi")).toBeUndefined();
   });
 
   it("IT 新闻与 AI 榜单 bridge 使用共享契约中的 channel", async () => {
@@ -242,31 +237,6 @@ describe("dist/preload.js ↔ api.js IPC surface contract", () => {
       ["ithome:fetch-article-body", { id: "ithome-1" }],
       ["ithome:summarize-article", { id: "ithome-1", force: true }],
       ["ithome:toggle-favorite", { id: "ithome-1" }],
-    ]);
-  });
-
-  it("股票筛选、诊断与导出 bridge 覆盖共享契约中的 channel", async () => {
-    requirePreloadFresh();
-    const api = exposed.get("api");
-
-    await api.stocksScreen({ criteria: {}, sort: { key: "roe", dir: "desc" } });
-    await api.stocksSearch("600519");
-    await api.stocksAiAdvise({ intentChip: { id: "value" } });
-    await api.stocksDetailAngles({ code: "600519", angles: ["valuation"] });
-    await api.stocksDetailAnalyze({ code: "600519", angles: ["valuation"] });
-    await api.stocksAngleRefresh({ angleKey: "valuation" });
-    await api.stocksAngleReload({ code: "600519", angleKey: "valuation" });
-    await api.stocksExportDiagnosisPng({ defaultName: "600519-诊断" });
-
-    expect(invokeCalls.map(([channel]) => channel)).toEqual([
-      "stocks:screen",
-      "stocks:search",
-      "stocks:ai-advise",
-      "stocks:detail-angles",
-      "stocks:detail-analyze",
-      "stocks:angle-refresh",
-      "stocks:angle-reload",
-      "stocks:export-diagnosis-png",
     ]);
   });
 
@@ -364,14 +334,13 @@ describe("dist/preload.js ↔ api.js IPC surface contract", () => {
     ]);
   });
 
-  it("主题 bridge 覆盖顶层与 metalsApi 兼容路径", async () => {
+  it("主题 bridge 覆盖顶层 api (v3.4 起 themeGet/themeSet 唯一入口)", async () => {
     requirePreloadFresh();
     const api = exposed.get("api");
-    const metalsApi = exposed.get("metalsApi");
 
     await api.themeSet("dark");
-    await metalsApi.themeGet();
-    await metalsApi.themeSet("system");
+    await api.themeGet();
+    await api.themeSet("system");
 
     expect(invokeCalls.map(([channel]) => channel)).toEqual([
       "theme:set",
@@ -379,14 +348,10 @@ describe("dist/preload.js ↔ api.js IPC surface contract", () => {
       "theme:set",
     ]);
 
-    const unsubscribes = [
-      api.onThemeChanged(() => {}),
-      metalsApi.onThemeChanged(() => {}),
-    ];
-    expect(unsubscribes.every((unsubscribe) => typeof unsubscribe === "function")).toBe(true);
-    unsubscribes.forEach((unsubscribe) => unsubscribe());
+    const unsubscribe = api.onThemeChanged(() => {});
+    expect(typeof unsubscribe).toBe("function");
+    unsubscribe();
     expect(removeListenerCalls.map(([channel]) => channel)).toEqual([
-      "theme:changed",
       "theme:changed",
     ]);
   });
@@ -594,7 +559,7 @@ describe("dist/preload.js ↔ api.js IPC surface contract", () => {
     await api.getActiveCategory();
     await api.saveActiveCategory("ai");
     await api.getLastActiveNav();
-    await api.saveLastActiveNav("invest");
+    await api.saveLastActiveNav("news");
 
     expect(invokeCalls.map(([channel]) => channel)).toEqual([
       "get-active-category",

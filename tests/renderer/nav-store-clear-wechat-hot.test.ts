@@ -32,19 +32,13 @@ vi.mock("../../src/renderer/api.ts", () => ({
   },
 }));
 
-// stub funds/ai-usage store (避免拉它们的依赖)
-vi.mock("../../src/renderer/funds/fundStore.ts", () => ({
-  clearFundNavBadge: vi.fn(),
-  fundUnreadBadge: { value: 0 },
-}));
-
+// stub ai-usage store (避免拉它的依赖)
 vi.mock("../../src/renderer/store/ai-usage-store.ts", () => ({
   clearAiUsageNavBadge: vi.fn(),
   aiUsageNavBadge: { value: 0 },
 }));
 
 vi.mock("../../src/renderer/recent/track.ts", () => ({
-  trackFundView: vi.fn(),
   trackIthomeView: vi.fn(),
 }));
 
@@ -77,8 +71,8 @@ describe("P-N+ — setActiveNav('news') 触发 clearIthome + clearWechatHotUnrea
     expect(ithomeNewIds.value).toEqual({});
   });
 
-  it("从 funds 切到 news → 两个 newIds 都清零 (且仍触发 clearFundNavBadge, 顺序无关)", () => {
-    activeNav.value = "funds";
+  it("从 github 切到 news → 两个 newIds 都清零", () => {
+    activeNav.value = "github";
     wechatHotNewIds.value = { "X": 1 };
     ithomeNewIds.value = { "Y": 1 };
     setActiveNav("news");
@@ -95,10 +89,10 @@ describe("P-N+ — setActiveNav('news') 触发 clearIthome + clearWechatHotUnrea
     expect(ithomeNewIds.value).toEqual({ X: 1 });
   });
 
-  it("切到其他 tab (funds/ai-usage/versions/metals) → 不调 news 块清角标", () => {
+  it("切到其他 tab (github/ai-usage/versions/movies) → 不调 news 块清角标", () => {
     wechatHotNewIds.value = { "A": 1 };
     ithomeNewIds.value = { "X": 1 };
-    setActiveNav("funds");
+    setActiveNav("github");
     expect(wechatHotNewIds.value).toEqual({ A: 1 });
     expect(ithomeNewIds.value).toEqual({ X: 1 });
     setActiveNav("ai-usage");
@@ -107,7 +101,7 @@ describe("P-N+ — setActiveNav('news') 触发 clearIthome + clearWechatHotUnrea
     setActiveNav("versions");
     expect(wechatHotNewIds.value).toEqual({ A: 1 });
     expect(ithomeNewIds.value).toEqual({ X: 1 });
-    setActiveNav("metals");
+    setActiveNav("movies");
     expect(wechatHotNewIds.value).toEqual({ A: 1 });
     expect(ithomeNewIds.value).toEqual({ X: 1 });
   });

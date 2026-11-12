@@ -162,7 +162,6 @@ describe("TypeScript foundation", () => {
     expect(types).toContain("export interface PlatformInfo");
     expect(preload).toContain("export const api =");
     expect(preload).toContain("export const pulse =");
-    expect(preload).toContain("export const metalsApi =");
     expect(preload).toContain('exposeInMainWorld("api", api)');
     expect(preload).not.toContain(": any");
     expect(preload).not.toContain("@ts-ignore");
@@ -184,10 +183,9 @@ describe("TypeScript foundation", () => {
       "utf8",
     );
 
-    expect(windowTypes).toContain('import type { api, metalsApi, platformInfo, pulse } from "../../preload"');
+    expect(windowTypes).toContain('import type { api, platformInfo, pulse } from "../../preload"');
     expect(windowTypes).toContain("api: typeof api");
     expect(windowTypes).toContain("pulse: typeof pulse");
-    expect(windowTypes).toContain("metalsApi: typeof metalsApi");
     expect(packageJson.scripts["build:preload"]).toBe(
       "node scripts/build-preload.cjs",
     );

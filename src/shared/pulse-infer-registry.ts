@@ -38,9 +38,6 @@ const ARTICLE_DETAIL_INTENT_RE =
   /详情|这篇文章|这篇|解读|摘要|正文|打开.{0,12}(文章|详情)/;
 const CLAIMED_ARTICLE_DETAIL_RE =
   /为你打开.{0,20}(文章|详情)|打开.{0,12}(文章|详情|这篇)/;
-const STOCK_DIAGNOSIS_INTENT_RE =
-  /诊断|怎么样|分析|看看.{0,8}股|个股|走势/;
-const STOCK_CODE_RE = /\b(\d{6})\b/;
 
 const NAV_ALIAS_RULES: Array<{
   re: RegExp;
@@ -54,10 +51,6 @@ const NAV_ALIAS_RULES: Array<{
   { re: /ai\s*榜单|模型榜单|大模型排名/i, nav: "ai-leaderboard" },
   { re: /电影|热映/, nav: "movies" },
   { re: /演出|演唱会|票价监控/, nav: "concerts" },
-  { re: /基金/, nav: "invest", tab: "funds" },
-  { re: /贵金属|黄金|白银|金属行情/, nav: "invest", tab: "metals" },
-  { re: /股票|选股/, nav: "invest", tab: "stocks" },
-  { re: /投资(页|模块)?/, nav: "invest" },
   { re: /新闻|资讯|it之家|微博/, nav: "news" },
   { re: /ai\s*用量|coding\s*plan|token\s*用量/i, nav: "ai-usage" },
   { re: /首页|概览|仪表盘|dashboard/i, nav: "home" },
@@ -348,28 +341,6 @@ const PULSE_INFER_RULES: PulseInferRule[] = [
         if (!hasArticleDetailIntent(text, ctx.user, ctx.prior, isUser)) continue;
         const href = articleHref("ithome", text, ctx.user);
         if (href) return href;
-      }
-      return null;
-    },
-  },
-  {
-    id: "stock-diagnosis",
-    priority: 30,
-    infer: (ctx: PulseInferMatchContext) => {
-      const onStocks =
-        ctx.activeNav === "invest" ||
-        /股票|个股|诊断/.test(`${ctx.user} ${ctx.prior} ${ctx.reply}`);
-      const candidates = [ctx.reply, ctx.user, ctx.prior].filter(Boolean);
-      for (const text of candidates) {
-        const code = text.match(STOCK_CODE_RE)?.[1];
-        if (code && (STOCK_DIAGNOSIS_INTENT_RE.test(text) || onStocks)) {
-          return `pulse://invest/stocks/diagnosis?code=${encodeURIComponent(code)}`;
-        }
-        if (!onStocks) continue;
-        const name = extractQuotedTitle(text) || extractShortLabel(ctx.user);
-        if (name && (STOCK_DIAGNOSIS_INTENT_RE.test(text) || text === ctx.user)) {
-          return `pulse://invest/stocks/diagnosis?name=${encodeURIComponent(name)}`;
-        }
       }
       return null;
     },

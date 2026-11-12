@@ -5,16 +5,12 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import {
   activeNav,
-  investPrimary,
-  goInvest,
-  setInvestPrimary,
   setActiveNav,
 } from "../../src/renderer/nav/navStore.ts";
 
 describe("navStore", () => {
   beforeEach(() => {
     activeNav.value = "versions";
-    investPrimary.value = "funds";
   });
 
   it("setActiveNav accepts news (P-N 合并 ithome + wechat-hot)", () => {
@@ -37,47 +33,14 @@ describe("navStore", () => {
     expect(activeNav.value).toBe("versions");
   });
 
-  it("legacy funds/metals/stocks alias to 'invest' (投资 nav 合并)", () => {
+  it("v3.4: legacy funds/metals/stocks/invest 均已移除 → 忽略", () => {
     setActiveNav("funds");
-    expect(activeNav.value).toBe("invest");
+    expect(activeNav.value).toBe("versions");
     setActiveNav("metals");
-    expect(activeNav.value).toBe("invest");
+    expect(activeNav.value).toBe("versions");
     setActiveNav("stocks");
-    expect(activeNav.value).toBe("invest");
-  });
-});
-
-describe("invest nav merge", () => {
-  beforeEach(() => {
-    activeNav.value = "home";
-    investPrimary.value = "funds";
-  });
-
-  it("goInvest sets primary + active", () => {
-    goInvest("metals");
-    expect(activeNav.value).toBe("invest");
-    expect(investPrimary.value).toBe("metals");
-  });
-
-  it("goInvest default to funds when no arg", () => {
-    goInvest();
-    expect(activeNav.value).toBe("invest");
-    expect(investPrimary.value).toBe("funds");
-  });
-
-  it("setInvestPrimary accepts funds/metals/stocks", () => {
-    setInvestPrimary("metals");
-    expect(investPrimary.value).toBe("metals");
-    setInvestPrimary("stocks");
-    expect(investPrimary.value).toBe("stocks");
-    setInvestPrimary("funds");
-    expect(investPrimary.value).toBe("funds");
-  });
-
-  it("setInvestPrimary ignores unknown keys", () => {
-    setInvestPrimary("news");
-    expect(investPrimary.value).toBe("funds");
-    setInvestPrimary("nope");
-    expect(investPrimary.value).toBe("funds");
+    expect(activeNav.value).toBe("versions");
+    setActiveNav("invest");
+    expect(activeNav.value).toBe("versions");
   });
 });

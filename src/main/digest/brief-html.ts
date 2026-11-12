@@ -41,9 +41,6 @@ function sectionHtml(s: BriefingSnapshot["sections"][number]): string {
         text = it.title || "";
       } else if (s.kind === "news") {
         text = it.title || "";
-      } else if (s.kind === "funds") {
-        const sign = it.today_change_pct >= 0 ? "+" : "";
-        text = `${it.name} ${sign}${it.today_change_pct.toFixed(1)}%`;
       } else if (s.kind === "ai_usage") {
         text = `${it.provider} ${it.percent}%`;
       } else if (s.kind === "ai_movers") {

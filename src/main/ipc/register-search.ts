@@ -49,7 +49,7 @@ export function registerSearchIpc(deps: {
       const a = args || {};
       return searchIndex.query(a.q || '', { source: a.source || null });
     } catch {
-      return { results: [], counts: { news: 0, 'ai-task': 0, reminder: 0, fund: 0, app: 0 } };
+      return { results: [], counts: { news: 0, 'ai-task': 0, reminder: 0, app: 0 } };
     }
     },
   );

@@ -18,7 +18,7 @@
  *   - Hero 降为排版行, 与各模块 PageHeader 同族 (22px 顶距).
  */
 import { useEffect, useState } from "preact/hooks";
-import { setActiveNav, goInvest } from "../nav/navStore.ts";
+import { setActiveNav } from "../nav/navStore.ts";
 import {
   collectNavStatusCtx,
   greeting,
@@ -30,12 +30,9 @@ import { recent, recentLoaded, loadRecent } from "../recent/recentStore.ts";
 import { NavIcon } from "./icons.tsx";
 import "./Dashboard.css";
 
-// 栏目摘要卡点击跳转 (invest 系走 goInvest).
+// 栏目摘要卡点击跳转
 function selectNav(key: string) {
   setActiveNav(key);
-}
-function selectInvest() {
-  goInvest(undefined);
 }
 
 // ── 「关注」清单 — 从 nav-status ctx 派生, 无新数据源 ──
@@ -90,16 +87,6 @@ export function buildAttentionItems(ctx: any): AttentionItem[] {
       value: `${newsUnread} 条未读`,
       tone: "info",
       onClick: () => selectNav("news"),
-    });
-  }
-
-  if ((ctx?.fundUnread || 0) > 0) {
-    items.push({
-      key: "invest",
-      label: "持仓",
-      value: `${ctx.fundUnread} 条动态`,
-      tone: "info",
-      onClick: selectInvest,
     });
   }
 
@@ -198,8 +185,7 @@ export function Dashboard() {
               <div class="dashboard-tile-section-label">{section.label}</div>
               <div class="dashboard-tile-grid">
                 {tiles.map((entry) => {
-                  const onClick =
-                    entry.key === "invest" ? selectInvest : () => selectNav(entry.key);
+                  const onClick = () => selectNav(entry.key);
                   return (
                     <button
                       key={entry.key}
@@ -275,8 +261,7 @@ export function Dashboard() {
                       onClick={() => {
                         const nav = navForRecent(item.kind);
                         if (nav) {
-                          if (nav === "invest" || nav === "funds") selectInvest();
-                          else selectNav(nav);
+                          selectNav(nav);
                         }
                       }}
                     >
@@ -302,14 +287,6 @@ export default Dashboard;
 // ── 最近活动 helper (复用 RecentActivityModal 的 kind → nav 映射) ──
 
 function navForRecent(kind: string): string | null {
-  if (
-    kind === "fund-view" ||
-    kind === "fund-add" ||
-    kind === "fund-update" ||
-    kind === "fund-remove" ||
-    kind === "fund-nav-fetch"
-  )
-    return "invest";
   if (kind === "ithome-view" || kind === "ithome-favorite" || kind === "ithome-summary")
     return "news";
   if (kind === "settings-open") return null;
@@ -317,7 +294,6 @@ function navForRecent(kind: string): string | null {
 }
 
 function recentKindLabel(kind: string): string {
-  if (kind?.startsWith("fund")) return "💰";
   if (kind?.startsWith("ithome")) return "📰";
   if (kind === "app-upgrade" || kind === "app-check") return "🔄";
   if (kind === "settings-open") return "⚙";

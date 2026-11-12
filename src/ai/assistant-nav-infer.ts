@@ -84,8 +84,7 @@ export function inferNavigateFromAssistantClaim(
   if (
     action.tool === "open_movie_detail" ||
     action.tool === "open_finance_article" ||
-    action.tool === "open_ithome_article" ||
-    action.tool === "open_stock_diagnosis"
+    action.tool === "open_ithome_article"
   ) {
     return null;
   }
@@ -113,13 +112,6 @@ export function inferOpenIthomeArticle(
   opts?: Omit<UiInferContext, "userText">,
 ): AssistantAction | null {
   return pickTool({ userText, ...opts }, "open_ithome_article");
-}
-
-export function inferOpenStockDiagnosis(
-  userText: string,
-  opts?: Omit<UiInferContext, "userText">,
-): AssistantAction | null {
-  return pickTool({ userText, ...opts }, "open_stock_diagnosis");
 }
 
 export function ensureUiActions(

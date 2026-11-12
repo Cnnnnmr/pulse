@@ -69,7 +69,6 @@ test.beforeEach(async ({ page }) => {
 
     window.api = api;
     window.pulse = new Proxy({}, { get: () => async () => ({}) });
-    window.metalsApi = new Proxy({}, { get: () => async () => ({}) });
     window.platformInfo = { platform: "darwin" };
   }, leaderboard);
 });

@@ -4,7 +4,6 @@
 
 export type AssistantPageCtx = {
   activeNav?: string;
-  investTab?: string;
   newsSubTab?: string;
   route?: string;
 };
@@ -37,17 +36,6 @@ const PAGE_EXTRA_TOOLS: Record<string, readonly string[]> = {
     "remove_concert_watch",
     "refresh_concerts",
   ],
-  "invest:funds": ["query_funds", "query_metals", "query_stocks"],
-  "invest:metals": ["query_metals", "query_funds", "query_stocks"],
-  "invest:stocks": [
-    "query_stocks",
-    "query_stock_diagnosis",
-    "open_stock_diagnosis",
-    "advise_stocks",
-    "query_funds",
-    "query_metals",
-  ],
-  invest: ["query_funds", "query_metals", "query_stocks", "advise_stocks"],
   "news:finance": [
     "interpret_finance",
     "open_finance_article",
@@ -70,7 +58,7 @@ const PAGE_EXTRA_TOOLS: Record<string, readonly string[]> = {
     "open_search_result",
     "query_github",
   ],
-  home: ["query_apps", "query_github", "query_funds"],
+  home: ["query_apps", "query_github"],
   github: ["query_github"],
   "ai-leaderboard": ["query_leaderboard"],
   "ai-usage": ["query_ai_usage"],
@@ -79,13 +67,6 @@ const PAGE_EXTRA_TOOLS: Record<string, readonly string[]> = {
 export function resolveAssistantPageKey(ctx: AssistantPageCtx): string | null {
   const nav = ctx.activeNav?.trim();
   if (!nav) return null;
-  if (nav === "invest") {
-    const tab = ctx.investTab?.trim();
-    if (tab === "funds" || tab === "metals" || tab === "stocks") {
-      return `invest:${tab}`;
-    }
-    return "invest";
-  }
   if (nav === "news") {
     const sub = ctx.newsSubTab?.trim();
     if (sub === "ithome" || sub === "finance" || sub === "wechat-hot") {
@@ -118,8 +99,6 @@ export function extractFcPageContext(
       fallback?.activeNav,
     route:
       (typeof pd.route === "string" ? pd.route : undefined) || fallback?.route,
-    investTab:
-      typeof pd.investTab === "string" ? pd.investTab : fallback?.investTab,
     newsSubTab:
       typeof pd.newsSubTab === "string" ? pd.newsSubTab : fallback?.newsSubTab,
   };

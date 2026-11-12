@@ -25,11 +25,9 @@ import {
   clearAIKey,
   runAIHealthcheck,
   saveAISessionsConfig,
-  aiUseVaultKey,
 } from '../store.ts';
 import { showToast } from '../store/toast-store.ts';
 import { api } from '../api.ts';
-import type { VaultEntryMeta } from '../../shared/ipc-contracts';
 import { IconCheck, IconX } from './icons.tsx';
 import {
   formatModelPresetsText,
@@ -143,10 +141,6 @@ export function AIConfigForm({ onSaved, onCancel, compact = false }: { onSaved?:
  );
  const [keyInput, setKeyInput] = useState('');
  const [saveStatus, setSaveStatus] = useState<SaveStatus>(null);
- // v2.83: 密钥库引用 — 下拉选一条已存的 key, 主进程解密直写 Keychain, 明文不经过界面
- const [vaultOptions, setVaultOptions] = useState<VaultEntryMeta[]>([]);
- const [vaultPick, setVaultPick] = useState('');
- const [vaultBusy, setVaultBusy] = useState(false);
  // 长期记忆管理 (assistant-threads 同源的 state.json 持久层)
  const [memoryItems, setMemoryItems] = useState<Array<{ id: string; text: string; createdAt: number }>>([]);
  const [memoryBusy, setMemoryBusy] = useState(false);
@@ -154,9 +148,6 @@ export function AIConfigForm({ onSaved, onCancel, compact = false }: { onSaved?:
  // mount 时拉一次 keyStatus (modal复用也会调; drawer 用也安全 — 已 cached)
  useEffect(() => {
  probeAIKeyStatuses();
- api.vaultList?.().then((r) => {
- if (r && r.ok) setVaultOptions(r.entries || []);
- }).catch(() => {});
  api.assistantMemoryList?.().then((r) => {
  if (r && r.ok) setMemoryItems(r.items || []);
  }).catch(() => {});
@@ -249,23 +240,6 @@ export function AIConfigForm({ onSaved, onCancel, compact = false }: { onSaved?:
  setSaveStatus('clearing-key');
  const r = await clearAIKey(cloudProviderId);
  setSaveStatus(r.ok ? 'key-cleared' : { error: 'threw' });
- }
-
- async function handleUseVaultKey() {
- if (!vaultPick || !cloudProviderId || vaultBusy) return;
- setVaultBusy(true);
- const r = await aiUseVaultKey(cloudProviderId, vaultPick);
- setVaultBusy(false);
- if (r && r.ok) {
- setVaultPick('');
- setKeyInput('');
- setSaveStatus('key-saved');
- showToast('已从密钥库导入 key 到 Keychain', 'success', 2400);
- } else {
- showToast(r && r.reason === 'vault_entry_unreadable'
- ? '密钥库条目读取失败'
- : '从密钥库导入失败', 'error', 3000);
- }
  }
 
  async function handleTestConnection() {
@@ -553,31 +527,6 @@ export function AIConfigForm({ onSaved, onCancel, compact = false }: { onSaved?:
  清空
  </button>
  </div>
- {vaultOptions.length > 0 ? (
- <div class="ai-settings-key-actions ai-settings-key-vault">
- <select
- class="settings-input"
- value={vaultPick}
- onChange={(e) => setVaultPick(e.currentTarget.value)}
- disabled={vaultBusy || busy}
- title="从密钥库选一条已保存的 key, 主进程解密后直接写入 Keychain"
- >
- <option value="">从密钥库导入…</option>
- {vaultOptions.map((o) => (
- <option key={o.id} value={o.id}>{o.name}</option>
- ))}
- </select>
- <button
- type="button"
- class="settings-btn"
- onClick={handleUseVaultKey}
- disabled={!vaultPick || vaultBusy || busy}
- title="引用所选密钥库条目作为当前 Provider 的 key"
- >
- {vaultBusy ? '导入中…' : '导入'}
- </button>
- </div>
- ) : null}
  </section>
 
  {/* ── 验证连接段 ── */}

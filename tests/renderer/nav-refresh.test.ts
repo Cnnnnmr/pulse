@@ -3,15 +3,15 @@
  * tests/renderer/nav-refresh.test.js
  *
  * v2.24.2 — 单测全局刷新 registry:
- *   - REFRESHABLE_NAV_KEYS 包含 news (合并 IT 新闻 + 微博热搜) / funds / metals
+ *   - REFRESHABLE_NAV_KEYS 只含 news (合并 IT 新闻 + 微博热搜)
  *   - 不包含 ai-usage / versions (后续按需扩展)
- *   - 不包含 worldcup (v2.80 已下线)
  *   - news 看 DOM sub-tab 派发到对应 fn
  *   - refreshActiveNav 派发到对应 fn
  *   - 未注册的 nav key 返 false 不抛错
  *
  * 2026-07-10 P-N+: IT 新闻 + 微博热搜 合并 → 'news'.
  * 2026-08 (v2.80): worldcup 模块整体下线, 删对应 dispatch.
+ * v3.4: invest (funds/metals) 刷新分支已随投资模块移除.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
@@ -22,15 +22,6 @@ vi.mock("../../src/renderer/wechat-hot/store.ts", () => ({
 vi.mock("../../src/renderer/ithome/store.ts", () => ({
   refreshIthomeNews: vi.fn(),
 }));
-vi.mock("../../src/renderer/funds/fundStore.ts", () => ({
-  fetchNavNow: vi.fn(),
-}));
-vi.mock("../../src/renderer/metals/metalStore.ts", () => ({
-  refreshNow: vi.fn(),
-}));
-vi.mock("../../src/renderer/api.ts", () => ({
-  api: { __mock: true },
-}));
 
 import {
   refreshActiveNav,
@@ -39,26 +30,19 @@ import {
 } from "../../src/renderer/nav-refresh.ts";
 import { refreshWechatHot } from "../../src/renderer/wechat-hot/store.ts";
 import { refreshIthomeNews } from "../../src/renderer/ithome/store.ts";
-import { fetchNavNow } from "../../src/renderer/funds/fundStore.ts";
-import { refreshNow as refreshMetals } from "../../src/renderer/metals/metalStore.ts";
-import { investPrimary } from "../../src/renderer/nav/navStore.ts";
 
 beforeEach(() => {
   vi.clearAllMocks();
   refreshWechatHot.mockResolvedValue(true);
   refreshIthomeNews.mockResolvedValue(undefined);
-  fetchNavNow.mockResolvedValue(undefined);
-  refreshMetals.mockResolvedValue(undefined);
-  // 重置 investPrimary 到默认值 funds (避免跨测试污染)
-  investPrimary.value = "funds";
   // 清掉 news-layout DOM 状态 (上一 test 可能设过 sub-tab)
   document.querySelector(".news-layout")?.removeAttribute("data-subtab");
 });
 
 describe("nav-refresh REFRESHABLE_NAV_KEYS", () => {
-  it("contains news, invest (2026-08 删 worldcup)", () => {
+  it("contains news only (v3.4 删 invest)", () => {
     expect(REFRESHABLE_NAV_KEYS.has("news")).toBe(true);
-    expect(REFRESHABLE_NAV_KEYS.has("invest")).toBe(true);
+    expect(REFRESHABLE_NAV_KEYS.has("invest")).toBe(false);
     expect(REFRESHABLE_NAV_KEYS.has("worldcup")).toBe(false);
   });
 
@@ -131,40 +115,9 @@ describe("refreshActiveNav dispatch", () => {
     expect(ok).toBe(false);
   });
 
-  it("funds → calls fetchNavNow with api instance", async () => {
-    const ok = await refreshActiveNav("funds");
-    expect(ok).toBe(false); // legacy key 不在 registry
-    expect(fetchNavNow).not.toHaveBeenCalled();
-  });
-
-  it("metals → calls refreshNow (alias refreshMetals)", async () => {
-    const ok = await refreshActiveNav("metals");
-    expect(ok).toBe(false); // legacy key 不在 registry
-    expect(refreshMetals).not.toHaveBeenCalled();
-  });
-
-  it("invest + investPrimary=funds → fetchNavNow", async () => {
-    investPrimary.value = "funds";
+  it("invest → returns false (v3.4 已移除, no entry)", async () => {
     const ok = await refreshActiveNav("invest");
-    expect(ok).toBe(true);
-    expect(fetchNavNow).toHaveBeenCalledTimes(1);
-    expect(refreshMetals).not.toHaveBeenCalled();
-  });
-
-  it("invest + investPrimary=metals → refreshMetals", async () => {
-    investPrimary.value = "metals";
-    const ok = await refreshActiveNav("invest");
-    expect(ok).toBe(true);
-    expect(refreshMetals).toHaveBeenCalledTimes(1);
-    expect(fetchNavNow).not.toHaveBeenCalled();
-  });
-
-  it("invest + investPrimary=stocks → resolves true (选股静默刷新, 无显式 action)", async () => {
-    investPrimary.value = "stocks";
-    const ok = await refreshActiveNav("invest");
-    expect(ok).toBe(true);
-    expect(fetchNavNow).not.toHaveBeenCalled();
-    expect(refreshMetals).not.toHaveBeenCalled();
+    expect(ok).toBe(false);
   });
 
   it("returns false (does not throw) for unknown nav key", async () => {

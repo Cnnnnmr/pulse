@@ -5,7 +5,7 @@
  * 了 2 个 channel, 验证 onUpdate 钩子会推到 ctx.sendToRenderer,
  * 验证 refresh 失败时 mainLog.warn 被调用.
  *
- * 沿用 tests/main/metal-ipc.test.js 的 require.cache stub 模式 —
+ * 沿用 main 进程 IPC 测试的 require.cache stub 模式 —
  * 静态 vi.mock 在 vite module graph 下对 CJS require 路径不稳,
  * 用 require.cache + vi.resetModules 才是 work 的.
  */
@@ -131,7 +131,7 @@ describe("wechat-hot IPC handlers", () => {
     );
     expect(handlers["wechat-hot:load"]).toBeDefined();
     expect(handlers["wechat-hot:refresh"]).toBeDefined();
-    // HttpClient was instantiated with timeout (same pattern as metal-ipc)
+    // HttpClient was instantiated with timeout (same pattern as other IPC handlers)
     expect(HttpClientCtor).toHaveBeenCalledWith(
       expect.objectContaining({ timeout: expect.any(Number) }),
     );

@@ -1,6 +1,6 @@
 /**
  * tests/main/search/build-docs.test.js
- * A3: 从 state.json 抽取 Doc 列表 (news/ai-task/reminder/fund/app)
+ * A3: 从 state.json 抽取 Doc 列表 (news/ai-task/reminder/app)
  */
 import { describe, it, expect } from 'vitest';
 const { requireMain, requirePlatform, mainArtifactPath, platformArtifactPath } = require("../../_setup/require-main.cjs");
@@ -99,26 +99,6 @@ describe('buildDocsFromState', () => {
       nativeId: 'r1',
       title: '喝水',
     });
-  });
-
-  it('builds fund docs (name only)', () => {
-    const state = {
-      funds: {
-        holdings: [
-          { id: 'f1', code: '001234', name: '财通成长', note: '定投' },
-        ],
-      },
-    };
-    const docs = buildDocsFromState(state);
-    expect(docs).toHaveLength(1);
-    expect(docs[0]).toMatchObject({
-      id: 'fund:f1',
-      source: 'fund',
-      nativeId: 'f1',
-      title: '财通成长',
-    });
-    expect(docs[0].payload.code).toBe('001234');
-    expect(docs[0].searchText).toContain('定投');
   });
 
   it('builds app docs (name)', () => {

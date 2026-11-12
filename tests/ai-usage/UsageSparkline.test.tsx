@@ -11,7 +11,7 @@ import { describe, test, expect } from "vitest";
 import { render } from "@testing-library/preact";
 import { createRequire } from "node:module";
 const _require = createRequire(import.meta.url);
-const { requireMain, requirePlatform, requireUtils, requireConfig, requireDetector, requireMetals, requireFunds, requireStocks, requireAi, requireAiSessions, requireAiUsage, requireWorkers, requireReleaseNotes, mainArtifactPath, platformArtifactPath } = _require("../_setup/require-main.cjs");
+const { requireMain, requirePlatform, requireUtils, requireConfig, requireDetector, requireAi, requireAiSessions, requireAiUsage, requireWorkers, requireReleaseNotes, mainArtifactPath, platformArtifactPath } = _require("../_setup/require-main.cjs");
 import { UsageSparkline } from "../../src/renderer/components/UsageSparkline.tsx";
 const { todayKey, addDays } = requireAiUsage("history-series");
 

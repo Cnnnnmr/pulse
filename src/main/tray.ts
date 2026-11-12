@@ -42,7 +42,6 @@ type TrayPrefs = {
   segments: {
     updates?: boolean;
     ai_usage?: boolean;
-    metals?: boolean;
     check_action?: boolean;
     config_action?: boolean;
   };
@@ -51,7 +50,6 @@ type TrayPrefs = {
 type BuildMenuOpts = {
   results?: DetectResult[];
   aiUsage?: any;
-  metals?: any;
   trayPrefs?: TrayPrefs;
   themeMode?: string;
   onOpenPanel?: () => void;
@@ -155,13 +153,12 @@ export function loadFallbackIcon(): NativeImage {
  *   - 底部 4 个 action: 打开面板 / 检查更新 / 打开配置文件 / 退出
  *
  * 后续 Task A2-A4 会在此函数里按段替换内容; callback 注入已经预留
- * onFocusUpdate (A2 用). aiUsage / metals 字段已收, 待
- * B2/D1 在函数体内插入对应段.
+ * onFocusUpdate (A2 用). aiUsage 字段已收, B2 在函数体内插入对应段.
+ * (v3.4: metals 贵金属行情段已随投资模块移除)
  *
  * @param {object} opts
  * @param {Array}  [opts.results=[]]      - detect 返回的 app 状态列表
  * @param {object} [opts.aiUsage=null]    - A2/B2 任务: AI 配额状态
- * @param {object} [opts.metals=null]     - D1 任务: 贵金属行情
  * @param {object} [opts.trayPrefs]       - Phase v1: tray 菜单项 prefs (默认 DEFAULT_PREFS 全开)
  * @param {Function} [opts.onOpenPanel]   - 点击 "打开面板" 时调用
  * @param {Function} [opts.onCheck]       - 点击 "检查更新" 时调用
@@ -179,7 +176,6 @@ export function buildMenu(opts: BuildMenuOpts): any[] {
   const {
     results = [],
     aiUsage = null,
-    metals = null,
     staleNames = [],
     selfUpdateState = null,
     trayPrefs = require("./tray-menu-prefs.ts").DEFAULT_PREFS,
@@ -256,18 +252,6 @@ export function buildMenu(opts: BuildMenuOpts): any[] {
     if (lines.length > 0) {
       template.push({ label: "── 📊 AI coding plan 用量 ──", enabled: false });
       for (const line of lines) {
-        template.push(line);
-      }
-      template.push({ type: "separator" });
-    }
-  }
-
-  // ─── 💎 贵金属 (v2.22 Task D1) ───
-  if (seg.metals && metals) {
-    const ml = buildMetalsLines(metals);
-    if (ml.length > 0) {
-      template.push({ label: "── 💎 贵金属 ──", enabled: false });
-      for (const line of ml) {
         template.push(line);
       }
       template.push({ type: "separator" });
@@ -443,59 +427,6 @@ function _summaryAgeLabel(deltaMs: number): string {
   return ` · ${h}h 前`;
 }
 
-/**
- * 把 metals summary map 渲染成 menu template 行 (v2.22 Task D1).
- * metals = { holdings: [...], quotes: {gold: 2400, silver: 30, ...} }
- * 旧版曾有 buildWorldcupLines — 2026 世界杯已下线, 整段删除 (v2.80).
- */
-
-const METAL_NAME: Record<string, string> = {
-  XAU: "黄金",
-  XAG: "白银",
-  AU9999: "Au9999",
-  AG9999: "Ag9999",
-};
-
-/**
- * 把 metals snapshot 渲染成 menu template 行 (v2.22 Task D1).
- * metals = { quotes: {XAU:{price,prevClose,currency,unit,...}, ...}, ... }
- * - 无任何 quote → 整段只显示一行 "  加载中..." (cold start 或 scheduler 未拉)
- * - 有 quote → 每条金属一行 "  名称 (id): price currency/unit ↑/↓"
- */
-function buildMetalsLines(metals: any): MenuItemConstructorOptions[] {
-  const lines: any[] = [];
-  const quotes =
-    metals && metals.quotes && typeof metals.quotes === "object"
-      ? metals.quotes
-      : {};
-  const keys = Object.keys(quotes).filter(
-    (k: any) => quotes[k] && typeof quotes[k].price === "number",
-  );
-  if (keys.length === 0) {
-    lines.push({ label: "  加载中...", enabled: false });
-    return lines;
-  }
-  for (const id of keys) {
-    const q = quotes[id];
-    const name = METAL_NAME[id] || id;
-    const arrow =
-      typeof q.prevClose === "number" && q.prevClose > 0
-        ? q.price > q.prevClose
-          ? " ↑"
-          : q.price < q.prevClose
-            ? " ↓"
-            : ""
-        : "";
-    const unit = q.unit || "";
-    const cur = q.currency || "";
-    const priceStr = typeof q.price === "number" ? q.price.toFixed(2) : "?";
-    lines.push({
-      label: `  ${name} (${id}): ${priceStr} ${cur}/${unit}${arrow}`,
-      enabled: false,
-    });
-  }
-  return lines;
-}
 
 /**
  * Tray 管理器 — 封装 icon + menu + badge，单一职责。
@@ -608,7 +539,6 @@ export function createTrayManager(opts: CreateTrayManagerOpts) {
     const template = buildMenu({
       results: lastResults,
       aiUsage: lastAiUsage,
-      metals: lastMetals,
       trayPrefs: lastTrayMenuPrefs,
       staleNames: lastStaleNames,
       selfUpdateState: lastSelfUpdateState,
@@ -671,12 +601,6 @@ export function createTrayManager(opts: CreateTrayManagerOpts) {
     scheduleRebuild();
   }
 
-  let lastMetals: any = null;
-  function setMetals(snapshot: any) {
-    lastMetals = snapshot;
-    scheduleRebuild();
-  }
-
   // Phase v1: 注入 prefs,触发 rebuild. trayPrefs 是 normalizePrefs 归一化过的对象.
   function setTrayMenuPrefs(prefs: any) {
     const { normalizePrefs, DEFAULT_PREFS: DEF } = require("./tray-menu-prefs.ts");
@@ -729,7 +653,6 @@ export function createTrayManager(opts: CreateTrayManagerOpts) {
     setResults,
     setBadge,
     setAiUsage,
-    setMetals,
     setSelfUpdateState,
     setTrayMenuPrefs,
     setThemeMode, // P10

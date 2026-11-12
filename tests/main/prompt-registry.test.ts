@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import fs from "fs";
 import os from "os";
 import path from "path";
-const { requireMain, requirePlatform, requireUtils, requireConfig, requireDetector, requireMetals, requireFunds, requireStocks, requireAi, requireAiSessions, requireAiUsage, requireWorkers, requireReleaseNotes } = require("../_setup/require-main.cjs");
+const { requireMain, requirePlatform, requireUtils, requireConfig, requireDetector, requireAi, requireAiSessions, requireAiUsage, requireWorkers, requireReleaseNotes } = require("../_setup/require-main.cjs");
 
 // prompt-registry 顶层 require state-store, 必须同步 require 拿同一实例.
 // _setStatePathForTest 设 _resolvedStatePath, defaultPath() 会返回它.
@@ -42,7 +42,7 @@ function writeAiPrompts(prompts) {
 }
 
 describe("prompt-registry (A7)", () => {
-  it("PROMPT_KEYS 含 10 个 prompt (v2.86 加 changelog_risk)", () => {
+  it("PROMPT_KEYS 含 8 个 prompt (v3.4 删 2 个选股 prompt)", () => {
     expect(PROMPT_KEYS).toEqual(
       expect.arrayContaining([
         "ithome_summary",
@@ -51,13 +51,11 @@ describe("prompt-registry (A7)", () => {
         "changelog_risk",
         "category_classify",
         "daily_digest_summary",
-        "stock_screener_advise",
-        "stock_detail_analyze",
         "finance_news_interpret",
         "finance_news_aggregate",
       ]),
     );
-    expect(PROMPT_KEYS).toHaveLength(10);
+    expect(PROMPT_KEYS).toHaveLength(8);
   });
 
   it("DEFAULT_PROMPTS 每个 prompt 有 system + rules", () => {

@@ -55,14 +55,14 @@ describe("patchState (公共范式)", () => {
       v: 1,
       ts: 1,
       apps: { X: { name: "X" } },
-      funds: { holdings: [{ a: 1 }] },
+      ithome_news: { articles: [{ a: 1 }] },
       reminders: [{ id: "r1" }],
       recentActivity: [{ kind: "k1" }],
     });
     const next = patchState((s) => {
       s.active_category = "ai";
     }, statePath);
-    expect(next.funds.holdings).toEqual([{ a: 1 }]);
+    expect(next.ithome_news.articles).toEqual([{ a: 1 }]);
     expect(next.reminders).toEqual([{ id: "r1" }]);
     expect(next.recentActivity).toEqual([{ kind: "k1" }]);
   });

@@ -35,10 +35,6 @@ vi.mock("../../src/renderer/api.ts", () => ({
   },
 }));
 
-vi.mock("../../metals/metal-config.js", () => ({
-  getMetalById: (id) => (id === "XAU" ? { shortName: "黄金" } : null),
-}));
-
 import {
   watchlistItems,
   watchlistModalOpen,
@@ -61,7 +57,7 @@ describe("WatchlistModal", () => {
     expect(container.querySelector(".watchlist-modal")).toBeNull();
   });
 
-  it("打开时 refresh + 渲染 4 个 type section", async () => {
+  it("打开时 refresh + 渲染 2 个 type section (v3.4: fund/metal 已移除)", async () => {
     watchlistItems.value = [
       { type: "app", ref: "VSCode", addedAt: 1000, lastNotifiedVersion: "1.95.3" },
       { type: "fund", ref: "000001", addedAt: 2000, lastNotifiedNav: null },
@@ -72,12 +68,11 @@ describe("WatchlistModal", () => {
     const { container } = render(<WatchlistModal />);
     expect(mockApi.watchlistList).toHaveBeenCalledOnce();
     expect(container.querySelector("[data-testid='watchlist-section-app']")).toBeTruthy();
-    expect(container.querySelector("[data-testid='watchlist-section-fund']")).toBeTruthy();
-    expect(container.querySelector("[data-testid='watchlist-section-metal']")).toBeTruthy();
     expect(container.querySelector("[data-testid='watchlist-section-keyword']")).toBeTruthy();
+    expect(container.querySelector("[data-testid='watchlist-section-fund']")).toBeNull();
+    expect(container.querySelector("[data-testid='watchlist-section-metal']")).toBeNull();
     expect(container.textContent).toContain("VSCode");
     expect(container.textContent).toContain("1.95.3");
-    expect(container.textContent).toContain("黄金");
     expect(container.textContent).toContain("AI");
   });
 

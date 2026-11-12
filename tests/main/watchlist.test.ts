@@ -1,7 +1,7 @@
 /**
  * tests/main/watchlist.test.js
  *
- * I2 v1 + v2 — app / fund / keyword checkers.
+ * I2 v1 + v2 — app / keyword checkers (v3.4: fund/metal checkers 已随投资模块移除).
  */
 
 import { describe, it, expect, vi } from "vitest";
@@ -13,14 +13,8 @@ const { requireMain, requirePlatform, mainArtifactPath, platformArtifactPath } =
 const {
   checkWatchlistUpdatesPure,
   checkWatchlistUpdates,
-  checkWatchlistFundUpdatesPure,
-  checkWatchlistFundUpdates,
   checkWatchlistKeywordUpdatesPure,
   checkWatchlistKeywordUpdates,
-  checkWatchlistMetalUpdatesPure,
-  checkWatchlistMetalUpdates,
-  FUND_NAV_CHANGE_PCT,
-  METAL_PRICE_CHANGE_PCT,
 } = requireMain("watchlist");
 
 const appItem = (ref, lastNotifiedVersion = null) => ({
@@ -60,34 +54,6 @@ describe("checkWatchlistUpdatesPure (app)", () => {
       { name: "VSCode", hasUpdate: true, latestVersion: "1.95.3" },
     ];
     expect(checkWatchlistUpdatesPure(results, wl).notified).toBe(0);
-  });
-});
-
-describe("checkWatchlistFundUpdatesPure", () => {
-  const fundItem = (ref, lastNotifiedNav = null) => ({
-    type: "fund",
-    ref,
-    addedAt: 1,
-    lastNotifiedNav,
-  });
-
-  it("首次有净值 → baseline 不通知", () => {
-    const r = checkWatchlistFundUpdatesPure({
-      watchlist: [fundItem("000001")],
-      navMap: { "000001": { nav: 1.1, dayChange: 0 } },
-    });
-    expect(r.notified).toBe(0);
-    expect(r.baselines).toHaveLength(1);
-    expect(r.baselines[0].lastNotifiedNav).toBe(1.1);
-  });
-
-  it(`净值变动 ≥ ${FUND_NAV_CHANGE_PCT}% → 通知`, () => {
-    const r = checkWatchlistFundUpdatesPure({
-      watchlist: [fundItem("000001", 1.0)],
-      navMap: { "000001": { nav: 1.03, dayChange: 0 } },
-    });
-    expect(r.notified).toBe(1);
-    expect(r.items[0].dir).toBe("涨");
   });
 });
 
@@ -133,23 +99,6 @@ describe("checkWatchlistUpdates (副作用)", () => {
   });
 });
 
-describe("checkWatchlistFundUpdates (副作用)", () => {
-  it("baseline → 只写盘不发通知", () => {
-    const saveWatchlist = vi.fn();
-    const sendNotification = vi.fn();
-    checkWatchlistFundUpdates({
-      watchlist: [
-        { type: "fund", ref: "000001", addedAt: 1, lastNotifiedNav: null },
-      ],
-      navMap: { "000001": { nav: 1.2, dayChange: 0 } },
-      saveWatchlist,
-      sendNotification,
-    });
-    expect(saveWatchlist).toHaveBeenCalled();
-    expect(sendNotification).not.toHaveBeenCalled();
-  });
-});
-
 describe("checkWatchlistKeywordUpdates (副作用)", () => {
   it("新匹配 → 通知", () => {
     const sendNotification = vi.fn();
@@ -165,44 +114,3 @@ describe("checkWatchlistKeywordUpdates (副作用)", () => {
   });
 });
 
-describe("checkWatchlistMetalUpdatesPure", () => {
-  const metalItem = (ref, lastNotifiedPrice = null) => ({
-    type: "metal",
-    ref,
-    addedAt: 1,
-    lastNotifiedPrice,
-  });
-
-  it("首次有报价 → baseline", () => {
-    const r = checkWatchlistMetalUpdatesPure({
-      watchlist: [metalItem("XAU")],
-      quoteMap: { XAU: { price: 2300 } },
-    });
-    expect(r.notified).toBe(0);
-    expect(r.baselines[0].lastNotifiedPrice).toBe(2300);
-  });
-
-  it(`价格变动 ≥ ${METAL_PRICE_CHANGE_PCT}% → 通知`, () => {
-    const r = checkWatchlistMetalUpdatesPure({
-      watchlist: [metalItem("XAU", 2300)],
-      quoteMap: { XAU: { price: 2350 } },
-    });
-    expect(r.notified).toBe(1);
-    expect(r.items[0].dir).toBe("涨");
-  });
-});
-
-describe("checkWatchlistMetalUpdates (副作用)", () => {
-  it("baseline → 只写盘", () => {
-    const sendNotification = vi.fn();
-    checkWatchlistMetalUpdates({
-      watchlist: [
-        { type: "metal", ref: "XAU", addedAt: 1, lastNotifiedPrice: null },
-      ],
-      quoteMap: { XAU: { price: 100 } },
-      saveWatchlist: vi.fn(),
-      sendNotification,
-    });
-    expect(sendNotification).not.toHaveBeenCalled();
-  });
-});

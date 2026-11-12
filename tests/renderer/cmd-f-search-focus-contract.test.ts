@@ -46,10 +46,6 @@ describe("⌘F 搜索聚焦契约", () => {
     expect(focusIds.length).toBeGreaterThan(0);
   });
 
-  it("闲鱼搜索框 id 与 AppShell 的 goofish 分支一致", () => {
-    expect(shellSrc).toMatch(/nav === ['"]goofish['"][^;]*['"]goofish-search-input['"]/);
-  });
-
   for (const id of focusIds) {
     it(`'${id}' 在 AppShell 之外的 renderer 源码里有定义`, () => {
       // 双引号为主流写法；单引号一并放行

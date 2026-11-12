@@ -23,7 +23,6 @@ function baseState() {
     },
     wechatHot: { items: [{ title: "热搜 1" }] },
     ithome_news: { articles: [{ title: "新闻 1", url: "x" }] },
-    funds: { holdings: [{ code: "000001", name: "测试基金", today_change_pct: 2.0 }] },
     ai_usage: { providers: { minimax: { percent: 90 } } },
     github_releases_digest: {
       ts: 1,
@@ -68,12 +67,12 @@ describe("aggregate — v3 subscribed 过滤", () => {
     expect(r.sections.map((s: any) => s.kind)).toEqual(["updates"]);
   });
 
-  it("subscribed=['funds','ai_usage'] → sections 顺序按 SECTION_ORDER, 不是按 subscribed 数组顺序", () => {
+  it("subscribed=['news','ai_usage'] → sections 顺序按 SECTION_ORDER, 不是按 subscribed 数组顺序", () => {
     const r = aggregate(baseState(), {
       now: NOW,
-      subscribed: ["ai_usage", "funds"], // 故意乱序
+      subscribed: ["ai_usage", "news"], // 故意乱序
     });
-    expect(r.sections.map((s: any) => s.kind)).toEqual(["funds", "ai_usage"]);
+    expect(r.sections.map((s: any) => s.kind)).toEqual(["news", "ai_usage"]);
   });
 
   it("subscribed=['hot'] 但 state.wechatHot 空 → 空 sections (不强出空 section)", () => {
