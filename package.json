@@ -26,6 +26,7 @@
     "dev": "node scripts/dev.cjs",
     "dev:renderer": "node scripts/watch-renderer.cjs",
     "test": "vitest",
+    "test:perf": "vitest run --config vitest.perf.config.js",
     "pretest": "npm run build:main && npm run build:preload",
     "test:coverage": "vitest run --coverage",
     "test:visual": "playwright test --config=playwright.config.js",

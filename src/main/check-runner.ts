@@ -28,7 +28,7 @@ export function createCheckJobId() {
   return `check-${Date.now()}-${checkJobCounter++}`;
 }
 
-type ScheduleFn = (results: unknown, staleNames?: unknown) => void;
+type ScheduleFn = (_results: unknown, _staleNames?: unknown) => void;
 
 type CheckJobControl = {
   jobId: string;
@@ -119,7 +119,7 @@ export type RunCheckDeps = {
   getWindow: () => any;
   onCheckComplete: ScheduleFn;
   getState?: () => any;
-  markNotified?: (names: string[]) => void;
+  markNotified?: (_names: string[]) => void;
   Notification?: any;
 };
 

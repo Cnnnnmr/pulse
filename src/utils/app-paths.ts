@@ -49,7 +49,7 @@ export function getAppBundleCandidates(bundle: any, appCfg?: any) {
 export function resolveExistingAppBundle(
   bundle: any,
   appCfg?: any,
-  exists: (bundlePath: string) => boolean = existsSync,
+  exists: (_bundlePath: string) => boolean = existsSync,
 ) {
   for (const candidate of getAppBundleCandidates(bundle, appCfg)) {
     const bundlePath = resolveAppBundlePath(candidate);

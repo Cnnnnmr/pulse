@@ -12,5 +12,5 @@
     var root = document.documentElement;
     root.setAttribute('data-theme', dark ? 'dark' : 'light');
     root.setAttribute('data-theme-source', mode);
-  } catch (e) {}
+  } catch (_e) {}
 })();

@@ -65,6 +65,8 @@ export function GithubProjectPanel({ projectId, initialTab = "overview", onClose
 
   useEffect(() => {
     if (project) markGithubProjectViewed(project.id);
+  // ponytail: project 派生自 signal, 加进 deps 每次渲染都是新引用会反复触发
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectId]);
 
   useEffect(() => {
@@ -80,6 +82,8 @@ export function GithubProjectPanel({ projectId, initialTab = "overview", onClose
         if (!cancelled) setParseLoading(false);
       });
     return () => { cancelled = true; };
+  // ponytail: project 派生自 signal, 加进 deps 每次渲染都是新引用会反复触发
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, project?.id, project?.aiParse]);
 
   if (!project) return null;

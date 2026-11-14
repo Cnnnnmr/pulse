@@ -142,6 +142,8 @@ export function AiLeaderboardPage() {
   }, []);
   useEffect(() => {
     if (compareList.value.length === 0) setAnalysisOpen(false);
+    // ponytail: compareList 是 @preact/signals — lint 无法追踪 .value 依赖, 关闭面板由 signal 订阅驱动
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [compareList.value.length]);
 
   async function handleCopyTable() {

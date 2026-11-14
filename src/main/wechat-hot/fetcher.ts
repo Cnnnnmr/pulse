@@ -46,7 +46,7 @@ export async function fetchWechatHot({
         try {
             const items = await fetchAndParseFallback(httpClient, timeoutMs);
             return { items, fetchedAt: Date.now(), source: SOURCE_FALLBACK };
-        } catch (fallbackErr: any) {
+        } catch (_fallbackErr: any) {
             throw primaryErr;
         }
     }

@@ -36,7 +36,7 @@
 
 ## 踩坑指针（agent memory 已沉淀）
 
-> **别重复记**——下面这些 entry 在 `~/.minimax/agents/mavis/memory/MEMORY.md` 里，进 Pulse 项目会**自动加载**。AGENTS.md 只列标题，详细看 MEMORY.md。
+> **别重复记**——下面这些 entry 在 ZCode 项目记忆 `~/.zcode/cli/memories/projects/appupdatechecker-electron-a00ea1a1f2e55974/memory/MEMORY.md` 里，进 Pulse 项目会**自动加载**。AGENTS.md 只列标题，详细看 MEMORY.md。
 
 - **Pulse 加新数据源 fetcher 黄金 4 步**（主进程 4 步 + Renderer 4 处 + view switch 黄金 3 处）— 加 HF 实战模板
 - **Pulse `tests/_setup/build-main-ts.cjs` 缓存判定坑** — mtime 对比失效时 `mv` cjs 强制 rebuild
@@ -67,7 +67,7 @@ npm run lint                # eslint
 npm run lint:css            # stylelint
 ```
 
-> **Phase 8 后状态**：vitest 历史基线为 469 文件 4885 pass + 4 skip + 5 个已知 flaky（预先存在的 date-related/home-grid 与 aggregator cacheBoard "all" vs "all-v11" 不匹配）；5 个 tsconfigs (`app`/`app.strict`/`preload`/`renderer`/`tests`) 全 0 errors；`find src -name "*.js"` = 4（Phase 3 五例外最后堡垒）。
+> **v3.4 后状态**：vitest 基线 465 文件 4248 pass + 4 skip / 0 fail（v3.4 下线投资/闲鱼/密钥库三模块后重校准）；5 个 tsconfigs (`app`/`app.strict`/`preload`/`renderer`/`tests`) 全 0 errors；`find src -name "*.js"` = 4（Phase 3 五例外最后堡垒）；perf bench 已拆出默认套件（`npm run test:perf` 单跑）.
 
 ## 数据源（v2.79.4）
 
@@ -100,7 +100,7 @@ npm run lint:css            # stylelint
 - **不要** `git add -p` 跨"我+别人"mixed 文件 — 用 explicit path add
 - **不要** restore + apply 来回 — 用 `cp /tmp/backup` 兜底
 - **不要** 拍"等 X 公布"边界前必 web_search 验（按 agent memory 教训）
-- **不要** 把 `tests/**/*.ts`/`tests/**/*.tsx` 加回 `tsconfig.tests.json` 的 include — Phase 6 已 exclude，Bundler resolution 会触发 169 个假阳性 (dist-test/.cjs 产物类型窄化)，vitest 不依赖 tsconfig.include 仍跑 469 文件 4869 测试
+- **不要** 把 `tests/**/*.ts`/`tests/**/*.tsx` 加回 `tsconfig.tests.json` 的 include — Phase 6 已 exclude，Bundler resolution 会触发 169 个假阳性 (dist-test/.cjs 产物类型窄化)，vitest 不依赖 tsconfig.include 仍跑 465 文件 4248 测试（perf bench 已拆出）
 - **不要** `sed -i '1i ...' $(find ...)` 在 zsh 下会爆 — 用 while read + per-file 处理
 - **不要** 在 src/.ts 内部 `require("./foo")` 不加 `.js` 后缀 — 删 shim 后 Node CJS 不能 resolve `.ts`；统一用 `require("./foo.js")` (esbuild plugin backfill 到 .ts)。prod build 走 esbuild 编译期处理，vitest 测试同样依赖 build-main-ts.cjs plugin
 - **不要** 把 `vi.mock` 跟 `require.cache[path] = {...}` 注入混用 — Phase 7 ESM-ify 后 module exports 是 frozen ESM namespace，require.cache stub 注入不生效；要 mock ESM module 用 `vi.mock("../../src/path/to/file.ts", () => ({ ... }))`

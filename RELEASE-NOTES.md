@@ -1,4 +1,4 @@
-# Pulse v2.2.0 — Release Notes
+# Pulse — Release Notes
 
 ---
 

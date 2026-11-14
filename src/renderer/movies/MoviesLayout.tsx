@@ -59,6 +59,21 @@ export function MoviesLayout() {
     };
   }, []);
 
+  // hooks 必须无条件调用 — 三个 useMemo 提到 detail-view early return 之前,
+  // 避免 selectedId 打开详情时 hook 序变化 (rules-of-hooks 真修复, 非抑制)
+  const nowList = moviesNowPlaying.value;
+  const comingList = moviesComing.value;
+  const tonightMovies = useMemo(() => pickTonightMovies(nowList, 3), [nowList]);
+  const heroMovie = tonightMovies[heroIdx % Math.max(tonightMovies.length, 1)];
+  const nowRail = useMemo(
+    () => filterAndSortMovies(nowList, { sort: "rating-desc" }),
+    [nowList],
+  );
+  const comingRail = useMemo(
+    () => filterAndSortMovies(comingList, { sort: "release-asc" }),
+    [comingList],
+  );
+
   if (selectedId) {
     return (
       <MovieDetailView
@@ -82,18 +97,6 @@ export function MoviesLayout() {
       ? "港澳片单走 TMDB，请在设置中配置 API Key"
       : null);
 
-  const nowList = moviesNowPlaying.value;
-  const comingList = moviesComing.value;
-  const tonightMovies = useMemo(() => pickTonightMovies(nowList, 3), [nowList]);
-  const heroMovie = tonightMovies[heroIdx % Math.max(tonightMovies.length, 1)];
-  const nowRail = useMemo(
-    () => filterAndSortMovies(nowList, { sort: "rating-desc" }),
-    [nowList],
-  );
-  const comingRail = useMemo(
-    () => filterAndSortMovies(comingList, { sort: "release-asc" }),
-    [comingList],
-  );
 
   const scopeList =
     scope === "now" ? nowList : scope === "coming" ? comingList : [...nowList, ...comingList];

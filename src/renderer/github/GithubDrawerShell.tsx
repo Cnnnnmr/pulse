@@ -11,7 +11,7 @@ import { api } from "../api.ts";
 export interface GithubDrawerTab {
   key: string;
   label: string;
-  icon: (props: { size?: number }) => any;
+  icon: (_props: { size?: number }) => any;
 }
 
 export function GithubDrawerShell({
@@ -28,7 +28,7 @@ export function GithubDrawerShell({
   project: any;
   tabs: GithubDrawerTab[];
   activeTab: string;
-  onTabChange: (tab: string) => void;
+  onTabChange: (_tab: string) => void;
   onRefresh: () => void;
   onOpenExternal: () => void;
   onClose: () => void;

@@ -25,7 +25,7 @@
  */
 
 import { fetchJson, BROWSER_UA } from "./normalize";
-import { SOURCE, toAiModel, slugifyModel, normalizeVendor } from "./types";
+import { SOURCE, toAiModel, normalizeVendor } from "./types";
 import { loadHfToken } from "./hf-token";
 
 /** 安全取数字 (HF 偶发返 null/missing). null/undefined 走默认. ponytail: 3 fetcher 各 1 份, 不抽. */

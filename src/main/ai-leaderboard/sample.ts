@@ -27,7 +27,7 @@ export function getSampleModels(): any[] {
     const txt = fs.readFileSync(SAMPLE_PATH, "utf8");
     const parsed = JSON.parse(txt);
     raw = Array.isArray(parsed) ? parsed : [];
-  } catch (err: any) {
+  } catch (_err: any) {
     raw = [];
   }
   _cache = raw.map((m: any) =>

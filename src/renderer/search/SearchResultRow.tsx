@@ -16,7 +16,7 @@ function formatTimeAgo(ms: number) {
 export function SearchResultRow({ result, isSelected, onClick }: {
   result: { matchedSnippet: string; title: string; source: string; payload?: Record<string, unknown> };
   isSelected: boolean;
-  onClick: (e: MouseEvent) => void;
+  onClick: (_e: MouseEvent) => void;
 }) {
   const snippetHtml = result.matchedSnippet
     ? DOMPurify.sanitize(result.matchedSnippet)

@@ -27,7 +27,6 @@ import { api } from '../api.ts';
 import { showToast } from '../store.ts';
 import { DigestSection } from './DigestSection.tsx';
 import { DrawerShell } from '../components/DrawerShell.tsx';
-import { DrawerEmpty } from '../components/EmptyState.tsx';
 
 export function DigestDrawer() {
   const open = digestDrawerOpen.value;

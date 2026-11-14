@@ -30,8 +30,8 @@ export const LEADERBOARD_CACHE_MAX_AGE_DAYS = 30;
 export const DEAD_DIRS = ["football-value-cache"];
 
 type GcLogger = {
-  info: (msg: string, meta?: Record<string, unknown>) => void;
-  warn: (msg: string, meta?: Record<string, unknown>) => void;
+  info: (_msg: string, _meta?: Record<string, unknown>) => void;
+  warn: (_msg: string, _meta?: Record<string, unknown>) => void;
 };
 
 export type CacheGcResult = {

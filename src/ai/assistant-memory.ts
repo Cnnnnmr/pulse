@@ -25,7 +25,7 @@ export const MAX_MEMORY_INJECT = 20;
 
 export type MemoryStore = {
   loadAssistantMemory: () => unknown;
-  saveAssistantMemory: (items: MemoryItem[]) => unknown;
+  saveAssistantMemory: (_items: MemoryItem[]) => unknown;
 };
 
 function defaultStore(): MemoryStore {

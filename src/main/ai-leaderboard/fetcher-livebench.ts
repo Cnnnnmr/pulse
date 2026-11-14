@@ -13,14 +13,12 @@
  * 数据比 HF `livebench/model_judgment` 新 3-12 个月（HF 上传靠志愿者，滞后明显）。
  */
 
-import { SOURCE, ATTRIBUTION, normalizeVendor } from "./types";
+import { SOURCE, normalizeVendor } from "./types";
 import { logFetchError } from "./log";
 
 const BASE = "https://livebench.ai";
 // ponytail: 仅取最新 release。多 release 同时显示对用户无意义（最新 = 最相关）且需要更多渲染分支。
 // 升级路径: 想显示 release 切换? 加 query param + fetchEach.
-const LB_TTL = 6 * 60 * 60 * 1000; // 6h；月度更新，但官方可能在月中插入补丁 (例 2025-12-23 中插 release)
-
 let _cachedMainJs: string | null = null;
 let _cachedReleaseAt = 0;
 const MAIN_JS_TTL = 60 * 60 * 1000; // main.js 1h 缓存一次，避免每次都拉 300K

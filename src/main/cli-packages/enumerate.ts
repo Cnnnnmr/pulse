@@ -34,9 +34,9 @@ export type EcoSweepResult = {
 
 /** promisify(execFile) 形态: reject 时错误对象带 .stdout/.stderr */
 export type ToolRunner = (
-  cmd: string,
-  args: string[],
-  opts: { timeout: number; maxBuffer: number },
+  _cmd: string,
+  _args: string[],
+  _opts: { timeout: number; maxBuffer: number },
 ) => Promise<{ stdout: string; stderr: string }>;
 
 const DEFAULT_RUNNER: ToolRunner = promisify(execFile) as any;

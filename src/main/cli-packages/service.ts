@@ -33,9 +33,9 @@ export type CliPackagesState = {
 };
 
 export type CliPackagesDeps = {
-  sweep?: (eco: CliEcosystem) => Promise<EcoSweepResult>;
+  sweep?: (_eco: CliEcosystem) => Promise<EcoSweepResult>;
   loadState?: () => any;
-  saveState?: (data: CliPackagesState) => any;
+  saveState?: (_data: CliPackagesState) => any;
   now?: () => Date;
 };
 

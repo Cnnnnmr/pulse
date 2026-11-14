@@ -14,12 +14,11 @@ const IS_DEV =
 
 function noop() {}
 
-type LogFn = (msg: any, ...rest: any[]) => void;
+type LogFn = (_msg: any, ..._rest: any[]) => void;
 type LogBackend = { info: LogFn; warn: LogFn; error: LogFn };
 
 function consoleBackend(prefix?: string): LogBackend {
   // ponytail: log 库的核心就是薄包装 (console as any)[level], 这里集中调用无法避免
-  /* eslint-disable no-console */
   const fmt = (level: any) => (msg: any, ...rest: any[]) => {
     if (typeof console === "undefined" || !(console as any)[level]) return;
     const tag = prefix ? `${prefix} ` : "";
@@ -27,7 +26,6 @@ function consoleBackend(prefix?: string): LogBackend {
     else (console as any)[level](`${tag}${msg}`);
   };
   return { info: fmt("log"), warn: fmt("warn"), error: fmt("error") };
-  /* eslint-enable no-console */
 }
 
 const SILENT = { info: noop, warn: noop, error: noop };

@@ -14,7 +14,6 @@ import { app, Notification as ElectronNotification } from "electron";
 import { mainLog } from "../log";
 import { resolveAppBundlePath } from "../../utils/app-paths";
 import { inQuietHours } from "../notification-policy";
-import * as stateStore from "../state-store";
 import { buildRunCheckDeps } from "../run-check-deps";
 import { setManagedInterval, clearManaged } from "../timer-registry";
 import * as aiLeaderboard from "../ai-leaderboard/index";
@@ -369,7 +368,7 @@ export function startSelfUpdateTimer(deps: {
   autoUpdater?: unknown;
   intervalMs?: number;
   getPowerIdleState?: () => unknown;
-  logSkip?: (reason: string) => void;
+  logSkip?: (_reason: string) => void;
   onStateChange?: (_state: unknown) => void;
   prepareQuitAndInstall?: () => void;
 } = {}) {

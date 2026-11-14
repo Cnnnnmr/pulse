@@ -112,7 +112,7 @@ export function getStats(state: any, now: number = Date.now()): UpgradeStats {
  * 明细表行.
  * @param state
  */
-export function getRows(state: any, now: number = Date.now()): UpgradeRow[] {
+export function getRows(state: any, _now: number = Date.now()): UpgradeRow[] {
   const apps = (state && state.apps) || {};
   const diagMap =
     state && state.upgrade_diagnostics && typeof state.upgrade_diagnostics === "object"

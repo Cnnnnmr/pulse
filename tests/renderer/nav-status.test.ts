@@ -67,7 +67,7 @@ describe("sectionBadge — IconRail section 图标聚合", () => {
   });
   it("holdings section = ai-usage (v3.4: invest 已移除)", () => {
     expect(
-      sectionBadge("holdings", { ...emptyCtx, aiUsageNavBadge: 5 })
+      sectionBadge("usage", { ...emptyCtx, aiUsageNavBadge: 5 })
     ).toBe(5);
   });
   it("system section 固定为 0 (versions 无 badge 语义)", () => {

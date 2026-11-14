@@ -20,7 +20,7 @@ const SOURCE_LABELS = {
   modelsdev: "Models.dev",
 };
 const SLICE_KEYS = ["arena", "aa", "openrouter", "livebench", "modelsdev"] as const;
-type SliceKey = (typeof SLICE_KEYS)[number];
+type _SliceKey = (typeof SLICE_KEYS)[number];
 
 function findDetailModel() {
   const id = detailId.value;
@@ -44,7 +44,7 @@ export function ModelDetailDrawer() {
       window.removeEventListener("keydown", onKeyDown);
       document.body.style.overflow = previousOverflow;
     };
-  }, [!!model]);
+  }, [model]);
 
   if (!model) return null;
 
@@ -170,7 +170,7 @@ export function ModelDetailDrawer() {
 }
 
 function SliceGroup({
-  sourceKey,
+  sourceKey: _sourceKey,
   label,
   slice,
   source,

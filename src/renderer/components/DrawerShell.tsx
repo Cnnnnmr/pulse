@@ -12,7 +12,7 @@ import { createPortal } from "preact/compat";
 export type DrawerShellProps = {
   open: boolean;
   onClose: () => void;
-  onEscape?: ((e: KeyboardEvent) => boolean | void) | null;
+  onEscape?: ((_e: KeyboardEvent) => boolean | void) | null;
   title?: string;
   titleExtra?: ComponentChildren;
   header?: ComponentChildren;

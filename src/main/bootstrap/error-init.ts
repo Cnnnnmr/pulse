@@ -26,7 +26,7 @@ let _instance: { aggregator: any; sendToRenderer: any } | null = null;
 export function initErrorCapture(opts: {
   logsDir?: string;
   retentionDays?: number;
-  sendToRenderer?: ((channel: string, payload: unknown) => void) | null;
+  sendToRenderer?: ((_channel: string, _payload: unknown) => void) | null;
 } = {}) {
   if (_instance) return _instance;
   const logsDir = opts.logsDir || path.join(process.env.HOME || '', 'Library', 'Application Support', 'pulse', 'logs');

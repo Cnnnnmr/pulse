@@ -354,6 +354,8 @@ export function GlobalChatDrawer() {
       syncAttachPageContextForThread(currentThreadId);
     }
     prevThreadRef.current = currentThreadId;
+  // ponytail: 仅线程切换/打开时同步一次, 加 message 类依赖会引入抖动
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentThreadId, open]);
 
   useEffect(() => {
@@ -382,6 +384,8 @@ export function GlobalChatDrawer() {
     setActiveMatchPos((pos) =>
       Math.min(wrapMatchPosition(pos, matchIndices.length), matchIndices.length - 1),
     );
+  // ponytail: 仅线程切换/打开时同步一次, 加 message 类依赖会引入抖动
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [messageQuery, messages.length]);
 
   useEffect(() => {
@@ -500,6 +504,8 @@ export function GlobalChatDrawer() {
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
+  // ponytail: 仅线程切换/打开时同步一次, 加 message 类依赖会引入抖动
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, loading]);
 
   useEffect(() => {

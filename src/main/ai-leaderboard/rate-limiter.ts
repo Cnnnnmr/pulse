@@ -132,7 +132,7 @@ export function budget(source: string): any {
  * @param fn
  * @returns {Promise<any>}
  */
-async function singleFlight<T = any>(source: string, fn: () => Promise<T>): Promise<T> {
+async function _singleFlight<T = any>(source: string, fn: () => Promise<T>): Promise<T> {
   const existing = _inflight.get(source);
   if (existing) return existing as Promise<T>;
   const p = (async () => {

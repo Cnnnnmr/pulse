@@ -98,7 +98,7 @@ export function getArenaRankSeriesMap(nDays: number = 14): Map<string, Map<strin
     byDay.push({ date: dateStr, rankMap });
   }
   const seriesMap = new Map<string, Map<string, any[]>>();
-  for (const { date, rankMap } of byDay) {
+  for (const { rankMap } of byDay) {
     for (const [id, boardsObj] of rankMap) {
       if (!seriesMap.has(id)) seriesMap.set(id, new Map());
       const perBoard = seriesMap.get(id)!;

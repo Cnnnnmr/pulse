@@ -59,7 +59,7 @@
       var snap = await window.trayQl.getSnapshot();
       if (snap && snap.ok !== false) render(snap);
       else $("sub").textContent = "加载失败";
-    } catch (e) {
+    } catch (_e) {
       $("sub").textContent = "加载失败";
     }
   }

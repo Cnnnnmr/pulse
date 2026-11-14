@@ -12,9 +12,9 @@
  *   size()
  */
 
-const { tokenize }: { tokenize: (text: unknown) => string[] } = require("./tokenizer.ts");
-const { buildDocsFromState }: { buildDocsFromState: (state: any) => any[] } = require("./build-docs.ts");
-const { makeSnippet }: { makeSnippet: (text: unknown, tokens: string[], opts?: { radius?: number }) => string } = require("./highlight.ts");
+const { tokenize }: { tokenize: (_text: unknown) => string[] } = require("./tokenizer.ts");
+const { buildDocsFromState }: { buildDocsFromState: (_state: any) => any[] } = require("./build-docs.ts");
+const { makeSnippet }: { makeSnippet: (_text: unknown, _tokens: string[], _opts?: { radius?: number }) => string } = require("./highlight.ts");
 
 const DEFAULT_LIMIT = 50;
 const TITLE_BONUS = 2;
@@ -40,10 +40,10 @@ export type QueryResult = {
 };
 
 export type SearchIndex = {
-  buildFromState: (state: any) => void;
-  upsert: (doc: SearchDoc) => void;
-  remove: (docId: string) => void;
-  query: (q: string, opts?: { source?: string; limit?: number }) => QueryResult;
+  buildFromState: (_state: any) => void;
+  upsert: (_doc: SearchDoc) => void;
+  remove: (_docId: string) => void;
+  query: (_q: string, _opts?: { source?: string; limit?: number }) => QueryResult;
   size: () => number;
 };
 

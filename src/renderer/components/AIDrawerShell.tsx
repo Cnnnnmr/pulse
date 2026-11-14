@@ -57,6 +57,8 @@ export function AIDrawerShell({ open, onClose, title, subtitle, children }: AIDr
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("mousedown", onDocDown);
     };
+  // ponytail: onKeyDown 闭包里的 onClose 由父级每次渲染传入, 只需在 open 翻转时重绑
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   if (!open) return null;

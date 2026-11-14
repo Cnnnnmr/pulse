@@ -83,6 +83,7 @@ export default [
       "scripts/**/*.cjs",
       "playwright.config.js",
       "vitest.config.js",
+      "vitest.perf.config.js",
       "build/**/*.cjs",
       "tests/main/**/*.cjs",
       "tests/_setup/**/*.cjs",
@@ -99,7 +100,7 @@ export default [
     rules: {
       "no-console": "off",
       "global-require": "off",
-      "no-unused-vars": ["warn", { argsIgnorePattern: "^_" }],
+      "no-unused-vars": ["warn", { argsIgnorePattern: "^_", varsIgnorePattern: "^_", caughtErrorsIgnorePattern: "^_" }],
       ...ESLINT_10_NEW_RULES,
     },
   },
@@ -125,7 +126,7 @@ export default [
     rules: {
       "no-console": "off",
       "global-require": "off",
-      "no-unused-vars": ["warn", { argsIgnorePattern: "^_" }],
+      "no-unused-vars": ["warn", { argsIgnorePattern: "^_", varsIgnorePattern: "^_", caughtErrorsIgnorePattern: "^_" }],
       ...ESLINT_10_NEW_RULES,
     },
   },
@@ -152,7 +153,7 @@ export default [
       "react-hooks/rules-of-hooks": "warn",
       "react-hooks/exhaustive-deps": "warn",
       "no-console": ["warn", { allow: ["warn", "error"] }],
-      "no-unused-vars": ["warn", { argsIgnorePattern: "^_" }],
+      "no-unused-vars": ["warn", { argsIgnorePattern: "^_", varsIgnorePattern: "^_", caughtErrorsIgnorePattern: "^_" }],
       ...ESLINT_10_NEW_RULES,
     },
   },
@@ -211,7 +212,7 @@ export default [
     },
     rules: {
       "no-console": "off",
-      "no-unused-vars": ["warn", { argsIgnorePattern: "^_" }],
+      "no-unused-vars": ["warn", { argsIgnorePattern: "^_", varsIgnorePattern: "^_", caughtErrorsIgnorePattern: "^_" }],
       ...ESLINT_10_NEW_RULES,
     },
   },

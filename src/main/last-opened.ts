@@ -41,10 +41,10 @@ function cacheSet(bundlePath: string, ms: number | null, source: string, now: nu
 }
 
 type ExecFileFn = (
-  cmd: string,
-  args: string[],
-  opts: any,
-  cb: (err: any, stdout: string) => void,
+  _cmd: string,
+  _args: string[],
+  _opts: any,
+  _cb: (_err: any, _stdout: string) => void,
 ) => any;
 
 type GetLastOpenedOpts = {
@@ -111,7 +111,7 @@ export async function getLastOpened(
 function runMdls(exec: ExecFileFn, bundlePath: string, timeout: number): Promise<number | null> {
   return new Promise((resolve: any, reject: any) => {
     let settled = false;
-    const finish = (fn: (val: any) => void, val: any) => {
+    const finish = (fn: (_val: any) => void, val: any) => {
       if (!settled) {
         settled = true;
         fn(val);
@@ -141,7 +141,7 @@ function runMdls(exec: ExecFileFn, bundlePath: string, timeout: number): Promise
 function runStatAtime(exec: ExecFileFn, bundlePath: string, timeout: number): Promise<number | null> {
   return new Promise((resolve: any, reject: any) => {
     let settled = false;
-    const finish = (fn: (val: any) => void, val: any) => {
+    const finish = (fn: (_val: any) => void, val: any) => {
       if (!settled) {
         settled = true;
         fn(val);

@@ -2,8 +2,8 @@
 //          `module.exports = ...`. 跟 src/main/window.ts 同模式.
 
 const { resolveAppBundlePath, resolveExistingAppBundle }: {
-  resolveAppBundlePath: (b: any) => string | null;
-  resolveExistingAppBundle: (b: any, appCfg?: any) => string | null;
+  resolveAppBundlePath: (_b: any) => string | null;
+  resolveExistingAppBundle: (_b: any, _appCfg?: any) => string | null;
 } = require('../utils/app-paths.js');
 
 function resolveBundleName(bundle: any, appCfg?: any): string | null {
@@ -19,8 +19,8 @@ function resolveAppPath(bundle: any, appCfg?: any): string | null {
 
 const iv: {
   getInstalledVersion: (
-    bundle: string | null,
-    sources?: unknown,
+    _bundle: string | null,
+    _sources?: unknown,
   ) => Promise<string | null>;
 } = require('../workers/installed-version.js');
 
@@ -36,14 +36,14 @@ async function getInstalledVersion(appCfg: any): Promise<string | null> {
 
 async function getAppIcon(appPath: string): Promise<string | null> {
   const appIconMod: {
-    getAppIcon: (p: string) => Promise<string | null>;
+    getAppIcon: (_p: string) => Promise<string | null>;
   } = require('../main/app-icon.ts');
   return appIconMod.getAppIcon(appPath);
 }
 
 function getUpgradeAction(_appCfg: any, detectResult: any): unknown {
   const { getActionForApp }: {
-    getActionForApp: (item: any) => unknown;
+    getActionForApp: (_item: any) => unknown;
   } = require('../main/bulk-upgrade-actions.ts');
   const item = {
     id: detectResult && detectResult.name,
@@ -60,7 +60,7 @@ function getUpgradeAction(_appCfg: any, detectResult: any): unknown {
 async function execUpgrade(action: unknown): Promise<unknown> {
   // bulk-upgrade.ts 顶部 require('electron'), 不能放模块顶层 (worker 会崩)
   const bulkUpgrade: {
-    defaultExec: (a: unknown) => Promise<unknown>;
+    defaultExec: (_a: unknown) => Promise<unknown>;
   } = require('../main/bulk-upgrade.ts');
   return bulkUpgrade.defaultExec(action);
 }

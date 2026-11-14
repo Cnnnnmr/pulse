@@ -71,24 +71,24 @@ export interface GithubProject {
 }
 
 interface GithubProjectListProps {
-  onView: (id: string, tab?: string) => void;
-  onParse: (id: string) => void;
-  onCheckUpdates: (progress: (done: number, total: number) => void) => Promise<void>;
-  onRetryFailed: (progress: (done: number, total: number) => void) => Promise<void>;
+  onView: (_id: string, _tab?: string) => void;
+  onParse: (_id: string) => void;
+  onCheckUpdates: (_progress: (_done: number, _total: number) => void) => Promise<void>;
+  onRetryFailed: (_progress: (_done: number, _total: number) => void) => Promise<void>;
   onMarkAllSeen: () => void;
 }
 
 interface GithubUpdateBadgeProps {
   project: GithubProject;
-  onView?: (id: string, tab?: string) => void;
+  onView?: (_id: string, _tab?: string) => void;
 }
 
 interface GithubActionsProps {
   project: GithubProject;
-  onView: (id: string, tab?: string) => void;
-  onParse: (id: string) => void;
-  onRemove?: (project: GithubProject) => void;
-  onTogglePin?: (project: GithubProject) => void;
+  onView: (_id: string, _tab?: string) => void;
+  onParse: (_id: string) => void;
+  onRemove?: (_project: GithubProject) => void;
+  onTogglePin?: (_project: GithubProject) => void;
 }
 
 interface GithubProjectRowProps extends GithubActionsProps {}
@@ -758,7 +758,7 @@ function GithubActions({ project, onView, onParse, onRemove, onTogglePin }: Gith
   );
 }
 
-function GithubProjectCardLegacy({ project, onView, onParse, onRemove, onTogglePin }: GithubProjectCardLegacyProps) {
+function _GithubProjectCardLegacy({ project, onView, onParse, onRemove, onTogglePin }: GithubProjectCardLegacyProps) {
   const added = formatAddedDate(project.addedAt);
   const summary = project.aiParse && project.aiParse.summary;
 

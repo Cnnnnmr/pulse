@@ -6,7 +6,7 @@
  */
 
 import { BROWSER_UA } from "../../utils/http-constants";
-import { SOURCE, toAiModel, makeId } from "./types";
+import { SOURCE, makeId } from "./types";
 
 export { BROWSER_UA };
 
@@ -225,7 +225,7 @@ function _mergeByName(models: any[]): Map<string, any> {
   // slice 数据). 修法: 组里所有 item 都是 HF 切片且 libraryName 不全等 → 跳过合并.
   const byKey = new Map<string, any>();
   for (const m of models) byKey.set(m.id, m);
-  const _mergeGroup = (keyFn: (n: any) => string) => {
+  const _mergeGroup = (keyFn: (_n: any) => string) => {
     const groups = new Map<string, any[]>();
     for (const m of byKey.values()) {
       const key = keyFn(m.name);

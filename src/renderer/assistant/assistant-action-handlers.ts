@@ -39,7 +39,7 @@ import type { ReminderCreateInput } from "../../shared/ipc-contracts";
 export type RendererActionParams = Record<string, unknown>;
 
 export type RendererActionHandler = (
-  params: RendererActionParams,
+  _params: RendererActionParams,
 ) => void | Promise<void>;
 
 export type ConfirmMessage = {
@@ -49,7 +49,7 @@ export type ConfirmMessage = {
 };
 
 export type ConfirmMessageBuilder = (
-  params: RendererActionParams,
+  _params: RendererActionParams,
 ) => ConfirmMessage | null;
 
 function strParam(params: RendererActionParams, key: string): string {

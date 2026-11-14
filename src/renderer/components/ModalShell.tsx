@@ -21,8 +21,8 @@ export type ModalShellProps = {
   open: boolean;
   onClose: () => void;
   onBackdropClick?: (() => void) | null;
-  onEscape?: ((e: KeyboardEvent) => boolean | void) | null;
-  onCardKeyDown?: ((e: KeyboardEvent) => void) | null;
+  onEscape?: ((_e: KeyboardEvent) => boolean | void) | null;
+  onCardKeyDown?: ((_e: KeyboardEvent) => void) | null;
   title?: string;
   header?: ComponentChildren;
   cardClass?: string;

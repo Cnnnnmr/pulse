@@ -73,7 +73,7 @@ export type TrayQuickLookOpts = {
   getSnapshot: () => QuickLookSnapshot;
   onOpenPanel: () => void;
   onCheck: () => void;
-  onFocusUpdate: (data: { rowName: string; action: string }) => void;
+  onFocusUpdate: (_data: { rowName: string; action: string }) => void;
   onClose?: () => void;
 };
 

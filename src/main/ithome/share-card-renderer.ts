@@ -49,7 +49,7 @@ export async function createShareCardPng(payload: any, opts: any = {}): Promise<
         },
     });
 
-    let _resolveReady: (v: any) => void;
+    let _resolveReady: (_v: any) => void;
     const readyPromise = new Promise((resolve: any) => {
         _resolveReady = resolve;
     });

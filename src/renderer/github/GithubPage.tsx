@@ -196,6 +196,8 @@ export function GithubPage() {
 
   const visibleProjects = useMemo(
     () => filterGithubProjects(githubProjects.value, filters),
+  // ponytail: githubProjects 是 signal, memo 重算由 signal 订阅驱动
+  // eslint-disable-next-line react-hooks/exhaustive-deps
     [githubProjects.value, filters],
   );
 

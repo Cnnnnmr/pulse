@@ -13,7 +13,7 @@
  * 跟旧版 (单列 Hero 卡 + 3 张全宽汇总卡) 的差异:
  *   - 汇总卡升级为「关注」清单: 只列有未读/异常的项, 回答"打开 Pulse 该看什么";
  *     数据全部来自 nav-status ctx (可升级数 / GitHub 新 release / 资讯未读 /
- *     持仓动态 / AI 用量预警), 无新数据源.
+ *     AI 用量预警), 无新数据源.
  *   - 栏目卡 auto-fill 布局, 修掉右半屏大面积留白.
  *   - Hero 降为排版行, 与各模块 PageHeader 同族 (22px 顶距).
  */
@@ -44,7 +44,7 @@ export interface AttentionItem {
   onClick: () => void;
 }
 
-/** ctx → 关注项. 排序: 应用更新 > GitHub release > 资讯 > 持仓 > AI 用量预警. */
+/** ctx → 关注项. 排序: 应用更新 > GitHub release > 资讯 > AI 用量预警. */
 export function buildAttentionItems(ctx: any): AttentionItem[] {
   const items: AttentionItem[] = [];
 

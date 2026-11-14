@@ -21,15 +21,15 @@ export function registerSearchIpc(deps: {
   searchIndex: any;
   stateStore: any;
   safeHandle?: (
-    channel: string,
-    fn: (...args: any[]) => any,
+    _channel: string,
+    _fn: (..._args: any[]) => any,
   ) => void;
 }) {
   const { ipcMain, searchIndex, stateStore } = deps;
   // 有 ctx.safeHandle 就用主进程统一实现；否则本地兜底（必须 ipcMain.handle，不能自引用）
   const safeHandle =
     deps.safeHandle ||
-    ((channel: string, fn: (...args: any[]) => any) => {
+    ((channel: string, fn: (..._args: any[]) => any) => {
       ipcMain.handle(channel, async (...args: any[]) => {
         try {
           return await fn(...args);

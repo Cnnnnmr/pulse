@@ -73,12 +73,13 @@ export function ChangelogPanel({ result }: { result: ResultWithChangelog }) {
 
   // 切换 view 时重置到 current
   const prevResultRef = useRef(result && result.latest_version);
+  const resultKey = result && result.latest_version;
   useEffect(() => {
-    if (prevResultRef.current !== (result && result.latest_version)) {
-      prevResultRef.current = result && result.latest_version;
+    if (prevResultRef.current !== resultKey) {
+      prevResultRef.current = resultKey;
       setView('current');
     }
-  }, [result && result.latest_version]);
+  }, [resultKey]);
 
   // 当前选中显示的内容 (在 hook 之前计算, 避免 rules-of-hooks 违规)
   const isCurrent = view === 'current';
@@ -167,7 +168,7 @@ function HistoryTabs({
 }: {
   history: HistoryItem[];
   view: ChangelogView;
-  onChange: (next: ChangelogView) => void;
+  onChange: (_next: ChangelogView) => void;
 }) {
   if (!history || history.length === 0) return null;
   return (

@@ -14,7 +14,7 @@
 
 import { mainLog } from "./log";
 
-let _sendToRenderer: ((channel: string, payload: unknown) => void) | null = null;
+let _sendToRenderer: ((_channel: string, _payload: unknown) => void) | null = null;
 const _seen = new WeakSet<object>();
 
 // Phase Q6: lazy require of bootstrap/error-init so error-guard can also
@@ -94,7 +94,7 @@ function _report(kind: string, err: any): void {
  * 注册全局兜底. sendToRenderer 可选 — 给 renderer 推 'main:error' 事件,
  * 让前端能弹错误 toast / 上报.
  */
-export function installErrorGuard(sendToRenderer?: (channel: string, payload: unknown) => void): void {
+export function installErrorGuard(sendToRenderer?: (_channel: string, _payload: unknown) => void): void {
   if (typeof sendToRenderer === "function") {
     const original = sendToRenderer;
     // Phase Q6: wrap so each main:error toast also lands in the JSONL

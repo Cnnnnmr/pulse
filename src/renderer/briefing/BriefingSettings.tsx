@@ -31,7 +31,7 @@ export function BriefingSettings() {
   // v3.0 beta: 最近一次推送的 snapshot + 导出后的 HTML 路径
   const [snapshotDate, setSnapshotDate] = useState<string | null>(null);
   const [exporting, setExporting] = useState<boolean>(false);
-  const [exportPath, setExportPath] = useState<string | null>(null);
+  const [, setExportPath] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;

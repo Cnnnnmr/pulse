@@ -110,11 +110,11 @@ export async function chatWithTools(
   messages: Array<{ role: string; content: string }>,
   opts: {
     isAborted?: () => boolean;
-    onAbortRegister?: (fn: () => void) => void;
+    onAbortRegister?: (_fn: () => void) => void;
     model?: string;
     uiInferContext?: UiInferContext;
     pageCtx?: AssistantPageCtx;
-    onDelta?: (delta: string) => void;
+    onDelta?: (_delta: string) => void;
   } = {},
 ): Promise<{
   ok: boolean;

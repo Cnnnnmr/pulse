@@ -98,7 +98,7 @@ export class MiniMaxCodeDetectorImpl {
       try {
         db = new sqlite.DatabaseSync(this.sqlitePath, { readOnly: true });
         db.exec('PRAGMA journal_mode=wal');
-      } catch (roErr: any) {
+      } catch (_roErr: any) {
         db = new sqlite.DatabaseSync(this.sqlitePath);
         db.exec('PRAGMA journal_mode=wal');
       }

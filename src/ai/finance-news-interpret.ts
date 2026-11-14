@@ -12,8 +12,7 @@
 import { chatCompletion, resolveSharedAiConfig } from "./shared-llm";
 import { resolvePrompt } from "./prompt-registry";
 import crypto from "node:crypto";
-// ponytail: state-store / news-store / finance-files 是 CJS 例外, 用 require 保持 any.
-const stateStore: any = require("../main/state-store.js");
+// ponytail: news-store / finance-files 是 CJS 例外, 用 require 保持 any.
 const newsStore: any = require("../main/finance/news-store.js");
 const financeFiles: any = require("../main/finance/finance-files.js");
 

@@ -5,7 +5,7 @@
  *
  *  左侧 48px IconRail (常驻, 折叠 0px 也保留 hover 热区)
  *    - 🏠 Home — 回首页 Dashboard
- *    - 3 个 section 图标 (资讯/持仓/系统) — hover IconRail 设 openSection, NavDrawer 弹出
+ *    - 3 个 section 图标 (资讯/用量/系统) — hover IconRail 设 openSection, NavDrawer 弹出
  *  主区: 根据 activeNav 切
  *    - activeNav === 'home' → <Dashboard/> (4 区: Hero / Summary / Tiles / Recent)
  *    - 其它 → <LazyNavPanel nav={nav}/> (按需 lazy load 各 module layout)

@@ -83,7 +83,6 @@ export function FinanceAiAggregatePanel({
   useEffect(() => {
     // 进入聚合视图即按当前分类作用域懒加载聚合（零默认成本）
     void requestAggregate(scopeRef.current);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // 未配置 AI → 引导去设置，不发起无谓 IPC

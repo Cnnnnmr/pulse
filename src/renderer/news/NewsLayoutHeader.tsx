@@ -77,9 +77,9 @@ export function NewsLayoutHeader({
   onSearchChange,
 }: {
   subTab: string;
-  onSubTabChange: (key: string) => void;
+  onSubTabChange: (_key: string) => void;
   search: string;
-  onSearchChange: (value: string) => void;
+  onSearchChange: (_value: string) => void;
 }) {
   const now = useNowTick(1000);
 

@@ -9,7 +9,7 @@ import { api } from '../api.ts';
 
 type Props = {
   children?: ComponentChildren;
-  onError?: (error: unknown, info: { componentStack?: string }) => void;
+  onError?: (_error: unknown, _info: { componentStack?: string }) => void;
 };
 
 type State = {

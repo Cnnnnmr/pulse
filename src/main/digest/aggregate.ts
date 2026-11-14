@@ -25,7 +25,6 @@ const SECTION_ORDER = [
 const MAX_LINE_LEN = 60;
 const UPDATES_CAP = 3;
 const HOT_CAP = 3;
-const NEWS_CAP = 1;
 const AI_USAGE_CAP = 1;
 const AI_USAGE_THRESHOLD_PCT = 80;
 const AI_MOVERS_CAP = 3;

@@ -48,7 +48,7 @@ interface AiModel {
     intelligenceIndex?: number;
   };
 }
-type MetricEntry = { model: AiModel; value: number | null };
+type _MetricEntry = { model: AiModel; value: number | null };
 
 const SOURCE_LABELS: Record<string, string> = {
   arena: "Arena",
@@ -60,7 +60,7 @@ const SOURCE_LABELS: Record<string, string> = {
 };
 
 const VENDOR_META_ANY = VENDOR_META as Record<string, { label?: string }>;
-function vendorLabel(model: AiModel | undefined) {
+function _vendorLabel(model: AiModel | undefined) {
   return (VENDOR_META_ANY[model?.vendor ?? ""] || {}).label || model?.vendor || "未知厂商";
 }
 
@@ -102,7 +102,7 @@ function formatMetric(value: number | null, view: string, key: string) {
   return String(value);
 }
 
-function bestBy(models: AiModel[], getter: (m: AiModel) => number | null, direction: "asc" | "desc" = "desc") {
+function bestBy(models: AiModel[], getter: (_m: AiModel) => number | null, direction: "asc" | "desc" = "desc") {
   return models
     .map((model) => ({ model, value: getter(model) }))
     .filter((entry) => entry.value != null)
@@ -149,7 +149,7 @@ function buildAnalysis(models: AiModel[], view: string) {
 interface AnalysisSectionProps {
   id: string;
   title: string;
-  Icon: (props: { size?: number }) => import("preact").VNode;
+  Icon: (_props: { size?: number }) => import("preact").VNode;
   children?: import("preact").ComponentChildren;
   defaultOpen?: boolean;
 }
@@ -183,10 +183,11 @@ export function AIAnalysisPanel({ open, onClose }: AIAnalysisPanelProps) {
     .map((id) => (items.value as AiModel[]).find((model) => model.id === id))
     .filter((m): m is AiModel => !!m);
   const view = activeView.value;
+  const idsKey = ids.join(",");
 
   useEffect(() => {
     setFeedback("");
-  }, [ids.join(",")]);
+  }, [idsKey]);
 
   useEffect(() => {
     if (!open) return undefined;

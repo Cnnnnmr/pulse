@@ -104,12 +104,12 @@ function postStream(
   url: string,
   headers: Record<string, string>,
   body: object,
-  onDelta: (t: string) => void,
-  parseLine: (line: string) => string | null,
+  onDelta: (_t: string) => void,
+  parseLine: (_line: string) => string | null,
   opts: {
     isAborted?: () => boolean;
-    onAbortRegister?: (fn: () => void) => void;
-    parseUsage?: (line: string) => number | null;
+    onAbortRegister?: (_fn: () => void) => void;
+    parseUsage?: (_line: string) => number | null;
   } = {},
 ): Promise<{ text: string; totalTokens: number }> {
   return new Promise((resolve, reject) => {
@@ -222,9 +222,9 @@ function postStream(
 export async function chatCompletionStream(
   messages: any[],
   opts: {
-    onDelta?: (delta: string) => void;
+    onDelta?: (_delta: string) => void;
     isAborted?: () => boolean;
-    onAbortRegister?: (fn: () => void) => void;
+    onAbortRegister?: (_fn: () => void) => void;
     model?: string;
   } = {},
 ) {

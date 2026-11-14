@@ -116,7 +116,7 @@ function getSaveStatusMeta(saveStatus: SaveStatus) {
  * - onCancel?: () => void取消回调 (drawer 用: 关 config mode 回列表 view)
  * - compact?: boolean true 时去掉 backfill按钮 /简化文案 (drawer 用)
  */
-export function AIConfigForm({ onSaved, onCancel, compact = false }: { onSaved?: (config: unknown) => void; onCancel?: () => void; compact?: boolean }) {
+export function AIConfigForm({ onSaved, onCancel, compact = false }: { onSaved?: (_config: unknown) => void; onCancel?: () => void; compact?: boolean }) {
  const cfg = aiSessionsConfig.value;
 
  const initialProviderId =

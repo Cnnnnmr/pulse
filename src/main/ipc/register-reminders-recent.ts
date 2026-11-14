@@ -2,15 +2,14 @@
 //          `module.exports = ...`. 见 pool-size.ts 顶部注释原因 (post-build path
 //          rewrite 依赖 path 保留裸名).
 
-import type { IpcMain, IpcMainInvokeEvent } from "electron";
+import type { IpcMainInvokeEvent } from "electron";
 import type { IpcChannelMap } from "../../shared/ipc-contracts";
 
-// ponytail: IPC glue; catch stays unknown. Ceiling: any deps until typed IpcCtx.
+// ponytail: IPC glue; catch 2 stays unknown. Ceiling: any deps until typed IpcCtx.
 function errMsg(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
 
-const { ipcMain }: { ipcMain: IpcMain } = require("electron");
 import * as reminders from "../reminders";
 import * as recentActivity from "../recent-activity";
 

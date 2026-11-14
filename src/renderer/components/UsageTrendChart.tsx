@@ -37,8 +37,8 @@ interface UsageTrendProps {
   visibleSeries?: Partial<Record<"total" | "input" | "output" | "lastWeek", boolean>>;
   target?: number;
   mode?: "area" | "line";
-  onBrush?: (range: [number, number]) => void;
-  onFocusPoint?: (p: ChartPoint | null) => void;
+  onBrush?: (_range: [number, number]) => void;
+  onFocusPoint?: (_p: ChartPoint | null) => void;
   onRetry?: () => void;
   onReset?: () => void;
   height?: number;
@@ -65,7 +65,7 @@ function niceMax(v: number) {
  * @param {boolean} close 是否闭合到 plotBottom（面积）
  * @param {number} plotBottom
  */
-function buildLinePath(vals: number[], xAt: (i: number) => number, yAt: (v: number) => number) {
+function buildLinePath(vals: number[], xAt: (_i: number) => number, yAt: (_v: number) => number) {
   if (vals.length === 0) return "";
   let d = "";
   for (let i = 0; i < vals.length; i++) {
@@ -74,7 +74,7 @@ function buildLinePath(vals: number[], xAt: (i: number) => number, yAt: (v: numb
   return d.trim();
 }
 
-function buildAreaPath(vals: number[], xAt: (i: number) => number, yAt: (v: number) => number, plotBottom: number) {
+function buildAreaPath(vals: number[], xAt: (_i: number) => number, yAt: (_v: number) => number, plotBottom: number) {
   if (vals.length === 0) return "";
   const line = buildLinePath(vals, xAt, yAt);
   const x0 = xAt(0).toFixed(2);
@@ -252,7 +252,7 @@ export function UsageTrendChart(props: UsageTrendProps) {
     const svg = svgRef.current;
     if (svg && e.pointerId != null && svg.setPointerCapture) {
       // ponytail: setPointerCapture 在某些浏览器对 SVG 元素不抛即可忽略
-      try { svg.setPointerCapture(e.pointerId); } catch (_) { /* noop: setPointerCapture 兼容性 */ }
+      try { svg.setPointerCapture(e.pointerId); } catch (__) { /* noop: setPointerCapture 兼容性 */ }
     }
     dragRef.current = {
       mode: handle,

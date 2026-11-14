@@ -229,7 +229,7 @@ async function runSearch(
     if (results.length === 0) {
       return { tool: "search", ok: true, summary: `未找到与「${q}」相关的结果。` };
     }
-    const items = results.slice(0, 8).map((item: any, i: number) => {
+    const items = results.slice(0, 8).map((item: any, _i: number) => {
       const title = item.title || item.name || item.id || "?";
       const src = item.source || item.type || "";
       return {

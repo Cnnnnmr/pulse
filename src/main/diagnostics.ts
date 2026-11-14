@@ -35,10 +35,10 @@ type MetricsSample = import("../shared/electron/diagnostics-adapter").MetricsSam
 type MetricsSummary = import("../shared/electron/diagnostics-adapter").MetricsSummary;
 
 interface StateStoreShape {
-  loadStartupSamples(statePath?: string): Array<{ ts: number; readyMs: number }>;
+  loadStartupSamples(_statePath?: string): Array<{ ts: number; readyMs: number }>;
   saveStartupSamples(
-    samples: Array<{ ts: number; readyMs: number }>,
-    statePath?: string,
+    _samples: Array<{ ts: number; readyMs: number }>,
+    _statePath?: string,
   ): unknown;
 }
 

@@ -33,7 +33,7 @@ import {
 } from '../store.ts';
 import { aiTasksDrawerOpen } from '../digest/digest-store.ts';
 import { api } from '../api.ts';
-import type { AiTask, AiTaskSummary } from '../../shared/ipc-contracts';
+import type { AiTask } from '../../shared/ipc-contracts';
 import { setActiveNav } from '../nav/navStore.ts';
 import { navigateTo } from '../store/route-store.ts';
 import { taggedLog } from '../log.ts';

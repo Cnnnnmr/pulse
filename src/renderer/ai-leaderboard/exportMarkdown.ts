@@ -5,7 +5,7 @@
  */
 
 import { VENDOR_META, ARENA_BOARDS } from "./types.ts";
-import { fmtScore, fmtIndex, fmtSpeed, fmtPricePer1M, fmtCostPerTask, fmtLivebench, fmtLbCost, fmtVotes, licenseKind, licenseShort } from "./format.ts";
+import { fmtIndex, fmtSpeed, fmtPricePer1M, fmtCostPerTask, fmtLivebench, fmtLbCost, licenseKind, licenseShort } from "./format.ts";
 
 /**
  * 生成当前视角表格的 Markdown。

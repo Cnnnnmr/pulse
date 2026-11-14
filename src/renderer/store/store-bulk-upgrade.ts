@@ -14,7 +14,7 @@
  *   - bulkUpgradeErrors: Map        per-id 错误 message
  */
 
-import { signal, computed } from '@preact/signals';
+import { signal } from '@preact/signals';
 
 export const bulkUpgradeModalOpen = signal(false);
 export const bulkUpgradeItems = signal<any[]>([]);

@@ -536,7 +536,7 @@ function pickLatestVersion(candidates: any, firstHit: any, authoritativeLastSucc
  * 顺序的解法 (排 html_changelog 第一) 不同, 这里允许两个 detector 各自
  * 拿不同字段然后合并.
  */
-function mergeEnrich(base: any, winner: any) {
+function _mergeEnrich(base: any, winner: any) {
   if (!base) return winner;
   if (!winner) return base;
   return {

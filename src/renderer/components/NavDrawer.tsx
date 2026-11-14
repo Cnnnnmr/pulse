@@ -7,7 +7,7 @@
  * 交互: 鼠标离开 IconRail+NavDrawer 150ms 后自动关闭 (hover intent, AppShell 层管理).
  *
  * 内容 (针对当前 section):
- *   - section 标题 (资讯/持仓/系统)
+ *   - section 标题 (资讯/用量/系统)
  *   - section 下属可见 nav 项列表 (SideNavItem 复用: 拖拽排序 + 右键菜单 + badge)
  *   - 项 status 摘要 (nav-status.getStatus)
  *   - 底部「已隐藏 N 个」→ 打开 HiddenItemsDrawer
@@ -15,7 +15,7 @@
  * 定位: position: fixed; left: 48px (IconRail 右缘), overlay 不挤压主区.
  * 不用 DrawerShell (它默认遮罩 + Escape, 太重; hover 浏览要轻量, 无遮罩).
  */
-import { useEffect, useState } from "preact/hooks";
+import { useState } from "preact/hooks";
 import { NavDrawerItem } from "./NavDrawerItem.tsx";
 import { HiddenItemsDrawer } from "./HiddenItemsDrawer.tsx";
 import { activeNav, setActiveNav, effectiveVisibleItems } from "../nav/navStore.ts";
@@ -163,7 +163,6 @@ export function NavDrawer({ section, onEnter, onLeave }: NavDrawerProps) {
                 ? current === "versions" && route === item.key
                 : current === item.key;
               const badge = getBadge(item.key, navCtx) || 0;
-              const status = getStatus(item.key, navCtx);
               return (
                 <NavDrawerItem
                   key={item.key}

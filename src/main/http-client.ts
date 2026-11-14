@@ -26,7 +26,6 @@ const http: typeof httpType = require("node:http");
 const https: typeof httpsType = require("node:https");
 const { URL }: typeof urlType = require("node:url");
 
-import { DetectorError, REASONS } from "../detectors/errors";
 
 type HttpResponse = import("../shared/electron/http-client-adapter").HttpResponse;
 type HttpGetOptions = import("../shared/electron/http-client-adapter").HttpGetOptions;
@@ -34,10 +33,10 @@ type HttpHeadOptions = import("../shared/electron/http-client-adapter").HttpHead
 type HttpPostOptions = import("../shared/electron/http-client-adapter").HttpPostOptions;
 
 interface LoggerLike {
-  debug?: (msg: string) => void;
-  info?: (msg: string) => void;
-  warn?: (msg: string) => void;
-  error?: (msg: string) => void;
+  debug?: (_msg: string) => void;
+  info?: (_msg: string) => void;
+  warn?: (_msg: string) => void;
+  error?: (_msg: string) => void;
 }
 
 interface HttpClientOpts {

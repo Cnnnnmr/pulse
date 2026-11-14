@@ -31,9 +31,9 @@ export function SubtabList({
   prefix: string;
   tabs: SubtabItem[];
   activeKey?: string;
-  onChange?: (key: string) => void;
+  onChange?: (_key: string) => void;
   ariaLabel?: string;
-  children?: (tab: SubtabItem) => ComponentChildren;
+  children?: (_tab: SubtabItem) => ComponentChildren;
 }) {
   return (
     <div class={`${prefix}-subtabs`} role="tablist" aria-label={ariaLabel}>

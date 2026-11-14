@@ -75,8 +75,8 @@ interface CompareModel {
 }
 type CompareRow = {
   label: string;
-  get: (m: CompareModel) => string | undefined;
-  raw?: (m: CompareModel) => number | null | undefined;
+  get: (_m: CompareModel) => string | undefined;
+  raw?: (_m: CompareModel) => number | null | undefined;
   better: "high" | "low" | null;
 };
 

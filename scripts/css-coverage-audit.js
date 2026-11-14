@@ -19,7 +19,6 @@
  */
 const fs = require("fs");
 const path = require("path");
-const { execSync } = require("child_process");
 
 const RENDERER = path.join(__dirname, "..", "src", "renderer");
 const ROOT_CSS = path.join(__dirname, "..", "styles.css");

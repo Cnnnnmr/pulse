@@ -8,7 +8,7 @@
  *   - 渲染 4 个区: Hero / Summary row / Tiles (按 section 分组) / Recent (可选)
  *   - Hero 包含时段问候 + 时间 + 日期
  *   - Summary row 固定 3 个 card: news / invest / ai-usage
- *   - Tiles 按 NAV_SECTIONS 分组渲染 (3 section: news/holdings/system)
+ *   - Tiles 按 NAV_SECTIONS 分组渲染 (3 section: news/usage/system)
  *   - Recent 仅在 recent.value 非空时显示
  *   - 不带任何 .side-nav / .home-grid 老 class (Phase 9 收尾)
  *
@@ -177,14 +177,14 @@ describe("Dashboard — Tiles 按 section 分组", () => {
     cleanup();
   });
 
-  it("4 个 section 分组 (news/holdings/system/entertainment), 来自 NAV_SECTIONS 单一真源", () => {
+  it("4 个 section 分组 (news/usage/system/entertainment), 来自 NAV_SECTIONS 单一真源", () => {
     const { container } = render(<Dashboard />);
     const sections = container.querySelectorAll(".dashboard-tile-section");
     expect(sections.length).toBe(4);
     const labels = Array.from(
       container.querySelectorAll(".dashboard-tile-section-label")
     ).map((el) => el.textContent);
-    expect(labels).toEqual(["资讯", "持仓", "系统", "娱乐"]);
+    expect(labels).toEqual(["资讯", "用量", "系统", "娱乐"]);
   });
 
   it("tiles 数 = NAV_REGISTRY 数 (7 个非 home module, v3.4 移除 invest/goofish/vault)", () => {

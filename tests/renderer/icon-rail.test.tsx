@@ -5,7 +5,7 @@
  * Phase 9 收尾补测 — IconRail 是新外壳的常驻 48px 图标边栏 (替代老 188px SideNav).
  *
  * 行为契约:
- *   - 渲染 5 个按钮: 1 Home + 3 section (news/holdings/system) + 1 Settings
+ *   - 渲染 5 个按钮: 1 Home + 3 section (news/usage/system) + 1 Settings
  *   - Home click → setActiveNav('home')
  *   - Settings click → setActiveNav('versions') + navigateTo('settings')
  *   - section hover → onHoverSection(sectionId)
@@ -53,10 +53,10 @@ describe("IconRail — 渲染", () => {
     expect(buttons.length).toBe(6);
   });
 
-  it("4 个 section 按钮各带 data-section attr (news/holdings/system/entertainment)", () => {
+  it("4 个 section 按钮各带 data-section attr (news/usage/system/entertainment)", () => {
     const { container } = render(<IconRail />);
     expect(container.querySelector('[data-section="news"]')).toBeTruthy();
-    expect(container.querySelector('[data-section="holdings"]')).toBeTruthy();
+    expect(container.querySelector('[data-section="usage"]')).toBeTruthy();
     expect(container.querySelector('[data-section="system"]')).toBeTruthy();
     expect(container.querySelector('[data-section="entertainment"]')).toBeTruthy();
   });

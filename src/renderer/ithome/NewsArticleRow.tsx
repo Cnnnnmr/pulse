@@ -135,7 +135,7 @@ function ArticleRowMenu({ items, testid }: { items: any[]; testid?: string }) {
 export function NewsArticleRow({ article, isSelected = false, onSelect }: {
   article: any;
   isSelected?: boolean;
-  onSelect?: (article: any) => void;
+  onSelect?: (_article: any) => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [fetchingBody, setFetchingBody] = useState(false);

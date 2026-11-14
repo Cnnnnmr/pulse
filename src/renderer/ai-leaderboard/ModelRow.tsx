@@ -19,7 +19,7 @@ export const ModelRow = forwardRef<HTMLTableRowElement, {
   model?: any; rank?: any; view?: any; board?: any; dim?: any; lb?: any;
   primaryKey?: any; primaryMax?: any; votesMax?: any;
 }>(function ModelRow(
-  { model, rank, view, board, dim, lb, primaryKey, primaryMax, votesMax },
+  { model, rank, view, board, dim: _dim, lb: _lb, primaryKey, primaryMax, votesMax },
   ref,
 ) {
   const m = model || {};
@@ -156,7 +156,7 @@ export const ModelRow = forwardRef<HTMLTableRowElement, {
     );
   }
   // 数值单元格：按 key 判定是否激活（主指标），并挂条形。
-  function num(key: string, value: any, fmt: (v: any) => any, title?: string) {
+  function num(key: string, value: any, fmt: (_v: any) => any, title?: string) {
     const active = key === primaryKey;
     return (
       <td

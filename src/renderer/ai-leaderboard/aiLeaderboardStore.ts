@@ -44,7 +44,6 @@ import {
   CODE_CATEGORIES,
   CODE_CATEGORY_DEFAULT,
   // ponytail: 5 大类分组 (v2.8x) — 一级大类 → 二级榜.
-  ARENA_CATEGORIES,
   boardsOfCategory,
   uiCategoryOfBoard,
   toIpcParams,

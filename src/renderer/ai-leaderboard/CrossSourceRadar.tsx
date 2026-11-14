@@ -30,7 +30,6 @@ import {
   fmtLivebench,
   fmtVendor,
 } from "./format.ts";
-import { VENDOR_META } from "./types.ts";
 
 // 厂商 → 雷达颜色（与 ValueScatter / ArenaBubbleChart 同一套色板）
 const VENDOR_COLORS = {

@@ -160,7 +160,7 @@ function RowOverflowMenu({ onEdit, onDelete, testid }: RowOverflowMenuProps) {
 }
 
 // ── 单行 ──────────────────────────────────────────────
-function ReminderRow({ r, now, onEdit }: { r: Reminder; now: number; onEdit: (r: Reminder) => void }) {
+function ReminderRow({ r, now, onEdit }: { r: Reminder; now: number; onEdit: (_r: Reminder) => void }) {
   const rel = relTime(r.triggerAt, now);
   const isFired = r.status === "fired";
   const isDismissed = r.status === "dismissed";
@@ -230,7 +230,7 @@ function ReminderRow({ r, now, onEdit }: { r: Reminder; now: number; onEdit: (r:
 }
 
 // ── 表单 (topbar 弹出抽屉) ──────────────────────────
-function ReminderForm({ initial, onSave, onCancel, onDelete }: { initial: Reminder | null; onSave: () => void; onCancel: () => void; onDelete?: (id: string) => void }) {
+function ReminderForm({ initial, onSave, onCancel, onDelete }: { initial: Reminder | null; onSave: () => void; onCancel: () => void; onDelete?: (_id: string) => void }) {
   const [title, setTitle] = useState(initial?.title || "");
   const [triggerStr, setTriggerStr] = useState(
     initial?.triggerAt

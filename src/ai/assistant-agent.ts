@@ -50,19 +50,19 @@ export type AgentDeps = {
   searchIndex?: any;
   pageData?: Record<string, unknown>;
   model?: string;
-  onDelta?: (delta: string) => void;
-  onStatus?: (status: string) => void;
+  onDelta?: (_delta: string) => void;
+  onStatus?: (_status: string) => void;
   /** P3-15: 工具结果即时推给 renderer 展示 (渐进式, 不等综合回复) */
-  onToolResults?: (toolResults: AgentResult["toolResults"]) => void;
+  onToolResults?: (_toolResults: AgentResult["toolResults"]) => void;
   isAborted?: () => boolean;
-  onAbortRegister?: (fn: () => void) => void;
+  onAbortRegister?: (_fn: () => void) => void;
   /** Step 5: 预算覆盖 (默认 DEFAULT_BUDGET) — 测试与差异化入口可注入 */
   budget?: AgentBudget;
   /**
    * 工具调用审计回调。生产由 `register-ai.ts` 注入 `recordToolAudit`；
    * 不注入则不记录 —— 测试因此不会真的写盘。
    */
-  onAudit?: (entry: ToolAuditEntry) => void;
+  onAudit?: (_entry: ToolAuditEntry) => void;
   /** 多模态历史保留轮数（缺省 DEFAULT_MAX_IMAGE_ROUNDS） */
   maxImageRounds?: number;
   /** 单轮最多送出的图片数（缺省 DEFAULT_MAX_IMAGES_PER_ROUND） */

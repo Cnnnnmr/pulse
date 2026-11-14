@@ -6,7 +6,6 @@ import { useState } from "preact/hooks";
 import { executeRendererAction } from "./assistant-actions.ts";
 import {
   IconBarChart,
-  IconCoin,
   IconNews,
   IconRefresh,
   IconSearch,
@@ -30,7 +29,6 @@ async function runQuickAction(action: QuickAction) {
 
 function quickActionIcon(id: string) {
   if (id === "digest") return IconNews;
-  if (id === "funds") return IconCoin;
   if (id === "search") return IconSearch;
   if (id === "concerts" || id === "refresh-concerts") return IconTicket;
   if (id === "check" || id === "updates") return IconRefresh;

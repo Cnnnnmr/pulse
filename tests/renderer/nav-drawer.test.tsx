@@ -7,7 +7,7 @@
  * 行为契约:
  *   - section=null → 不渲染 (AppShell hover 状态机管理)
  *   - section=X → 渲染 .nav-drawer + data-section="X" + 该 section 下的 nav items
- *   - 按 NAV_REGISTRY.section 分组 (news section: news/ai-leaderboard/github; holdings: invest/ai-usage)
+ *   - 按 NAV_REGISTRY.section 分组 (news section: news/ai-leaderboard/github; usage: invest/ai-usage)
  *   - system section 独立管理 应用列表 / 诊断 / 设置 三个版本检查页面
  *   - active 项加 .nav-drawer-item-active class
  *   - 可见项 = effectiveVisibleItems (sidenav-prefs) ∩ trayMenuPrefs.segments
@@ -100,7 +100,7 @@ describe("NavDrawer — section 过滤", () => {
   });
 
   it("section=holdings → 渲染 1 个 item (ai-usage, v3.4 删 invest)", () => {
-    const { container } = render(<NavDrawer section="holdings" />);
+    const { container } = render(<NavDrawer section="usage" />);
     const items = container.querySelectorAll(".nav-drawer-item");
     expect(items.length).toBe(1);
     const keys = Array.from(items).map((it) => it.getAttribute("data-nav"));
@@ -184,9 +184,9 @@ describe("NavDrawer — header 计数", () => {
   });
 
   it("section 标题来自 NAV_SECTIONS 单一真源", () => {
-    const { container } = render(<NavDrawer section="holdings" />);
+    const { container } = render(<NavDrawer section="usage" />);
     const title = container.querySelector(".nav-drawer-title");
-    expect(title?.textContent).toBe("持仓");
+    expect(title?.textContent).toBe("用量");
   });
 });
 

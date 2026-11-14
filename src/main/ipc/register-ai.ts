@@ -2,9 +2,9 @@
 //          `module.exports = ...`. 见 pool-size.ts 顶部注释原因 (post-build path
 //          rewrite 依赖 path 保留裸名).
 
-import type { IpcMain, Shell, BrowserWindow as BrowserWindowType } from "electron";
+import type { Shell, BrowserWindow as BrowserWindowType } from "electron";
 
-const { ipcMain, shell, BrowserWindow }: { ipcMain: IpcMain; shell: Shell; BrowserWindow: typeof BrowserWindowType } = require("electron");
+const { shell, BrowserWindow }: { shell: Shell; BrowserWindow: typeof BrowserWindowType } = require("electron");
 import * as stateStore from "../state-store";
 import { mainLog } from "../log";
 import * as aiStorage from "../../ai-sessions/storage";

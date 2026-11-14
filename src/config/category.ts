@@ -274,7 +274,7 @@ export async function classifyByLLM(apps: any, opts: any = {}) {
       llmCaller(systemMsg, userMsg),
       new Promise((_: any, reject: any) => setTimeout(() => reject(new Error('classifyByLLM: timeout')), timeoutMs)),
     ]);
-  } catch (err: any) {
+  } catch (_err: any) {
     // 网络/超时 — 不 throw, 上层用 heuristic
     return {};
   }

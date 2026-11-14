@@ -66,7 +66,7 @@ function safeStorageWrite(raw: string) {
     }
     globalThis.localStorage.setItem(STORAGE_KEY, raw);
     return true;
-  } catch (err: any) {
+  } catch (_err: any) {
     _memoryFallback.set(STORAGE_KEY, raw);
     return false; // not throw — caller 可能 console.warn
   }

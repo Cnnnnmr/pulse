@@ -43,7 +43,7 @@ export { NAV_KEYS_LIST, PERSISTABLE_NAV_KEYS, LEGACY_NAV_ALIAS, NAV_TO_PREFS_SEG
  * - prefs.order/hidden 命中的优先
  * - 不在 prefs.order 里的已知 key 按 registry 顺序追加到末尾
  *
- * 注: 分组渲染 (资讯/持仓/系统 section) 在侧栏视图层处理,
+ * 注: 分组渲染 (资讯/用量/系统 section) 在侧栏视图层处理,
  *     本函数只负责"可见 + 顺序"语义, 保持跨组用户排序不丢失.
  * @param {{order?: string[], hidden?: string[]} | null} prefs
  * @returns {string[]}

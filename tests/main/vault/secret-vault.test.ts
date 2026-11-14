@@ -239,16 +239,4 @@ describe("secret-vault", () => {
     expect(vault.listEntries().entries[0].fields).toEqual([]);
   });
 
-  it("listIndexEntries / markExpiryReminded 走索引（不解密）", () => {
-    vault.setEntry({ name: "k", value: "v", expiresAt: "2026-09-15" });
-    const metas = vault.listIndexEntries();
-    expect(metas).toHaveLength(1);
-    expect(metas[0].name).toBe("k");
-    expect(metas[0].expiresAt).toBe(new Date(2026, 8, 15).getTime());
-    expect(metas[0].lastExpiryRemindAt).toBeNull();
-
-    const now = Date.now();
-    expect(vault.markExpiryReminded(metas[0].id, now)).toBe(true);
-    expect(vault.listIndexEntries()[0].lastExpiryRemindAt).toBe(now);
-  });
 });

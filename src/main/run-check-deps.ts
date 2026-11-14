@@ -22,7 +22,7 @@
 
 type StateStore = {
   load: () => unknown;
-  markNotified: (names: string[]) => void;
+  markNotified: (_names: string[]) => void;
 };
 
 const _defaultStateStore: StateStore = {
@@ -34,9 +34,9 @@ export type RunCheckDeps = {
   getConfig: () => any;
   pool: unknown;
   getWindow: () => any;
-  onCheckComplete: (results: any) => void;
+  onCheckComplete: (_results: any) => void;
   getState: () => any;
-  markNotified: (names: string[]) => void;
+  markNotified: (_names: string[]) => void;
 };
 
 type BuildRunCheckDepsCtx = {
@@ -44,7 +44,7 @@ type BuildRunCheckDepsCtx = {
   runtimeConfigRef?: { current: any };
   pool?: unknown;
   getWindow?: () => any;
-  onCheckComplete?: (results: any) => void;
+  onCheckComplete?: (_results: any) => void;
   stateStore?: StateStore;
 };
 

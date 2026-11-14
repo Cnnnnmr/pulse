@@ -111,7 +111,7 @@ function _ingestBriefingReleases() {
 /**
  * 发系统通知：发现新版本。首次请求权限；权限被拒或不支持则静默回退。
  */
-function _notifyNewReleases(newCount: any, failedProjects: any) {
+function _notifyNewReleases(newCount: any, _failedProjects: any) {
   try {
     if (typeof Notification === "undefined") return;
     if (Notification.permission === "denied") return;

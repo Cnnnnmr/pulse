@@ -8,9 +8,9 @@ import type * as fsType from "node:fs";
 
 type Watcher = { close: () => void };
 type Watch = (
-  filename: string,
-  options: { persistent: boolean },
-  listener: () => void,
+  _filename: string,
+  _options: { persistent: boolean },
+  _listener: () => void,
 ) => Watcher;
 
 type AutoReloadOptions = {
@@ -18,7 +18,7 @@ type AutoReloadOptions = {
   reload: () => void;
   watch?: Watch;
   debounceMs?: number;
-  log?: (message: string) => void;
+  log?: (_message: string) => void;
 };
 
 /** Installs a debounced output watcher and returns its cleanup function. */

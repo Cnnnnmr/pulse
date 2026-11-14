@@ -282,7 +282,7 @@ async function fetchOneBoardSnapshot(board: string, timeoutMs?: number): Promise
       timeoutMs: timeoutMs || 9000,
       headers,
     });
-  } catch (err: any) {
+  } catch (_err: any) {
     // 失败回退 GitHub raw: 先读 latest.json 拿到当日日期, 再按 board 拉当天的 json
     try {
       const latest = await fetchJson(`${ARENA_GITHUB_RAW}/data/latest.json`, {
@@ -347,7 +347,7 @@ function extractArenaLastUpdated(boardsMap: any): string | null {
  * 限并发映射：避免一次性 Promise.all 11+ 个 board 触发 undici 连接池/重定向递归栈溢出。
  * 顺序派发 `limit` 个 worker，各 worker 从共享游标取任务。
  */
-async function mapWithConcurrency<T, R>(items: T[], limit: number, fn: (item: T, i: number) => Promise<R>): Promise<void> {
+async function mapWithConcurrency<T, R>(items: T[], limit: number, fn: (_item: T, _i: number) => Promise<R>): Promise<void> {
   let idx = 0;
   const n = items.length;
   const worker = async () => {

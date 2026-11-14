@@ -8,7 +8,7 @@ contextBridge.exposeInMainWorld("trayQl", {
   getSnapshot: () => ipcRenderer.invoke("tray-ql:snapshot"),
   action: (payload: { action: string; rowName?: string }) =>
     ipcRenderer.send("tray-ql:action", payload),
-  onRefresh: (cb: (snap: unknown) => void) => {
+  onRefresh: (cb: (_snap: unknown) => void) => {
     const handler = (_e: unknown, snap: unknown) => cb(snap);
     ipcRenderer.on("tray-ql:refresh", handler);
     return () => {

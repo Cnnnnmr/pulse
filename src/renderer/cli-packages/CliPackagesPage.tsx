@@ -51,17 +51,6 @@ export function CliPackagesPage() {
     if (d) setIgnoredKeys(new Set(d.ignored.map((g) => `${g.ecosystem}::${g.name}`)));
   }, []);
 
-  const doFetch = useCallback(async () => {
-    try {
-      const r = await api.cliPackagesFetch();
-      if (r && r.ok && r.data) applyData(r.data);
-    } catch {
-      /* fetch 失败保持空态 */
-    } finally {
-      setLoading(false);
-    }
-  }, [applyData]);
-
   const doRefresh = useCallback(async () => {
     setRefreshing(true);
     setError(null);
@@ -104,7 +93,6 @@ export function CliPackagesPage() {
 
   const onToggleIgnore = useCallback(
     async (it: CliPackageItemDto) => {
-      const key = `${it.ecosystem}::${it.name}`;
       try {
         const r = await api.cliPackagesToggleIgnore({ ecosystem: it.ecosystem, name: it.name });
         if (r && r.ok && r.ignored) {

@@ -82,7 +82,7 @@ export class BrewLocalCaskDetector extends Detector {
         "brew",
         ["info", "--cask", "--json=v2", cask],
         { timeout },
-        (err: any, stdout: any, stderr: any) => {
+        (err: any, stdout: any, _stderr: any) => {
           if (err) {
             // 区分 timeout / 其他
             if (err.killed || /timeout/i.test(String(err.message))) {

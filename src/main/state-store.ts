@@ -63,10 +63,10 @@ import type * as pathType from "node:path";
 import type * as osType from "node:os";
 
 type StateRecord = import("../shared/electron/state-store-adapter").StateRecord;
-type StateFeedbackSample = import("../shared/electron/state-store-adapter").StateFeedbackSample;
-type StateWatchlistItem = import("../shared/electron/state-store-adapter").StateWatchlistItem;
-type StateLastOpenedMap = import("../shared/electron/state-store-adapter").StateLastOpenedMap;
-type StateLLMClassifyMap = import("../shared/electron/state-store-adapter").StateLLMClassifyMap;
+type _StateFeedbackSample = import("../shared/electron/state-store-adapter").StateFeedbackSample;
+type _StateWatchlistItem = import("../shared/electron/state-store-adapter").StateWatchlistItem;
+type _StateLastOpenedMap = import("../shared/electron/state-store-adapter").StateLastOpenedMap;
+type _StateLLMClassifyMap = import("../shared/electron/state-store-adapter").StateLLMClassifyMap;
 type StateRecoveryEvent = import("../shared/electron/state-store-adapter").StateRecoveryEvent;
 
 const fs: typeof fsType = require("fs");
@@ -79,8 +79,8 @@ const os: typeof osType = require("os");
 // 的小模块, 但养成 "hot path 之外不 import" 的习惯, 后续拆分时省事).
 // ponytail: < 1ms 量级, 真要抠直接 lazy import 整个 state-store.js.
 type StateSchema = {
-  validateState?: (data: unknown) => { ok: boolean; errors?: unknown[] };
-  migrateState?: (data: unknown) => {
+  validateState?: (_data: unknown) => { ok: boolean; errors?: unknown[] };
+  migrateState?: (_data: unknown) => {
     state: unknown;
     migrated: boolean;
     fromVersion: number;
@@ -146,7 +146,7 @@ let _resolvedStatePath: string | null = null;
 let _lastRecoveryEvent: StateRecoveryEvent | null = null;
 
 // A3: 搜索索引引用 (setter 注入). saveTaskSummary 写盘后 upsert ai-task doc.
-let _searchIndex: { upsert: (doc: Record<string, unknown>) => void } | null = null;
+let _searchIndex: { upsert: (_doc: Record<string, unknown>) => void } | null = null;
 export function setSearchIndex(si: any) {
   _searchIndex = si;
 }
@@ -350,7 +350,7 @@ export function defaultPath() {
 // 修了一个 pre-existing bug: saveActiveCategory
 // 原本没保留 ai_sessions_config, 重构后自动保留.
 export function patchState(
-  updater: (next: StateRecord, existing: StateRecord, now: number) => void,
+  updater: (_next: StateRecord, _existing: StateRecord, _now: number) => void,
   statePath = defaultPath(),
   opts: { dropAiSessionsConfig?: boolean } = {},
 ) {
@@ -622,7 +622,7 @@ export function setMute(name: any, untilMs: any, reason: any, statePath = defaul
       "setMute: untilMs must be non-negative finite number (0 = forever)",
     );
   }
-  return patchState((next: any, existing: any) => {
+  return patchState((next: any, _existing: any) => {
     const mutes = (next.mutes || {}) as Record<string, any>;
     mutes[name] = {
       until: untilMs,

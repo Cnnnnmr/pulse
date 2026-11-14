@@ -66,7 +66,9 @@ function formatDateShort(isoDate: any) {
  * 信息量 >= 老 WindowCard 4 张: 已用% / 进度条 / 倒计时 / status / modelName.
  */
 function UsageWindowOverview({ snapshot, provider, excludedKeys = [] }: { snapshot: any; provider?: string; excludedKeys?: string[] }) {
-  const windows = (snapshot && snapshot.windows) || {};
+  // ponytail: lint exhaustive-deps 要求 deps 引用是稳定引用 — 包 useMemo 防止
+  // 每次渲染新建字面量让下方 useMemo 依赖抖动 (rules-of-hooks 修复, 非抑制)
+  const windows = useMemo(() => (snapshot && snapshot.windows) || {}, [snapshot]);
   const credit = snapshot && snapshot.credits;
   const isGlm = provider === "glm" || snapshot?.provider === "glm";
   const isCodex = provider === "codex" || snapshot?.provider === "codex";
@@ -242,7 +244,8 @@ function formatResetIn(sec: any) {
  * 仅当 usageSummary 拿到时渲染 (深度统计).
  */
 function UsageOverviewStrip({ usageSummary }: { usageSummary: any }) {
-  const daily = Array.isArray(usageSummary.dailyTokenUsage) ? usageSummary.dailyTokenUsage : [];
+  // ponytail: 同上 — daily 数组每次渲染重建会抖动 useMemo 依赖, 包 useMemo
+  const daily = useMemo(() => Array.isArray(usageSummary.dailyTokenUsage) ? usageSummary.dailyTokenUsage : [], [usageSummary]);
   const cells = useMemo(() => {
     const out = [];
     const rank = usageSummary.usageRankingPercent;

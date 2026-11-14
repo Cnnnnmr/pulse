@@ -81,7 +81,7 @@ export function getBadge(key: string, ctx: NavStatusCtx): number | null {
 
 /**
  * 按 section 聚合未读总数 (IconRail section 图标角标用).
- * holdings = ai-usage; system = versions.
+ * usage = ai-usage; system = versions.
  */
 export function sectionBadge(sectionId: string, ctx: NavStatusCtx): number {
   switch (sectionId) {
@@ -89,7 +89,7 @@ export function sectionBadge(sectionId: string, ctx: NavStatusCtx): number {
       const news = ctx.ithomeUnread + ctx.wechatHotUnread;
       return news;
     }
-    case "holdings":
+    case "usage":
       return ctx.aiUsageNavBadge;
     case "entertainment":
       return 0;

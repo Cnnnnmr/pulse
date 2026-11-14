@@ -26,7 +26,7 @@ const svgBaseStyle = {
   flexShrink: 0,
 };
 
-type IconComponent = (props: { size?: number; class?: string }) => any;
+type IconComponent = (_props: { size?: number; class?: string }) => any;
 
 function Svg({ size = 16, style = {}, children, ...rest }: {
   size?: number;
@@ -90,15 +90,6 @@ export function IconSearch({ size = 24 }) {
     <Svg size={size}>
       <circle cx="11" cy="11" r="8" />
       <path d="m21 21-4.3-4.3" />
-    </Svg>
-  );
-}
-
-export function IconCoin({ size = 24 }) {
-  return (
-    <Svg size={size}>
-      <circle cx="12" cy="12" r="10" />
-      <path d="M12 6v12M9 9.5h4.5a2 2 0 1 1 0 4H9M9 14.5h5a2 2 0 1 0 0-4H9" />
     </Svg>
   );
 }
@@ -281,15 +272,6 @@ export function IconUsers({ size = 14 }) {
       <circle cx="9" cy="7" r="4" />
       <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
       <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-    </Svg>
-  );
-}
-
-export function IconMedal({ size = 20 }) {
-  return (
-    <Svg size={size}>
-      <circle cx="12" cy="8" r="6" />
-      <path d="M8.21 13.89 7 23l5-3 5 3-1.21-9.12" />
     </Svg>
   );
 }

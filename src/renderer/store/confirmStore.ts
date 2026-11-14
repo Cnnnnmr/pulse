@@ -21,7 +21,7 @@ export const confirmDialog = signal<null | {
 /** @type {import("@preact/signals").Signal<boolean>} */
 export const confirmVisible = signal(false);
 
-let _resolver: ((value: boolean) => void) | null = null;
+let _resolver: ((_value: boolean) => void) | null = null;
 
 /**
  * 弹一个 confirm 弹窗, 返回 Promise<boolean>.

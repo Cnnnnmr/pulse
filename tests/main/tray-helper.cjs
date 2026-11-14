@@ -35,7 +35,7 @@ require.cache[electronPath] = {
         setTemplateImage: () => {},
         toString: () => `nativeImage(${p})`,
       }),
-      createFromBuffer: (b) => ({ isEmpty: () => false, toString: () => 'nativeImage(buffer)' }),
+      createFromBuffer: (_b) => ({ isEmpty: () => false, toString: () => 'nativeImage(buffer)' }),
     },
     shell: { openExternal: () => {}, openPath: () => {} },
     nativeTheme: {

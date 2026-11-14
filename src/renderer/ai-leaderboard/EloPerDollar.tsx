@@ -57,7 +57,7 @@ export function EloPerDollar({
 }: {
   rows: Array<{ vendor: string; eloPerDollar: number; arena: number; priceOut: number }>;
   focusSet?: Set<string | undefined>;
-  onJump?: ((vendor: string) => void) | null;
+  onJump?: ((_vendor: string) => void) | null;
 }) {
   if (!rows.length) {
     return (

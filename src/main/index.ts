@@ -21,7 +21,6 @@ import type {} from "electron";
 import { app, BrowserWindow, ipcMain } from "electron";
 import * as path from "path";
 import * as fs from "fs";
-import * as os from "os";
 
 // 旧版 safeStorage 使用 "pulse Safe Storage"；必须在 app.whenReady() 前
 // 保持小写 service name，否则旧用户的加密 key 无法解密。
@@ -63,7 +62,6 @@ import { initErrorCapture } from "./bootstrap/error-init";
 import { mainLog, detectLog } from "./log";
 import * as stateStore from "./state-store";
 import * as aiStorage from "../ai-sessions/storage";
-import { HttpClient } from "./http-client";
 import { computePoolSize } from "./pool-size";
 import { auditTimers, clearAllManaged } from "./timer-registry";
 import { markBootstrapDone } from "./diagnostics";
@@ -97,8 +95,6 @@ const {
 const {
   setTrayManager: registerTrayManager,
 } = require("./bootstrap/tray-init.ts");
-
-const httpClient = new HttpClient();
 
 // ponytail: bootstrap entry glue; catch stays unknown. Ceiling: any deps until BootstrapDeps.
 function errMsg(err: unknown): string {

@@ -35,7 +35,7 @@ export function WechatHotList({
   query?: string;
   reason?: string;
   readIds?: Record<string, any>;
-  onMarkRead?: (title: any) => any;
+  onMarkRead?: (_title: any) => any;
 } = {}) {
   const q = typeof query === "string" ? query.trim().toLowerCase() : "";
   const filtered = q

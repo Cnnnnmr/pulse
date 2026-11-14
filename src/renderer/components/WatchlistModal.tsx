@@ -96,7 +96,7 @@ function WatchlistRow({ w, onRemove }: { w: any; onRemove: () => void }) {
   );
 }
 
-function TypeSection({ type, items, onRemove, defaultExpanded = true }: { type: string; items: any[]; onRemove: (w: any) => () => void; defaultExpanded?: boolean }) {
+function TypeSection({ type, items, onRemove, defaultExpanded = true }: { type: string; items: any[]; onRemove: (_w: any) => () => void; defaultExpanded?: boolean }) {
   const [expanded, setExpanded] = useState(defaultExpanded);
   const meta = TYPE_LABEL[type] || TYPE_LABEL.app;
   return (

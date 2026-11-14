@@ -214,7 +214,7 @@ function _assertDateKey(dateKey: any, fn: any) {
 /**
  * 'YYYY-MM-DD' → 该天 0:00 的 epoch ms (本地时区). 失败返 0.
  */
-function _nearDay(mtimeMs: any, dateKey: any, now: any) {
+function _nearDay(mtimeMs: any, dateKey: any, _now: any) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateKey);
   if (!m) return true;
   const approx = Date.UTC(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10));

@@ -39,6 +39,8 @@ export function FinanceContent({ search }: { search: string }) {
     return () => {
       if (searchTimer.current) clearTimeout(searchTimer.current);
     };
+  // ponytail: financeCategory/financeSort 是 signal, lint 无法追踪 .value 依赖
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [financeCategory.value, financeSort.value, search]);
 
   const list = financeList.value;

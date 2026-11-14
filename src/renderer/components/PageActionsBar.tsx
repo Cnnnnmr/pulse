@@ -6,10 +6,8 @@
  *
  * 原 TopBar 已删除 (2026-06-27 整合进 PageHeader).
  */
-import type { RefObject } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { createPortal } from "preact/compat";
-import { upgradableCount } from "../selectors.ts";
 import { api } from "../api.ts";
 import { showToast } from "../store/toast-store.ts";
 import { toggleDigestDrawer } from "../store/ai-store.ts";
@@ -37,7 +35,6 @@ export function PageActionsBar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const overflowRef = useRef<HTMLDivElement | null>(null);
   const [menuPos, setMenuPos] = useState<{ top: number; right: number } | null>(null);
-  const badge = upgradableCount.value;
 
   // 用 fixed + portal 渲染 overflow menu, 跳出 .page-header 和 .app-shell-view
   // 的 stacking context, 避免菜单被父容器裁切或被左侧导航遮挡.

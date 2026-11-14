@@ -30,7 +30,7 @@ export type NavKey =
   | 'movies'
   | 'concerts';
 
-export type NavSectionId = 'news' | 'holdings' | 'system' | 'entertainment';
+export type NavSectionId = 'news' | 'usage' | 'system' | 'entertainment';
 
 /** 模块元数据 (不含 lazy — renderer 专属) */
 export interface NavRegistryEntry {
@@ -70,7 +70,7 @@ export interface NavSection {
 
 export const NAV_SECTIONS: NavSection[] = [
   { id: 'news', label: '资讯' },
-  { id: 'holdings', label: '持仓' },
+  { id: 'usage', label: '用量' },
   { id: 'system', label: '系统' },
   { id: 'entertainment', label: '娱乐' },
 ];
@@ -131,7 +131,7 @@ export const NAV_REGISTRY: NavRegistryEntry[] = [
     tooltip: 'Minimax coding plan 配额 (v2.13)',
     accent: 'pink',
     icon: 'bar-chart',
-    section: 'holdings',
+    section: 'usage',
     homeTitle: 'AI 用量',
     subtitle: 'Minimax coding plan 配额',
     prefsSegment: 'ai_usage',

@@ -63,7 +63,7 @@ function WizardInner({ payload }: { payload: ReleaseNotesPayload }) {
         if (!r || !r.ok) {
           showToast('保存失败, 下次启动还会再弹', 'warn');
         }
-      } catch (err) {
+      } catch (_err) {
         showToast('保存失败, 下次启动还会再弹', 'warn');
       }
     }
@@ -119,7 +119,7 @@ function WizardInner({ payload }: { payload: ReleaseNotesPayload }) {
     if (raw) {
       bodyHtml = renderChangelog(raw, 'md', '');
     }
-  } catch (err) {
+  } catch (_err) {
     const safe = (changelogMd || currentSlide?.body || '').replace(/</g, '&lt;');
     bodyHtml = `<pre>${safe}</pre>`;
   }

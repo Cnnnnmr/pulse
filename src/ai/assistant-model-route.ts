@@ -7,7 +7,7 @@ import { DEFAULT_MODELS, FAST_MODELS } from "./default-models";
 import { wantsUiTool } from "../shared/pulse-infer-registry";
 
 const TOOL_INTENT_RE =
-  /查|搜|搜索|更新|升级|基金|股票|选股|早报|日报|digest|榜单|排行|提醒|日程|检查|安装|打开|导航|跳转|用量|token|诊断|github|黄金|白银|贵金属|金属|行情|盈亏|持仓|电影|热映|上映|演出|导出|设置|模块|解读|摘要|总结|分析|有哪些|列出|帮我找|帮我搜|待更新|release|详情|场次|文章|片名/i;
+  /查|搜|搜索|更新|升级|早报|日报|digest|榜单|排行|提醒|日程|检查|安装|打开|导航|跳转|用量|token|诊断|github|电影|热映|上映|演出|导出|设置|模块|解读|摘要|总结|分析|有哪些|列出|帮我找|帮我搜|待更新|release|详情|场次|文章|片名/i;
 
 const SIMPLE_GREETING_RE =
   /^(你好|您好|hi|hello|hey|谢谢|感谢|辛苦了|再见|拜拜|ok|okay|嗯|哦)[\s!！。.?？~～]*$/i;

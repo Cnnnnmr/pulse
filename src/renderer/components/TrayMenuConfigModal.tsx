@@ -48,7 +48,7 @@ export function TrayMenuConfigModal() {
         } else {
           setPhase("error");
         }
-      } catch (err) {
+      } catch (_err) {
         if (cancelled) return;
         setPhase("error");
       }
@@ -86,7 +86,7 @@ export function TrayMenuConfigModal() {
       } else {
         showToast("保存失败,重试", "error");
       }
-    } catch (err) {
+    } catch (_err) {
       showToast("保存失败,重试", "error");
     } finally {
       setSaving(false);

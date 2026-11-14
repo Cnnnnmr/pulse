@@ -13,26 +13,26 @@ function errMsg(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
 
-type MainLog = { warn: (msg: string, meta?: Record<string, unknown>) => void };
+type MainLog = { warn: (_msg: string, _meta?: Record<string, unknown>) => void };
 
 type IpcContextDeps = {
   getConfig?: () => unknown;
   pool?: unknown;
   getWindow?: () => BrowserWindow | null | undefined;
-  onCheckComplete?: (...args: unknown[]) => unknown;
+  onCheckComplete?: (..._args: unknown[]) => unknown;
   getCachedState?: () => unknown;
   getSelfUpdateController?: () => unknown;
 };
 
-type SafeHandleFn = (...args: unknown[]) => Promise<unknown> | unknown;
+type SafeHandleFn = (..._args: unknown[]) => Promise<unknown> | unknown;
 
 type SafeHandleOpts = {
-  onError?: (err: any, ...args: unknown[]) => unknown;
+  onError?: (_err: any, ..._args: unknown[]) => unknown;
   logMeta?:
     | Record<string, unknown>
-    | ((...args: unknown[]) => Record<string, unknown>);
+    | ((..._args: unknown[]) => Record<string, unknown>);
   log?: boolean;
-  logIf?: (err: any) => boolean;
+  logIf?: (_err: any) => boolean;
 };
 
 type IpcContext = {
@@ -42,17 +42,17 @@ type IpcContext = {
   onCheckComplete: IpcContextDeps["onCheckComplete"];
   getCachedState: IpcContextDeps["getCachedState"];
   selfUpdateController: () => unknown;
-  sendToRenderer: (channel: string, payload?: unknown) => void;
-  threwResponse: (err: any, extra?: Record<string, unknown>) => {
+  sendToRenderer: (_channel: string, _payload?: unknown) => void;
+  threwResponse: (_err: any, _extra?: Record<string, unknown>) => {
     ok: false;
     reason: "threw";
     error: any;
     [k: string]: unknown;
   };
   safeHandle: (
-    channel: string,
-    fn: SafeHandleFn,
-    opts?: SafeHandleOpts,
+    _channel: string,
+    _fn: SafeHandleFn,
+    _opts?: SafeHandleOpts,
   ) => void;
 };
 

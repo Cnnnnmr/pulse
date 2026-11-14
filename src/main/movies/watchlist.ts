@@ -18,7 +18,7 @@ export function createMovieWatchlist({
   now = Date.now,
 }: {
   loadState?: () => any;
-  patch?: (updater: (state: any) => void) => unknown;
+  patch?: (_updater: (_state: any) => void) => unknown;
   now?: () => number;
 } = {}) {
   function list(): MovieWatchItem[] {

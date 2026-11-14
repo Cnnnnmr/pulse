@@ -25,7 +25,6 @@ type ElectronTray = typeof import("electron").Tray;
 type ElectronMenu = typeof import("electron").Menu;
 type ElectronNativeImage = typeof import("electron").nativeImage;
 type ElectronNativeTheme = typeof import("electron").nativeTheme;
-type ElectronShell = typeof import("electron").shell;
 
 type ThemeLike = { shouldUseDarkColors?: boolean };
 
@@ -58,8 +57,8 @@ type BuildMenuOpts = {
   onOpenConfig?: () => void;
   onOpenTrayConfig?: () => void;
   onQuit?: () => void;
-  onFocusUpdate?: (payload: { rowName: string; action: string }) => void;
-  onThemeChange?: (mode: string) => void;
+  onFocusUpdate?: (_payload: { rowName: string; action: string }) => void;
+  onThemeChange?: (_mode: string) => void;
   getConfigPath?: () => string;
   getConfig?: () => { apps?: any[] };
   staleNames?: string[];
@@ -75,8 +74,8 @@ type CreateTrayManagerOpts = {
   onOpenConfig?: () => void;
   onOpenTrayConfig?: () => void;
   onQuit?: () => void;
-  onFocusUpdate?: (payload: any) => void;
-  onThemeChange?: (mode: string) => void;
+  onFocusUpdate?: (_payload: any) => void;
+  onThemeChange?: (_mode: string) => void;
 };
 
 const {
@@ -84,13 +83,11 @@ const {
   Menu,
   nativeImage,
   nativeTheme,
-  shell,
 }: {
   Tray: ElectronTray;
   Menu: ElectronMenu;
   nativeImage: ElectronNativeImage;
   nativeTheme: ElectronNativeTheme;
-  shell: ElectronShell;
 } = require("electron");
 const path: typeof pathType = require("path");
 
@@ -184,12 +181,10 @@ export function buildMenu(opts: BuildMenuOpts): any[] {
     onCheck = () => {},
     onSelfUpdateCheck = () => {},
     onOpenConfig = () => {},
-    onOpenTrayConfig = () => {},
     onQuit = () => {},
     onFocusUpdate = () => {},
     onThemeChange = () => {}, // P10: 用户在托盘切换主题
     getConfigPath = () => "",
-    getConfig = () => ({ apps: [] }),
   } = opts;
   const seg = trayPrefs.segments;
   const template: any[] = [];

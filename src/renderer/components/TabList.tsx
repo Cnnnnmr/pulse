@@ -85,7 +85,7 @@ export function Tab({
 }: {
   variant?: string;
   active?: boolean;
-  onClick?: (e: MouseEvent) => void;
+  onClick?: (_e: MouseEvent) => void;
   count?: number | string | null;
   icon?: ComponentChildren;
   title?: string;

@@ -12,7 +12,7 @@ export function registerAppInfoHandlers(ctx: any = {}) {
   const safeHandle =
     typeof ctx.safeHandle === "function"
       ? ctx.safeHandle
-      : (channel: string, fn: (...args: any[]) => any) => {
+      : (channel: string, fn: (..._args: any[]) => any) => {
           // 本地兜底必须走 ipcMain.handle，不能自引用 safeHandle
           ipcMain.handle(channel, async (...args: any[]) => {
             try {

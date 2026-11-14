@@ -49,7 +49,7 @@ function renderSvgToPngBuffer(svgString, size) {
   return resvg.render().asPng();
 }
 
-function readAppPngAsSvgWrapped(size) {
+function readAppPngAsSvgWrapped(_size) {
   // 把 iconApp-1024.png 以 <image> tag 嵌入 SVG, resvg 渲出来
   // 这样我们不用 sharp. PNG -> base64 -> SVG -> resvg -> PNG.
   const src = path.join(ASSETS, 'iconApp-1024.png');

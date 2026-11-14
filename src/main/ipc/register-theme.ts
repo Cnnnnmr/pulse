@@ -16,8 +16,8 @@
 //          `module.exports = ...`. 见 pool-size.ts 顶部注释原因 (post-build path
 //          rewrite 依赖 path 保留裸名).
 
-import type { IpcMain, NativeTheme } from "electron";
-const { ipcMain, nativeTheme }: { ipcMain: IpcMain; nativeTheme: NativeTheme } = require("electron");
+import type { NativeTheme } from "electron";
+const { nativeTheme }: { nativeTheme: NativeTheme } = require("electron");
 import { mainLog } from "../log";
 import type { IpcChannelMap } from "../../shared/ipc-contracts";
 

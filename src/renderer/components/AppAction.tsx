@@ -34,7 +34,7 @@ export function AppAction({
   isUpgrading,
 }: {
   result: ResultLike;
-  onUpgrade: (cask: string, appName: string) => void;
+  onUpgrade: (_cask: string, _appName: string) => void;
   isUpgrading?: boolean;
 }) {
   const note = result.note || '';

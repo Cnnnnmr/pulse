@@ -201,7 +201,6 @@ export function extractFirstSection(html: any, sectionStart: any, sectionEndTag:
   // 数 open vs close, balance=1 时遇到第一个 close 就是 section 结束
   const searchFrom = startIdx;
   let depth = 0;
-  let i = startIdx;
   // 在整个剩余 html 里交替扫描
   const slice = html.slice(searchFrom);
 

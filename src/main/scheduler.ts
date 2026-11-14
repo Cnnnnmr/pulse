@@ -20,7 +20,7 @@ const {
   clearManaged,
 } = require("./timer-registry.ts");
 
-export type JobFn = (ctx: { name: string; runCount: number }) => void | Promise<void>;
+export type JobFn = (_ctx: { name: string; runCount: number }) => void | Promise<void>;
 
 export type JobSpec = {
   /** 唯一名字，用于 start/stop；重复 register 同名会覆盖并 stop 旧任务 */

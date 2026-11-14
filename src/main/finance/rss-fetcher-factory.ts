@@ -36,7 +36,7 @@ export interface RssFetcherConfig {
    * 归一化后处理钩子（如 stats 的 sort + slice）。
    * 入参为已构造好的 article 数组，返回最终数组。
    */
-  postProcess?: (items: FinArticle[]) => FinArticle[];
+  postProcess?: (_items: FinArticle[]) => FinArticle[];
 }
 
 export interface FetchResult {
@@ -48,8 +48,8 @@ export interface FetchResult {
 export interface RssFetcher {
   id: string;
   label: string;
-  fetch: (opts?: any) => Promise<FetchResult>;
-  normalize: (raw: any) => FinArticle[];
+  fetch: (_opts?: any) => Promise<FetchResult>;
+  normalize: (_raw: any) => FinArticle[];
 }
 
 export function createRssFetcher(cfg: RssFetcherConfig): RssFetcher {

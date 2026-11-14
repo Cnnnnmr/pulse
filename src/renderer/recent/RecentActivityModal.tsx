@@ -112,7 +112,7 @@ function relTime(ts: number, now: number) {
 function RecentRow({ e, now, onClick }: {
   e: RecentActivityEntry;
   now: number;
-  onClick?: (e: RecentActivityEntry) => void;
+  onClick?: (_e: RecentActivityEntry) => void;
 }) {
   const meta = KIND_META[e.kind as keyof typeof KIND_META] || { label: e.kind };
   const count = typeof e.count === "number" && e.count > 1 ? e.count : null;

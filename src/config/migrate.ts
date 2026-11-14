@@ -31,7 +31,6 @@
  */
 
 const fs = require('fs');
-const path = require('path');
 
 export const WEB_TYPE_MAP = Object.freeze({
   redirect:         { type: 'redirect_filename' },

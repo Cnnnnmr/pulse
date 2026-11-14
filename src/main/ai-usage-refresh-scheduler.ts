@@ -34,7 +34,7 @@ function _runAuthReminder(
   actualDeps: any,
   alertDeps: any,
   // 返回是否真的发出去了 (静默时段 / 系统不支持 → false)
-  sendNotification: (n: any) => boolean | void,
+  sendNotification: (_n: any) => boolean | void,
 ): number {
   const hadSnapshot: Record<string, boolean> = {};
   for (const pid of PROVIDERS) {
@@ -129,7 +129,7 @@ export function createAiUsageRefreshScheduler(opts: any = {}): any {
         const { createAiUsageCache } = require("./ai-usage-cache.ts");
         const cache = createAiUsageCache({});
         trayMgr.setAiUsage(cache.getTraySummaryMap());
-      } catch (err: any) {
+      } catch (_err: any) {
         // swallow — tray update failure should not kill the loop
       }
     }

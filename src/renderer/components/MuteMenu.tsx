@@ -94,7 +94,7 @@ export function MuteMenu({
   muteUntil?: number;
   lastOpened?: { ms: number | null; source?: string } | null;
   onClose?: () => void;
-  onAction?: (action: { type: string; seconds?: number }) => void;
+  onAction?: (_action: { type: string; seconds?: number }) => void;
 }) {
   const ref = useRef<HTMLDivElement | null>(null);
   const [pos, setPos] = useState({ left: x, top: y });

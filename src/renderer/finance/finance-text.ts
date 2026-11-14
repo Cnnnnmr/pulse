@@ -13,7 +13,7 @@ import type { FinArticle } from "../../shared/finance-types.ts";
  * - 空段丢弃。
  * 返回空数组表示「无正文」，调用方应回退到 summary。
  */
-export function segmentBody(raw?: string, summary?: string): string[] {
+export function segmentBody(raw?: string, _summary?: string): string[] {
   const text = raw && raw.trim();
   if (!text) return [];
   return text

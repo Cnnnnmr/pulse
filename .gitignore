@@ -120,3 +120,5 @@ docs/*
 # Superpowers local execution ledger and reports
 .superpowers/
 .mimosa/
+# agent 工具缓存目录
+.v2c/

@@ -20,7 +20,7 @@ type ToolCallAccum = {
   arguments: string;
 };
 
-function joinUrl(baseUrl: string, path: string): string {
+function _joinUrl(baseUrl: string, path: string): string {
   if (path.startsWith("/v1/") && baseUrl.endsWith("/v1")) {
     return `${baseUrl}${path.slice(3)}`;
   }
@@ -94,7 +94,7 @@ export function createAnthropicStreamState(): AnthropicStreamState {
 export function applyAnthropicStreamEvent(
   event: { type?: string; [key: string]: unknown },
   state: AnthropicStreamState,
-  onDelta?: (delta: string) => void,
+  onDelta?: (_delta: string) => void,
 ): void {
   const type = event.type;
   if (type === "content_block_start") {
@@ -158,10 +158,10 @@ function postSseStream(
   url: string,
   headers: Record<string, string>,
   body: Record<string, unknown>,
-  onEvent: (data: string) => void,
+  onEvent: (_data: string) => void,
   opts: {
     isAborted?: () => boolean;
-    onAbortRegister?: (fn: () => void) => void;
+    onAbortRegister?: (_fn: () => void) => void;
     timeoutMs?: number;
   },
 ): Promise<void> {
@@ -189,7 +189,7 @@ function postSseStream(
       },
       (res: {
         statusCode?: number;
-        on: (ev: string, fn: (...args: unknown[]) => void) => void;
+        on: (_ev: string, _fn: (..._args: unknown[]) => void) => void;
       }) => {
         if (res.statusCode && (res.statusCode < 200 || res.statusCode >= 300)) {
           let errBody = "";
@@ -265,9 +265,9 @@ function postOpenAiFcStream(
   apiKey: string,
   body: Record<string, unknown>,
   opts: {
-    onDelta?: (delta: string) => void;
+    onDelta?: (_delta: string) => void;
     isAborted?: () => boolean;
-    onAbortRegister?: (fn: () => void) => void;
+    onAbortRegister?: (_fn: () => void) => void;
     timeoutMs?: number;
   },
 ): Promise<{ text: string; toolAcc: Map<number, ToolCallAccum>; totalTokens: number }> {
@@ -298,7 +298,7 @@ function postOpenAiFcStream(
       },
       (res: {
         statusCode?: number;
-        on: (ev: string, fn: (...args: unknown[]) => void) => void;
+        on: (_ev: string, _fn: (..._args: unknown[]) => void) => void;
       }) => {
         if (res.statusCode && (res.statusCode < 200 || res.statusCode >= 300)) {
           let errBody = "";
@@ -392,9 +392,9 @@ export async function chatWithToolsStreamOpenAi(
   opts: {
     model: string;
     pageCtx?: AssistantPageCtx;
-    onDelta?: (delta: string) => void;
+    onDelta?: (_delta: string) => void;
     isAborted?: () => boolean;
-    onAbortRegister?: (fn: () => void) => void;
+    onAbortRegister?: (_fn: () => void) => void;
     timeoutMs?: number;
   },
 ): Promise<{
@@ -459,9 +459,9 @@ export async function chatWithToolsStreamAnthropic(
   opts: {
     model: string;
     pageCtx?: AssistantPageCtx;
-    onDelta?: (delta: string) => void;
+    onDelta?: (_delta: string) => void;
     isAborted?: () => boolean;
-    onAbortRegister?: (fn: () => void) => void;
+    onAbortRegister?: (_fn: () => void) => void;
     timeoutMs?: number;
   },
 ): Promise<{

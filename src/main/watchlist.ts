@@ -39,12 +39,12 @@ function mergeWatchlistPatches(watchlist: WatchItem[], patches: any[]): WatchIte
 
 type PersistDeps = {
   watchlist: WatchItem[];
-  saveWatchlist?: (w: WatchItem[]) => void;
-  sendNotification?: ((n: { title: string; body: string }) => void) | null;
+  saveWatchlist?: (_w: WatchItem[]) => void;
+  sendNotification?: ((_n: { title: string; body: string }) => void) | null;
   log?: any;
 };
 
-function persistAndNotify(deps: PersistDeps, out: any, notifyFn: (it: any) => { title: string; body: string }) {
+function persistAndNotify(deps: PersistDeps, out: any, notifyFn: (_it: any) => { title: string; body: string }) {
   const {
     watchlist,
     saveWatchlist = stateStore.saveWatchlist,
@@ -207,8 +207,8 @@ export function checkWatchlistKeywordUpdatesPure(watchlist: WatchItem[], headlin
 
 type CheckDeps = {
   watchlist?: WatchItem[];
-  saveWatchlist?: (w: WatchItem[]) => void;
-  sendNotification?: ((n: any) => void) | null;
+  saveWatchlist?: (_w: WatchItem[]) => void;
+  sendNotification?: ((_n: any) => void) | null;
   log?: any;
   results?: any[];
   headlines?: any[];

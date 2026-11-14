@@ -3,7 +3,7 @@ import type { GithubLibraryFilters } from "./github-library-selectors.ts";
 export function GithubLibrarySidebar({ stats, filters, onFiltersChange }: {
   stats: any;
   filters: GithubLibraryFilters;
-  onFiltersChange: (filters: GithubLibraryFilters) => void;
+  onFiltersChange: (_filters: GithubLibraryFilters) => void;
 }) {
   const current = filters || { status: "all", language: "", topic: "" };
   const setFilter = (next: Partial<GithubLibraryFilters>) =>

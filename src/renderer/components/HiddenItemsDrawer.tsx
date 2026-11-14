@@ -14,7 +14,7 @@ type HiddenItem = { key: string; label: string };
 export interface HiddenItemsDrawerProps {
   open: boolean;
   hiddenItems?: HiddenItem[];
-  onRestore?: (key: string) => void;
+  onRestore?: (_key: string) => void;
   onClose: () => void;
 }
 

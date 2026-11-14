@@ -21,15 +21,8 @@
 //          差异大, 不在这里强加窄类型. 升级路径: 抽 AppCfg/DetectResult interface
 //          到 src/shared/types/.
 
-let mainLog: unknown = null;
-try {
-  mainLog = require('../main/log.ts').mainLog;
-} catch {
-  /* vitest 等环境里 main/log 可能不可用 — stub 不强依赖日志 */
-}
-
 const { queryAllUninstallKeys }: {
-  queryAllUninstallKeys: (winBundle: string) => Promise<{
+  queryAllUninstallKeys: (_winBundle: string) => Promise<{
     version?: string | null;
   } | null>;
 } = require('../workers/win-registry.js');
@@ -44,8 +37,8 @@ function resolveAppPath(_bundle: string, appCfg: any): string | null {
 
 const iv: {
   getInstalledVersion: (
-    bundle: string,
-    sources?: unknown,
+    _bundle: string,
+    _sources?: unknown,
   ) => Promise<string | null>;
 } = require('../workers/installed-version.js');
 
@@ -78,7 +71,7 @@ async function getAppIcon(appPath: string): Promise<string | null> {
   // 懒加载 — app-icon-windows.ts require('electron'), 顶层 require 会让 worker 崩.
   if (!appPath || typeof appPath !== 'string') return null;
   const winAppIcon: {
-    getAppIcon: (p: string) => Promise<string | null>;
+    getAppIcon: (_p: string) => Promise<string | null>;
   } = require('../main/app-icon-windows.ts');
   return winAppIcon.getAppIcon(appPath);
 }
@@ -105,7 +98,7 @@ function getUpgradeAction(appCfg: any, detectResult: any): unknown {
   // Windows 端 getActionForApp 用的字段名 (source / wingetId) 略有不同. win 端走 winget_show
   // 分支, 只用 source + winget_id.
   const { getActionForApp }: {
-    getActionForApp: (item: any) => unknown;
+    getActionForApp: (_item: any) => unknown;
   } = require('../main/bulk-upgrade-actions.ts');
   const item = {
     id: (detectResult && detectResult.name) || (appCfg && appCfg.name),
@@ -125,7 +118,7 @@ function getUpgradeAction(appCfg: any, detectResult: any): unknown {
 async function execUpgrade(action: unknown): Promise<unknown> {
   // 懒加载 — bulk-upgrade.ts require('electron'), 顶层 require 会让 worker 崩.
   const { defaultExec }: {
-    defaultExec: (a: unknown) => Promise<unknown>;
+    defaultExec: (_a: unknown) => Promise<unknown>;
   } = require('../main/bulk-upgrade.ts');
   return defaultExec(action);
 }

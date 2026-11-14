@@ -81,7 +81,7 @@ ${ctxLine}`;
 
 /** XML 降级路径 — 无 FC schema 时需内联工具说明 */
 function buildXmlSystemPrompt(ctxLine: string, fewShot: string): string {
-  return `你是 Pulse 应用的智能助手。Pulse 是 macOS 菜单栏应用，用于监控 App 更新、新闻资讯、投资持仓、AI 榜单等。
+  return `你是 Pulse 应用的智能助手。Pulse 是 macOS 菜单栏应用，用于监控 App 更新、新闻资讯、AI 榜单等。
 
 需要执行操作时，在回复末尾输出（可多个）：
 <action>{"tool":"工具名","params":{...}}</action>

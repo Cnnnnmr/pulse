@@ -10,7 +10,6 @@
  */
 
 import fs from "fs";
-import path from "path";
 import { appBundleResourcePath } from "../utils/app-paths";
 import { Detector, DetectorResult } from "./base";
 import { DetectorError, REASONS } from "./errors";

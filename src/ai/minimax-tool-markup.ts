@@ -59,7 +59,7 @@ const ANY_MINIMAX_TAG_RE = /^<\/?minimax(?::[a-z_]+)?>$/i;
 const CLOSE_TAG_SRC = "</minimax:tool_call>";
 
 export type MiniMaxDeltaFilter = {
-  push: (delta: string) => string;
+  push: (_delta: string) => string;
   /** 流结束兜底: 放行 normal 态缓冲的未决文本; in_block 残留 payload 丢弃 */
   flush: () => string;
 };

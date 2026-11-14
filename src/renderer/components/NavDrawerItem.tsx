@@ -53,11 +53,11 @@ export function NavDrawerItem({
   active?: boolean;
   collapsed?: boolean;
   badge?: number;
-  onSelect?: (key: string) => void;
-  onReorder?: (fromKey: string, toKey: string, position: "before" | "after") => void;
-  onHide?: (key: string) => void;
-  onMoveTop?: (key: string) => void;
-  onMoveBottom?: (key: string) => void;
+  onSelect?: (_key: string) => void;
+  onReorder?: (_fromKey: string, _toKey: string, _position: "before" | "after") => void;
+  onHide?: (_key: string) => void;
+  onMoveTop?: (_key: string) => void;
+  onMoveBottom?: (_key: string) => void;
   draggable?: boolean;
 }) {
   const dialogRef = useRef<HTMLDialogElement | null>(null);

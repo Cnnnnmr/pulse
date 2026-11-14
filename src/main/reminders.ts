@@ -38,7 +38,7 @@ const MAX_TRIGGER_AT = 4_102_444_800_000; // 2100-01-01, 防止填未来太远
 export const SWEEP_INTERVAL_MS = 30 * 1000;
 
 let _sweepTimer: any = null;
-let _onFire: ((r: Reminder) => void) | null = null;
+let _onFire: ((_r: Reminder) => void) | null = null;
 let _sweepStatePath: string | null = null;
 
 // A3: 搜索索引引用 (setter 注入). create/update/remove 后 upsert/remove.
@@ -460,7 +460,7 @@ export function markDismissed(
 // ── 调度器 ────────────────────────────────────────────────
 
 type StartSchedulerOpts = {
-  onFire: (reminder: Reminder) => void;
+  onFire: (_reminder: Reminder) => void;
   statePath?: string;
 };
 

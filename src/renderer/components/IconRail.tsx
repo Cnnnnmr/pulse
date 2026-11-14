@@ -8,7 +8,7 @@
  * 结构 (从上到下):
  *   - Home — 回首页仪表盘
  *   - 分隔
- *   - 3 个 section 图标 (资讯/持仓/系统) — 按 NAV_SECTIONS 渲染
+ *   - 3 个 section 图标 (资讯/用量/系统) — 按 NAV_SECTIONS 渲染
  *       · hover → onHoverSection(sectionId) 打开 NavDrawer
  *       · 聚合 section 未读 badge (sectionBadge)
  *       · 当前 activeNav 所属 section 高亮
@@ -31,9 +31,9 @@ import { IconHome, IconSettings, IconTrendingUp, IconGlobe, IconLayers, IconFilm
 import { navigateTo } from "../store/route-store.ts";
 
 // section → 代表图标组件 (NAV_REGISTRY 无 section-icon 字段, 这里映射).
-const SECTION_ICON: Record<NavSectionId, (p: { size?: number }) => any> = {
+const SECTION_ICON: Record<NavSectionId, (_p: { size?: number }) => any> = {
   news: IconGlobe,
-  holdings: IconTrendingUp,
+  usage: IconTrendingUp,
   // Phase 9 收尾: system 改 IconLayers, 避免跟底部 Settings 按钮重复
   system: IconLayers,
   entertainment: IconFilm,
@@ -41,7 +41,7 @@ const SECTION_ICON: Record<NavSectionId, (p: { size?: number }) => any> = {
 
 export interface IconRailProps {
   /** hover section 图标时触发 (打开 NavDrawer). */
-  onHoverSection?: (sectionId: NavSectionId | null) => void;
+  onHoverSection?: (_sectionId: NavSectionId | null) => void;
   /** 鼠标离开 section 图标 (启动关闭延迟). */
   onLeaveSection?: () => void;
   /** 当前 NavDrawer 打开的 section (null=关). 用于同步高亮. */

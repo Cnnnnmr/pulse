@@ -369,31 +369,7 @@ export function listEntries(): VaultListResponse {
  * 只读索引元数据 (不解密、不需要 safeStorage) — 过期提醒扫描与导出用。
  * 返回原始 IndexEntry 浅拷贝。
  */
-export function listIndexEntries(): Array<{
-  id: string;
-  name: string;
-  category: string;
-  expiresAt: number | null;
-  lastExpiryRemindAt: number | null;
-}> {
-  return readIndex().map((e) => ({
-    id: e.id,
-    name: e.name,
-    category: e.category || "",
-    expiresAt: e.expiresAt ?? null,
-    lastExpiryRemindAt: e.lastExpiryRemindAt ?? null,
-  }));
-}
-
 /** 记录「已提醒」时间戳 (24h 去重用)。 */
-export function markExpiryReminded(id: string, ts: number): boolean {
-  const entries = readIndex();
-  const target = entries.find((e) => e.id === id);
-  if (!target) return false;
-  target.lastExpiryRemindAt = ts;
-  return writeIndex(entries);
-}
-
 /**
  * 新建 / 更新条目。id 缺省为新建；name 全库唯一（大小写不敏感）。
  * 编辑时 value 传空串表示「保持原值」（避免明文往返）；
