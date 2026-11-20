@@ -2,6 +2,18 @@
 
 ---
 
+## v3.4.1 (🧹 v3.4 收尾：用量分组正名/死代码与死管线清理/lint 双向守门) — 2026-11-20
+
+- **导航「持仓」分组更名「用量」**：v3.4 下线投资后 holdings section 只剩 AI 用量，侧栏/首页磁贴分组标签与 IconRail 图标（趋势线 → 柱状图）对齐实际内容
+- **死代码清理**：助手快捷条 funds 死分支、IconCoin/IconMedal 组件、AI 榜单过滤栏三个从未挂载的选择器组件、助手人设/意图路由里的投资类残留关键词
+- **onCheck 死管线拆除**：App → AppShell → LazyNavPanel → VersionsLayout 的 onCheck prop 全链无人消费（真实触发在 LibraryPage 的 useRunCheck + index.tsx triggerCheck 六处），整链删除
+- **rules-of-hooks 真修复 ×2**：MoviesLayout 条件 useMemo 提到 early-return 前（此前打开详情页 hook 序变化，状态错乱隐患）；死组件连带删除
+- **lint warning 328 → 0**：eslint 补 ^_ 忽略约定，280 处机械清理 + 21 处 assigned-never-read + 17 处 exhaustive-deps 处置（7 真修复 / 10 抑制带原因）；CI 同步收紧 `--max-warnings=0` 双向守门
+- **perf bench 拆出默认套件**：全量并发跑负载抖动会误判（实测 25ms 单跑 / 157ms 全量），改 `npm run test:perf` 独占跑
+- 验证基线：typecheck 5 tsconfig 0 errors；lint 0 errors 0 warnings；vitest 464 文件 4245 pass / 4 skip / 0 fail
+
+---
+
 ## v3.4.0 (🧹 模块瘦身：下线投资/闲鱼/密钥库面板，导航收窄至 7 项) — 2026-11-12
 
 **范围**：本次下线删除 252 个文件、移除约 4.7 万行。投资三模块（基金/贵金属/选股）、闲鱼嵌入、密钥库面板整体移除；主进程、preload、IPC 契约、渲染层、AI 助手、早报/搜索/关注列表/托盘同步收口。

@@ -122,3 +122,4 @@ docs/*
 .mimosa/
 # agent 工具缓存目录
 .v2c/
+.video_agent/
