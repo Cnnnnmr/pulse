@@ -26,12 +26,10 @@ const LOADERS = {
 
 export function LazyNavPanel({
   nav,
-  onCheck,
 }: {
   nav: string;
-  onCheck?: () => void;
 }) {
-  const [Panel, setPanel] = useState<ComponentType<{ onCheck?: () => void }> | null>(null);
+  const [Panel, setPanel] = useState<ComponentType | null>(null);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -70,5 +68,5 @@ export function LazyNavPanel({
   if (loading || !Panel) {
     return <div class="nav-panel-loading">加载中…</div>;
   }
-  return <Panel onCheck={onCheck} />;
+  return <Panel />;
 }

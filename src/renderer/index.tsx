@@ -289,7 +289,7 @@ async function bootstrap() {
   const mount = document.getElementById('app') || document.body;
   render(
     <ErrorBoundary>
-      <App onCheck={triggerCheck} />
+      <App />
     </ErrorBoundary>,
     mount,
   );

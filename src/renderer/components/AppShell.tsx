@@ -30,7 +30,7 @@ import {
   migrateLegacyGithubToken,
 } from '../store/github-projects-store.ts';
 
-export function AppShell({ onCheck }: { onCheck?: () => void }) {
+export function AppShell() {
   const nav = activeNav.value;
   const collapsed = navCollapsed.value;
 
@@ -125,7 +125,7 @@ export function AppShell({ onCheck }: { onCheck?: () => void }) {
       <div class={`app-shell-view${nav === 'ai-leaderboard' ? ' app-shell-view--ai-leaderboard' : ''}`}>
         {nav === 'home'
           ? <Dashboard />
-          : <LazyNavPanel nav={nav} onCheck={onCheck} />}
+          : <LazyNavPanel nav={nav} />}
       </div>
       <NavDrawer
         section={openSection}

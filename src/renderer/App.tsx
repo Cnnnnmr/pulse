@@ -32,7 +32,7 @@ import { GlobalChatDrawer } from './assistant/GlobalChatDrawer.tsx';
 
 const isWin = (typeof window !== 'undefined' && window.platformInfo && window.platformInfo.platform) === 'win32';
 
-export function App({ onCheck }: { onCheck?: () => void }) {
+export function App() {
   const session = checkSession.value;
   const job = checkJob.value;
   return (
@@ -78,7 +78,7 @@ export function App({ onCheck }: { onCheck?: () => void }) {
         )}
       </div>
       <main id="content">
-        <AppShell onCheck={onCheck} />
+        <AppShell />
       </main>
       <footer id="footer">
         <span id="check-time">{footerTime(session, job)}</span>

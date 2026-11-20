@@ -19,7 +19,7 @@ import { SettingsPage } from "./SettingsPage.tsx";
 import { CliPackagesPage } from "../cli-packages/CliPackagesPage.tsx";
 import { AITasksDrawer } from "./AITasksDrawer.tsx";
 
-export function VersionsLayout({ onCheck: _onCheck }: { onCheck?: () => void }) {
+export function VersionsLayout() {
   const route = currentRoute.value;
   return (
     <div class="versions-layout">
