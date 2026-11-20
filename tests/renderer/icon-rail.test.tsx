@@ -47,18 +47,18 @@ describe("IconRail — 渲染", () => {
     cleanup();
   });
 
-  it("6 个 .icon-rail-btn (1 Home + 4 section + 1 Settings)", () => {
+  it("4 个 .icon-rail-btn (1 Home + 2 section + 1 Settings, v3.5 删 usage/entertainment)", () => {
     const { container } = render(<IconRail />);
     const buttons = container.querySelectorAll("button.icon-rail-btn");
-    expect(buttons.length).toBe(6);
+    expect(buttons.length).toBe(4);
   });
 
-  it("4 个 section 按钮各带 data-section attr (news/usage/system/entertainment)", () => {
+  it("2 个 section 按钮各带 data-section attr (news/system, v3.5)", () => {
     const { container } = render(<IconRail />);
     expect(container.querySelector('[data-section="news"]')).toBeTruthy();
-    expect(container.querySelector('[data-section="usage"]')).toBeTruthy();
     expect(container.querySelector('[data-section="system"]')).toBeTruthy();
-    expect(container.querySelector('[data-section="entertainment"]')).toBeTruthy();
+    expect(container.querySelector('[data-section="usage"]')).toBeNull();
+    expect(container.querySelector('[data-section="entertainment"]')).toBeNull();
   });
 
   it("Settings 按钮用 data-testid='icon-rail-settings-btn' (Phase 9 收尾改名)", () => {

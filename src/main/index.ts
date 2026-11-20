@@ -53,7 +53,6 @@ import { registerIpcHandlers } from "./ipc/index";
 import { createSearchIndex } from "./search/search-index";
 import { registerSearchIpc } from "./ipc/register-search";
 import { startDailySummaryJob } from "./digest/daily-summary-job";
-import { bootstrapAiUsage } from "./bootstrap/ai-usage";
 const {
   initStateRecovery,
   takeRecoveryEvent,
@@ -61,7 +60,6 @@ const {
 import { initErrorCapture } from "./bootstrap/error-init";
 import { mainLog, detectLog } from "./log";
 import * as stateStore from "./state-store";
-import * as aiStorage from "../ai-sessions/storage";
 import { computePoolSize } from "./pool-size";
 import { auditTimers, clearAllManaged } from "./timer-registry";
 import { markBootstrapDone } from "./diagnostics";
@@ -86,7 +84,6 @@ const {
   startAutoCheckTimer,
   makeRefreshLastOpenedAfterCheck,
   startSelfUpdateTimer,
-  startLeaderboardScheduler,
 } = require("./bootstrap/schedulers.ts");
 const {
   createSender,
@@ -105,7 +102,6 @@ let isQuitting = false;
 let pool: any = null;
 let trayMgr: any = null;
 let winMgr: any = null;
-let aiUsageScheduler: any = null;
 let runtimeConfigRef: { current: any } = { current: null };
 
 function getWindow() {
@@ -411,66 +407,6 @@ function installTray(selfUpdateHandle: any = null) {
 }
 
 /**
- * Bootstrap 子阶段: AI 用量 cache + 30min 自动刷新 scheduler.
- */
-function initAiUsageTray() {
-  aiUsageScheduler = null;
-  try {
-    const { createAiUsageCache } = require("./ai-usage-cache.ts");
-    const {
-      createAiUsageRefreshScheduler,
-    } = require("./ai-usage-refresh-scheduler.ts");
-    const aiUsageCache = createAiUsageCache({});
-    if (trayMgr) {
-      trayMgr.setAiUsage(aiUsageCache.getTraySummaryMap());
-    }
-    mainLog.info("ai-usage tray initialized (read-only from state.json)");
-
-    aiUsageScheduler = createAiUsageRefreshScheduler({
-      trayMgr,
-      getConfig: () => runtimeConfigRef.current,
-      sendToRenderer: require("./bootstrap/send-to-renderer.ts").sendToRenderer,
-      deps: {
-        stateStore: {
-          loadSnapshotProvider: stateStore.loadAiUsageSnapshotProvider,
-          saveSnapshotProvider: stateStore.saveAiUsageSnapshotProvider,
-          loadHistoryProvider: stateStore.loadAiUsageHistoryProvider,
-          appendHistoryProvider: stateStore.appendAiUsageHistoryDayProvider,
-        },
-        storage: {
-          loadApiKey: (pid: any) => {
-            try {
-              return aiStorage.loadApiKey(pid);
-            } catch {
-              return null;
-            }
-          },
-        },
-        MiniMaxQuotaClient: require("../ai-usage/client.js").MiniMaxQuotaClient,
-        GlmQuotaClient: require("../ai-usage/client-glm.js").GlmQuotaClient,
-        CodexQuotaClient: require("../ai-usage/client-codex.js").CodexQuotaClient,
-        pushEvent: () => {},
-      },
-      alertDeps: {
-        providers: ["minimax", "glm", "codex"],
-        loadHistoryProvider: stateStore.loadAiUsageHistoryProvider,
-        loadAlertPrefs: stateStore.loadAiUsageAlertPrefs,
-        saveAlertPrefs: stateStore.saveAiUsageAlertPrefs,
-        listTasks: async (dateKey: any) => {
-          const wiring = (globalThis as any).__pulse_aiTasks;
-          if (!wiring || !wiring.engine) return { tasks: [] };
-          return wiring.engine.listTasks(dateKey);
-        },
-      },
-    });
-    aiUsageScheduler.start({ intervalMs: 30 * 60 * 1000, deferInitial: true });
-    mainLog.info("ai-usage tray refresh scheduler started (every 30min)");
-  } catch (err: any) {
-    mainLog.warn(`ai-usage tray init failed: ${errMsg(err)}`);
-  }
-}
-
-/**
  * Bootstrap 子阶段: 注册全部 IPC handler (主 IPC + search + daily digest).
  * @param {object} selfUpdateHandle - self-update controller, IPC handler 读
  * @returns {{ ms: number }}
@@ -616,30 +552,10 @@ function registerAllIpc(selfUpdateHandle: any) {
 }
 
 /**
- * Bootstrap 子阶段: 启动 ai-usage warmup + reminders/recent/auto-check timer.
+ * Bootstrap 子阶段: 启动 reminders/recent/auto-check timer.
  * 步骤 7.4 / 7.5 / 8.
  */
 function startSchedulers() {
-  // 延后 AI usage warmup，避免阻塞 bootstrap 同步段。
-  setImmediate(() => {
-    bootstrapAiUsage(
-      {
-        stateStore: {
-          loadSnapshotProvider: stateStore.loadAiUsageSnapshotProvider,
-          saveSnapshotProvider: stateStore.saveAiUsageSnapshotProvider,
-          loadHistoryProvider: stateStore.loadAiUsageHistoryProvider,
-          appendHistoryProvider: stateStore.appendAiUsageHistoryDayProvider,
-        },
-        storage: require("../ai-sessions/storage.js"),
-        MiniMaxQuotaClient: require("../ai-usage/client.js").MiniMaxQuotaClient,
-        GlmQuotaClient: require("../ai-usage/client-glm.js").GlmQuotaClient,
-        CodexQuotaClient: require("../ai-usage/client-codex.js").CodexQuotaClient,
-        sendToRenderer,
-      },
-      { warmup: true, registerIpc: false },
-    );
-  });
-
   startRemindersScheduler({ reminders, getWindow, sendToRenderer });
   wireRecentActivityListener({ recentActivity, sendToRenderer });
   startAutoCheckTimer({
@@ -649,10 +565,7 @@ function startSchedulers() {
     trayMgr,
     stateStore,
   });
-  // AI 榜单每日同步（启动延迟预暖 + 每日拉取；graceful）
-  startLeaderboardScheduler({});
-
-  // P1: userData 缓存统一 GC（Chromium Cache / 死目录 / leaderboard 兜底）
+  // P1: userData 缓存统一 GC（Chromium Cache / 死目录）
   // 延迟 30s，避开冷启动关键路径；unref 不挡退出。
   try {
     const { scheduleCacheGc } = require("./cache-gc.ts");
@@ -746,9 +659,6 @@ async function bootstrap() {
   // 6) tray
   const trayOut = installTray(selfUpdateHandle);
   timings.tray = trayOut.ms;
-
-  // 6.5) ai-usage tray
-  initAiUsageTray();
 
   // 7) ipc
   const ipcOut = registerAllIpc(selfUpdateHandle);
@@ -861,13 +771,6 @@ if (app && typeof app.whenReady === "function") {
       }
       try {
         registerTrayManager(null);
-      } catch {
-        /* noop */
-      }
-    }
-    if (aiUsageScheduler) {
-      try {
-        aiUsageScheduler.stop();
       } catch {
         /* noop */
       }

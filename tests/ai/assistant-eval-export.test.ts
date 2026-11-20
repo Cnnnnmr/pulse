@@ -123,19 +123,19 @@ describe("assistant-eval-export", () => {
     const c = candidateToEvalCase(
       {
         id: "1",
-        userText: "八仙!",
-        activeNav: "movies",
+        userText: "跳转到 GitHub",
+        activeNav: "home",
         assistantText: "已打开",
         pipeline: {
           inferFallback: true,
-          finalUi: { tool: "open_movie_detail", params: { title: "八仙" } },
+          finalUi: { tool: "navigate", params: { nav: "github" } },
         },
       },
       0,
     );
-    expect(c?.expect?.tool).toBe("open_movie_detail");
+    expect(c?.expect?.tool).toBe("navigate");
     expect(c?.tags).toContain("infer_fallback");
-    expect(c?.context?.activeNav).toBe("movies");
+    expect(c?.context?.activeNav).toBe("home");
   });
 
   it("formatEvalValidationFailures summarizes mismatch", () => {

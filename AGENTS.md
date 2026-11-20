@@ -5,17 +5,15 @@
 
 ## 项目一句话
 
-**Pulse** = macOS 菜单栏应用，AppUpdateChecker 工具，包含多模态、多数据源 Electron 能力。当前主进程、渲染进程和测试代码以 TypeScript/ESM 为主；仅少量 main 进程 CJS bridge 文件保留，具体以当前源码目录和构建脚本为准。
+**Pulse** = macOS 菜单栏应用，AppUpdateChecker 工具。当前主进程、渲染进程和测试代码以 TypeScript/ESM 为主；仅少量 main 进程 CJS bridge 文件保留，具体以当前源码目录和构建脚本为准。
 
 ## 仓库布局
 
  - `src/main/` — 主进程；测试通过 `dist-test` 构建产物加载。仅 `http-client`、`state-store`、`token-budget`、`log` 保留 CJS bridge，其余模块按当前 TypeScript/ESM 实现处理。
-  - `src/main/ai-leaderboard/` — AI 榜单核心（fetcher 6 个 + aggregator + ranking + scheduler + types + normalize + cache）
   - `src/main/ipc/` — IPC handler（注册到 `ipcMain`）
- - `src/main/ithome/`, `src/main/wechat-hot/`, `src/main/vault/` — 业务域目录，以当前源码树为准（v3.4 已移除 invest/goofish 模块；`vault/` 仅保留 `secret-vault.ts` 加密存储基础设施，密钥库面板已删）
+ - `src/main/ithome/`, `src/main/wechat-hot/`, `src/main/vault/` — 业务域目录，以当前源码树为准（v3.4 移除 invest/goofish；v3.5 移除 ai-leaderboard/ai-usage/movies/concerts；`vault/` 仅保留 `secret-vault.ts` 加密存储基础设施）
  - `src/renderer/` — 渲染进程（Preact + esbuild；源码以 `.ts`/`.tsx` 为主）
-  - `src/renderer/ai-leaderboard/` — 榜单 UI（4 个视角 tab：Arena / AA / LiveBench / HuggingFace）
- - `src/config/` / `src/utils/` / `src/detectors/` / `src/ai/` / `src/ai-sessions/` / `src/ai-usage/` / `src/workers/` / `src/release-notes/` — 业务模块以 TypeScript/ESM 为准；测试按当前构建脚本加载 `dist-test` 产物。生产 worker 由 `scripts/build-main.cjs` 生成到 `dist/workers/`。
+ - `src/config/` / `src/utils/` / `src/detectors/` / `src/ai/` / `src/ai-sessions/` / `src/workers/` / `src/release-notes/` — 业务模块以 TypeScript/ESM 为准；测试按当前构建脚本加载 `dist-test` 产物。生产 worker 由 `scripts/build-main.cjs` 生成到 `dist/workers/`。
 - `tests/` — vitest 单元测试（main 测走 `dist-test/main/per-file/*.cjs`，renderer 测走 happy-dom）
 - `scripts/` — 构建脚本（`build-main.cjs` 产线：main + workers bundle / `build-main-ts.cjs` dev-test）
 - `docs/` — 架构文档
@@ -29,16 +27,13 @@
    - **dev/test**：`tests/_setup/build-main-ts.cjs` 走 `esbuild` 把每个 .ts 编到 `dist-test/main/per-file/*.cjs`，native cjs require 工作
    - **prod**：`scripts/build-main.cjs` esbuild bundle `dist/main/index.js`，走 .ts
    - 仅 `src/main/http-client.js`、`state-store.js`、`token-budget.js`、`log.js` 保留为 CJS bridge；其余业务源码以 `.ts`/ESM 为准
-3. **Fetcher 架构**（AI 榜单）：每个数据源一个 fetcher（`fetcher-X.ts`），有 `fetch()` + `normalize()` 导出，由 `aggregator.ts` 调度。详细步骤看 agent memory 的"Pulse 加新数据源 fetcher 黄金 4 步"。
-4. **测试要求**：每个 fetcher 至少有独立测试，并在 `tests/ai-leaderboard/` 覆盖 `aggregator`、`ranking`、`normalize` 等集成行为；测试文件以当前 `.ts`/`.tsx` 结构为准。
-5. **数据源 opt-in**：每个新 fetcher 在 `aggregator.ts` 默认 `sources: { ... }` **不开**，由 `aiLeaderboardStore.ts` 切 view 时拼 `sources.X = view === "X"`。`IPC sanitize` 默认也是按 view 决定拉哪些。
-6. **.env** 是 dev-only 凭据，`.env.example` 是模板（已 gitignore .env）。HF 接入**没**用 key，匿名限频 ~1000/h。
+3. **.env** 是 dev-only 凭据，`.env.example` 是模板（已 gitignore .env）。
 
 ## 踩坑指针（agent memory 已沉淀）
 
 > **别重复记**——下面这些 entry 在 ZCode 项目记忆 `~/.zcode/cli/memories/projects/appupdatechecker-electron-a00ea1a1f2e55974/memory/MEMORY.md` 里，进 Pulse 项目会**自动加载**。AGENTS.md 只列标题，详细看 MEMORY.md。
 
-- **Pulse 加新数据源 fetcher 黄金 4 步**（主进程 4 步 + Renderer 4 处 + view switch 黄金 3 处）— 加 HF 实战模板
+- **Pulse 加新数据源 fetcher 黄金 4 步**（主进程 4 步 + Renderer 4 处 + view switch 黄金 3 处）— HF 实战模板；⚠️ v3.5 AI 榜单模块已整体移除, 此模板仅作历史参考
 - **Pulse `tests/_setup/build-main-ts.cjs` 缓存判定坑** — mtime 对比失效时 `mv` cjs 强制 rebuild
 - **Pulse `module.exports` vs `__export` 共存导致 sortValue 类型丢失** — 加新 export 后必须同步到底部 `module.exports = {...}`
 - **esbuild 编译 .ts 双重导出坑**（跨项目通用）— `export function` + `module.exports` 双导出范式
@@ -67,31 +62,12 @@ npm run lint                # eslint
 npm run lint:css            # stylelint
 ```
 
-> **v3.4 后状态**：vitest 基线 465 文件 4248 pass + 4 skip / 0 fail（v3.4 下线投资/闲鱼/密钥库三模块后重校准）；5 个 tsconfigs (`app`/`app.strict`/`preload`/`renderer`/`tests`) 全 0 errors；`find src -name "*.js"` = 4（Phase 3 五例外最后堡垒）；perf bench 已拆出默认套件（`npm run test:perf` 单跑）.
-
-## 数据源（v2.79.4）
-
-| 源 | fetcher | 主源性质 | 维度 |
-|---|---|---|---|
-| Arena | `fetcher-arena.ts` | 社区盲测 ELO | text/vision/code/text-to-image/text-to-video |
-| AA | `fetcher-aa.ts` | 客观评测 (Free tier 限流) | intelligence/coding/agentic/speed/price |
-| OpenRouter | `fetcher-openrouter.ts` | 目录骨架 | context/价格兜底 |
-| LiveBench | `fetcher-livebench.ts` | 抗污染评测 | overall/coding/language/IF/cost |
-| Models.dev | `fetcher-models-dev.ts` | 元数据补全 | context/window/价格/模态 |
-| HuggingFace | `fetcher-huggingface.ts` | 社区信号 | downloads/likes/lastModified/pipeline/library |
-
-## 视角 tab
-
-1. **Arena** (🏆) — ELO 排名，board 切换
-2. **AA** (📊) — 客观分 / 价格 / 速度
-3. **LiveBench** (🛡️) — 抗污染评测
-4. **HuggingFace** (🤗) — 社区下载 / 点赞（v2.79.5+ 新增）
+> **v3.5 后状态**：vitest 基线 389 文件 3382 pass + 4 skip / 0 fail（v3.4 删投资/闲鱼/密钥库，v3.5 再删 AI 榜单/AI 用量/电影/演出后重校准）；5 个 tsconfigs (`app`/`app.strict`/`preload`/`renderer`/`tests`) 全 0 errors；`find src -name "*.js"` = 4（Phase 3 五例外最后堡垒）；perf bench 已拆出默认套件（`npm run test:perf` 单跑）.
 
 ## 改前先看
 
 - `docs/architecture.md`（如有）— 整体架构
 - `RELEASE-NOTES.md` 顶部 — 最新变更
-- `tests/ai-leaderboard/main.test.ts` — 数据层契约（asserts 决定 schema 边界；Phase 6 已迁 .ts）
 
 ## 不要做
 

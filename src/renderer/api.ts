@@ -27,13 +27,11 @@ import type {
   NavigationPersistenceApiContract,
   ConfigStateApiContract,
   UpgradeActionsApiContract,
-  AiLeaderboardApiContract,
   AiPromptsApiContract,
   AiSessionsApiContract,
   AiSharedConfigApiContract,
   AiChatApiContract,
   AiTasksApiContract,
-  AiUsageApiContract,
   ConfigPortabilityApiContract,
   DigestApiContract,
   DiagnosticsApiContract,
@@ -51,7 +49,6 @@ import type {
   UpdateCheckApiContract,
   VersionsApiContract,
   WechatHotApiContract,
-  MoviesApiContract,
   WatchlistApiContract,
   VaultApiContract,
 } from "../shared/ipc-contracts";
@@ -96,13 +93,10 @@ export type RendererApi =
   OpenUrlApiContract &
   BulkUpgradeApiContract &
   NavigationPersistenceApiContract &
-  AiUsageApiContract &
   ConfigPortabilityApiContract &
   DiagnosticsApiContract &
   FinanceApiContract &
-  AiLeaderboardApiContract &
   WechatHotApiContract &
-  MoviesApiContract &
   RecentApiContract &
   RemindersApiContract &
   WatchlistApiContract &
@@ -207,32 +201,7 @@ export function createApi(overrides: Record<string, any> = {}): RendererApi {
     wechatHotLoadRead: pick(overrides, "wechatHotLoadRead"),
     wechatHotMarkRead: pick(overrides, "wechatHotMarkRead"),
     onWechatHotUpdated: pick(overrides, "onWechatHotUpdated"),
-    // 电影模块（热映 / 即将上映 / 详情）
-    moviesLoad: pick(overrides, "moviesLoad"),
-    moviesRefresh: pick(overrides, "moviesRefresh"),
-    moviesDetail: pick(overrides, "moviesDetail"),
-    moviesTmdbKeyGet: pick(overrides, "moviesTmdbKeyGet"),
-    moviesTmdbKeySet: pick(overrides, "moviesTmdbKeySet"),
-    moviesWatchlistList: pick(overrides, "moviesWatchlistList"),
-    moviesWatchlistToggle: pick(overrides, "moviesWatchlistToggle"),
-    moviesCinemas: pick(overrides, "moviesCinemas"),
-    moviesCinemaShows: pick(overrides, "moviesCinemaShows"),
-    moviesCinemaFilters: pick(overrides, "moviesCinemaFilters"),
-    onMoviesUpdated: pick(overrides, "onMoviesUpdated"),
-    // 演出票监控（票牛 + 摩天轮场次票价）
-    concertsLoad: pick(overrides, "concertsLoad"),
-    concertsRefresh: pick(overrides, "concertsRefresh"),
-    concertsAdd: pick(overrides, "concertsAdd"),
-    concertsRemove: pick(overrides, "concertsRemove"),
-    concertsTiers: pick(overrides, "concertsTiers"),
-    concertsSetWatchedTiers: pick(overrides, "concertsSetWatchedTiers"),
-    onConcertsUpdated: pick(overrides, "onConcertsUpdated"),
-    // v2.13 AI 用量 (Minimax coding plan)
-    aiUsageGetCached: pick(overrides, "aiUsageGetCached"),
-    aiUsageFetch: pick(overrides, "aiUsageFetch"),
-    aiUsageAlertPrefsGet: pick(overrides, "aiUsageAlertPrefsGet"),
-    aiUsageAlertPrefsSet: pick(overrides, "aiUsageAlertPrefsSet"),
-    onAiUsageUpdated: pick(overrides, "onAiUsageUpdated"),
+    // 电影/演出/AI 用量 picks 已随模块移除 (v3.5)
     onSidenavBadge: pick(overrides, "onSidenavBadge"),
     // Phase Q8: state.json corruption self-recovery banner
     onStateRecovered: pick(overrides, "onStateRecovered"),
@@ -331,13 +300,7 @@ export function createApi(overrides: Record<string, any> = {}): RendererApi {
     themeGet: pick(overrides, "themeGet"),
     themeSet: pick(overrides, "themeSet"),
     onThemeChanged: pick(overrides, "onThemeChanged"),
-  // AI 榜单排名模块 (v2.82): 仅两个白名单通道
-  getLeaderboard: pick(overrides, "getLeaderboard"),
-  refreshLeaderboard: pick(overrides, "refreshLeaderboard"),
-  rateBudget: pick(overrides, "rateBudget"),
-  onLeaderboardSourceUpdated: pick(overrides, "onLeaderboardSourceUpdated"),
-  // 2026-07-22: 工具栏「导出 CSV」
-  exportLeaderboardCsv: pick(overrides, "exportLeaderboardCsv"),
+  // AI 榜单 picks 已随 ai-leaderboard 模块移除 (v3.5)
   // 财经新闻 + 行情 (P0): 7 个主通道 + 2 个推送订阅
   financeRefreshNews: pick(overrides, "financeRefreshNews"),
   financeGetNews: pick(overrides, "financeGetNews"),

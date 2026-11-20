@@ -30,10 +30,6 @@ const OFFER_NAV_RE =
   /(要不要|是否需要|需要我|是否|要不要我|帮你?).{0,24}打开|打开.{0,16}(页|页面|看看)|去.{0,8}(页|页面)|切到.{0,12}(页|页面)/;
 const CLAIMED_NAV_RE =
   /(已经|已)(为你|帮您)?(打开|跳转|切换|带到)(?!.{0,20}详情)|已打开.{0,12}页(?!面)/;
-const MOVIE_DETAIL_INTENT_RE =
-  /详情|场次|影点|排片|看电影|点开看|打开.{0,12}详情/;
-const CLAIMED_MOVIE_DETAIL_RE =
-  /为你打开《[^》]+》|打开《[^》]+》.{0,12}详情/;
 const ARTICLE_DETAIL_INTENT_RE =
   /详情|这篇文章|这篇|解读|摘要|正文|打开.{0,12}(文章|详情)/;
 const CLAIMED_ARTICLE_DETAIL_RE =
@@ -48,11 +44,7 @@ const NAV_ALIAS_RULES: Array<{
 }> = [
   { re: /应用(列表|更新|监控)?|版本(检查|页|监控)?|更新列表/, nav: "versions" },
   { re: /github|开源项目/i, nav: "github" },
-  { re: /ai\s*榜单|模型榜单|大模型排名/i, nav: "ai-leaderboard" },
-  { re: /电影|热映/, nav: "movies" },
-  { re: /演出|演唱会|票价监控/, nav: "concerts" },
   { re: /新闻|资讯|it之家|微博/, nav: "news" },
-  { re: /ai\s*用量|coding\s*plan|token\s*用量/i, nav: "ai-usage" },
   { re: /首页|概览|仪表盘|dashboard/i, nav: "home" },
   { re: /诊断/, nav: "versions", route: "diagnostics" },
   { re: /应用库|已安装/, nav: "versions", route: "library" },
@@ -89,10 +81,6 @@ export function extractShortLabel(text: string): string | null {
     return cleaned;
   }
   return null;
-}
-
-export function extractMovieTitle(text: string): string | null {
-  return extractQuotedTitle(text) || extractShortLabel(text);
 }
 
 function hasNavigateIntent(text: string): boolean {
@@ -234,9 +222,6 @@ function articleHref(
   return `pulse://news/${kind}/article?title=${encodeURIComponent(title)}`;
 }
 
-const NON_MOVIE_SHORT_USER_RE =
-  /[?？]|有什么|哪些|多少|吗$|呢$|早报|日报|要点|提醒|基金|股票|更新|应用|搜索|设置|新闻|资讯|github|榜单|演出|用量|检查/i;
-
 const PULSE_INFER_RULES: PulseInferRule[] = [
   {
     id: "overlay-digest",
@@ -271,39 +256,6 @@ const PULSE_INFER_RULES: PulseInferRule[] = [
         if (/(有什么|啥|哪些|怎么样|如何)/.test(text)) continue;
         if (/(打开|跳转|去看|进入|查看|我的)/.test(text)) {
           return "pulse://overlay/reminders";
-        }
-      }
-      return null;
-    },
-  },
-  {
-    id: "movie-detail",
-    priority: 10,
-    infer: (ctx: PulseInferMatchContext) => {
-      if (isDigestQueryIntent(ctx.user)) return null;
-      const onMovies = ctx.activeNav === "movies";
-      const candidates: Array<{ text: string; isUser: boolean }> = [
-        { text: ctx.reply, isUser: false },
-        { text: ctx.user, isUser: true },
-        { text: ctx.prior, isUser: false },
-      ];
-      for (const { text, isUser } of candidates) {
-        if (!text) continue;
-        const title = extractMovieTitle(text);
-        if (!title) continue;
-        const ok =
-          MOVIE_DETAIL_INTENT_RE.test(text) ||
-          CLAIMED_MOVIE_DETAIL_RE.test(text) ||
-          (onMovies &&
-            isUser &&
-            ctx.user.length <= 20 &&
-            !NON_MOVIE_SHORT_USER_RE.test(ctx.user)) ||
-          (isUser &&
-            AFFIRM_RE.test(ctx.user) &&
-            /《/.test(ctx.prior) &&
-            /(详情|电影|片)/.test(ctx.prior));
-        if (ok) {
-          return `pulse://movies/detail?title=${encodeURIComponent(title)}`;
         }
       }
       return null;
@@ -368,9 +320,6 @@ const PULSE_INFER_RULES: PulseInferRule[] = [
     priority: 120,
     infer: (ctx: PulseInferMatchContext) => {
       if (!ctx.reply || !CLAIMED_NAV_RE.test(ctx.reply)) return null;
-      if (MOVIE_DETAIL_INTENT_RE.test(ctx.reply) || CLAIMED_MOVIE_DETAIL_RE.test(ctx.reply)) {
-        return null;
-      }
       if (isDigestQueryIntent(ctx.user) && DIGEST_TERM_RE.test(ctx.reply)) {
         return null;
       }

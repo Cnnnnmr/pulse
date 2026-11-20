@@ -28,9 +28,9 @@ describe("assistant-tool-policy — 覆盖完整性", () => {
     expect(extra).toEqual([]);
   });
 
-  it("工具总数为 33 (v3.4 删 6 个投资类工具)", () => {
-    expect(Object.keys(TOOL_POLICY)).toHaveLength(33);
-    expect(ASSISTANT_TOOL_DEFS).toHaveLength(33);
+  it("工具总数为 24 (v3.5 再删 leaderboard/ai-usage/movies/concerts 工具)", () => {
+    expect(Object.keys(TOOL_POLICY)).toHaveLength(24);
+    expect(ASSISTANT_TOOL_DEFS).toHaveLength(24);
   });
 
   it("当前无 deny 档工具（deny 仅作未声明的兜底）", () => {
@@ -145,9 +145,9 @@ describe("assistant-tool-policy — checkToolPolicy 三态", () => {
 });
 
 describe("assistant-tool-policy — 执行域派生（D：执行域与权限档同源）", () => {
-  it("执行域分布：main 15 / renderer 18，合计覆盖全部 33 项 (v3.4 删投资工具)", () => {
-    expect(MAIN_EXECUTION_TOOLS.size).toBe(15);
-    expect(RENDERER_EXECUTION_TOOLS.size).toBe(18);
+  it("执行域分布：main 11 / renderer 13，合计覆盖全部 24 项 (v3.5 删四模块工具)", () => {
+    expect(MAIN_EXECUTION_TOOLS.size).toBe(11);
+    expect(RENDERER_EXECUTION_TOOLS.size).toBe(13);
     expect(MAIN_EXECUTION_TOOLS.size + RENDERER_EXECUTION_TOOLS.size).toBe(
       Object.keys(TOOL_POLICY).length,
     );

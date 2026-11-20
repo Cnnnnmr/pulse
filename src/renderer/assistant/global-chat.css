@@ -1767,10 +1767,6 @@
   border-top-color: color-mix(in oklch, #f59e0b 65%, var(--border-subtle, #ddd));
 }
 
-.global-chat-attention__card--concert {
-  border-top-color: color-mix(in oklch, #8b5cf6 65%, var(--border-subtle, #ddd));
-}
-
 .global-chat-attention__card--github {
   border-top-color: color-mix(in oklch, #111827 65%, var(--border-subtle, #ddd));
 }
@@ -1809,11 +1805,6 @@
 .global-chat-attention__card--apps .global-chat-attention__icon {
   color: #d97706;
   background: color-mix(in oklch, #f59e0b 13%, var(--surface, #fff));
-}
-
-.global-chat-attention__card--concert .global-chat-attention__icon {
-  color: #7c3aed;
-  background: color-mix(in oklch, #8b5cf6 12%, var(--surface, #fff));
 }
 
 .global-chat-attention__card--github .global-chat-attention__icon {
@@ -2488,11 +2479,6 @@
   background: color-mix(in oklch, var(--accent-primary) 10%, var(--surface, #fff));
 }
 
-.assistant-queue-item__icon--concert {
-  color: #7c3aed;
-  background: color-mix(in oklch, #8b5cf6 12%, var(--surface, #fff));
-}
-
 .assistant-queue-item__icon--github {
   color: var(--text-primary);
   background: color-mix(in oklch, var(--text-primary) 8%, var(--surface, #fff));
@@ -2574,11 +2560,6 @@
   height: 38px;
   color: var(--accent-primary);
   background: color-mix(in oklch, var(--accent-primary) 10%, var(--surface, #fff));
-}
-
-.assistant-queue-detail__icon--concert {
-  color: #7c3aed;
-  background: color-mix(in oklch, #8b5cf6 12%, var(--surface, #fff));
 }
 
 .assistant-queue-detail__icon--github {
@@ -2856,7 +2837,7 @@
 }
 
 /* ── v2.84 AI 助手文档流重构（方向 B：无气泡 + 说话人标签 + 细分隔线）──
- * 与 movies/concerts 同族的苹果原生风。域强调色 --assistant-accent。
+ * 与 movies/concerts(均已移除)同族的苹果原生风。域强调色 --assistant-accent。
  */
 
 .global-chat-drawer {

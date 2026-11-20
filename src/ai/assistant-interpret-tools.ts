@@ -1,8 +1,9 @@
 /**
  * AI 解读类助手工具 — 复用 finance / ithome 现有 LLM 管线.
  * (v3.4: advise_stocks 已随投资模块移除)
+ * (v3.5: query_movies/query_concerts 已随电影/演出模块移除)
  */
-import type { ToolCardItem, ToolResult } from "./assistant-tools";
+import type { ToolResult } from "./assistant-tools";
 import {
   interpretCacheKey,
   withInterpretCache,
@@ -71,30 +72,6 @@ function resolveIthomeArticleId(
     (a) => a?.title && String(a.title).toLowerCase().includes(q),
   );
   return hit?.id || null;
-}
-
-function loadMoviesPayload(): {
-  nowPlaying: Array<{ id?: string; title?: string; rating?: number; genre?: string }>;
-  coming: Array<{ id?: string; title?: string; releaseDate?: string }>;
-  source?: string;
-} | null {
-  const pathMod = require("node:path");
-  const { createFilePersist } = require("../main/movies/cache");
-  const { getMoviesSample } = require("../main/movies/sample");
-  let filePath: string | null = null;
-  try {
-    const electron = require("electron");
-    const base = electron?.app?.getPath?.("userData");
-    if (base) filePath = pathMod.join(base, "movies-cache.json");
-  } catch {
-    /* noop */
-  }
-  const disk = createFilePersist(filePath).read();
-  const payload = disk?.payload;
-  if (payload && Array.isArray(payload.nowPlaying)) {
-    return payload;
-  }
-  return getMoviesSample();
 }
 
 export async function runInterpretFinance(
@@ -181,164 +158,3 @@ export async function runSummarizeIthome(
   };
   });
 }
-
-export function runQueryMovies(params: Record<string, unknown>): ToolResult {
-  const payload = loadMoviesPayload();
-  if (!payload) {
-    return {
-      tool: "query_movies",
-      ok: true,
-      summary: "暂无电影数据，可以说「打开电影页」后刷新片单。",
-      items: [
-        {
-          label: "打开电影页",
-          action: { tool: "navigate", params: { nav: "movies" } },
-        },
-      ],
-    };
-  }
-  const mode =
-    params.mode === "coming" ? "coming" : params.mode === "now" ? "now" : "all";
-  const now = (payload.nowPlaying || []).slice(0, 8);
-  const coming = (payload.coming || []).slice(0, 8);
-  const fmtNow = (m: { title?: string; rating?: number }) =>
-    `${m.title || "?"}${m.rating != null ? ` ${m.rating}分` : ""}`;
-  const fmtComing = (m: { title?: string; releaseDate?: string }) =>
-    `${m.title || "?"}${m.releaseDate ? ` (${m.releaseDate})` : ""}`;
-  const lines: string[] = [];
-  const items: ToolCardItem[] = [];
-  if (mode === "now" || mode === "all") {
-    lines.push(
-      `热映 ${now.length} 部：${now.map(fmtNow).join("；") || "暂无"}`,
-    );
-    for (const m of now.slice(0, 6)) {
-      items.push({
-        label: m.title || "?",
-        meta: m.rating != null ? `${m.rating}分` : undefined,
-        action: {
-          tool: "open_movie_detail",
-          params: { movieId: m.id, title: m.title || "" },
-        },
-      });
-    }
-  }
-  if (mode === "coming" || mode === "all") {
-    lines.push(
-      `即将上映 ${coming.length} 部：${coming.map(fmtComing).join("；") || "暂无"}`,
-    );
-  }
-  if (payload.source) {
-    lines.push(`数据源：${payload.source}`);
-  }
-  return {
-    tool: "query_movies",
-    ok: true,
-    summary: lines.join("\n"),
-    items,
-  };
-}
-
-function loadConcertsPayload(): {
-  watches: Array<{ id: string; url?: string }>;
-  snapshots: Record<
-    string,
-    {
-      title?: string;
-      city?: string;
-      venue?: string;
-      error?: string;
-      sessions?: Array<{
-        name?: string;
-        time?: string;
-        minPrice?: string;
-        status?: string;
-        hasTicket?: boolean;
-      }>;
-    }
-  >;
-  fetchedAt?: number;
-  source?: string;
-} | null {
-  const pathMod = require("node:path");
-  const { createFilePersist } = require("../main/concerts/cache");
-  let filePath: string | null = null;
-  try {
-    const electron = require("electron");
-    const base = electron?.app?.getPath?.("userData");
-    if (base) filePath = pathMod.join(base, "concerts-cache.json");
-  } catch {
-    /* noop */
-  }
-  const disk = createFilePersist(filePath).read();
-  const payload = disk?.payload;
-  if (payload && Array.isArray(payload.watches)) {
-    return payload;
-  }
-  return null;
-}
-
-function fmtConcertSession(
-  s: {
-    name?: string;
-    time?: string;
-    minPrice?: string;
-    status?: string;
-    hasTicket?: boolean;
-  },
-): string {
-  const parts = [s.name || s.time || "场次"];
-  if (s.minPrice) parts.push(s.minPrice);
-  else if (s.status === "SOLDOUT") parts.push("售罄");
-  else if (s.hasTicket === false) parts.push("无票");
-  return parts.join(" ");
-}
-
-export function runQueryConcerts(): ToolResult {
-  const payload = loadConcertsPayload();
-  if (!payload || payload.watches.length === 0) {
-    return {
-      tool: "query_concerts",
-      ok: true,
-      summary:
-        "暂无监控的演出。可以说「打开演出页」添加票牛/摩天轮链接后开始盯价。",
-      items: [
-        {
-          label: "打开演出监控",
-          action: { tool: "navigate", params: { nav: "concerts" } },
-        },
-      ],
-    };
-  }
-  const lines: string[] = [`共监控 ${payload.watches.length} 场演出：`];
-  const items: ToolCardItem[] = [];
-  for (const watch of payload.watches.slice(0, 8)) {
-    const snap = payload.snapshots?.[watch.id];
-    if (!snap) {
-      lines.push(`• ${watch.id}（暂无快照）`);
-      continue;
-    }
-    const loc = [snap.city, snap.venue].filter(Boolean).join(" · ");
-    const sessions = (snap.sessions || []).slice(0, 2);
-    const sessBrief =
-      sessions.length > 0
-        ? sessions.map(fmtConcertSession).join("；")
-        : "暂无场次";
-    const errMark = snap.error ? " [数据可能过期]" : "";
-    lines.push(`• ${snap.title || watch.id}${loc ? `（${loc}）` : ""}：${sessBrief}${errMark}`);
-    items.push({
-      label: snap.title || watch.id,
-      meta: loc || sessBrief,
-      action: { tool: "navigate", params: { nav: "concerts" } },
-    });
-  }
-  if (payload.source) {
-    lines.push(`数据源：${payload.source}`);
-  }
-  return {
-    tool: "query_concerts",
-    ok: true,
-    summary: lines.join("\n"),
-    items,
-  };
-}
-

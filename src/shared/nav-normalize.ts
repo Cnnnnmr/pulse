@@ -16,11 +16,7 @@ for (const e of NAV_REGISTRY) {
 const ALIAS_RULES: Array<{ re: RegExp; nav: string }> = [
   { re: /应用(列表|更新|监控)?|版本(检查|页|监控)?|更新列表/, nav: "versions" },
   { re: /github|开源项目/i, nav: "github" },
-  { re: /ai\s*榜单|模型榜单|大模型排名/i, nav: "ai-leaderboard" },
-  { re: /电影|热映/, nav: "movies" },
-  { re: /演出|演唱会|票价监控/, nav: "concerts" },
   { re: /新闻|资讯|it之家|微博/, nav: "news" },
-  { re: /ai\s*用量|coding\s*plan|token\s*用量/i, nav: "ai-usage" },
   { re: /首页|概览|仪表盘|dashboard/i, nav: "home" },
 ];
 

@@ -215,10 +215,6 @@ describe("dist/preload.js ↔ api.js IPC surface contract", () => {
     await api.ithomeFetchArticleBody({ id: "ithome-1" });
     await api.ithomeSummarizeArticle({ id: "ithome-1", force: true });
     await api.ithomeToggleFavorite({ id: "ithome-1" });
-    await api.getLeaderboard({ category: "llm" });
-    await api.refreshLeaderboard({ force: true });
-    await api.rateBudget();
-    await api.exportLeaderboardCsv({ csv: "id,name\n1,model" });
 
     expect(invokeCalls.map(([channel]) => channel)).toEqual([
       "ithome:load-news",
@@ -226,10 +222,6 @@ describe("dist/preload.js ↔ api.js IPC surface contract", () => {
       "ithome:fetch-article-body",
       "ithome:summarize-article",
       "ithome:toggle-favorite",
-      "leaderboard:get",
-      "leaderboard:refresh",
-      "leaderboard:rate-budget",
-      "leaderboard:export-csv",
     ]);
     expect(invokeCalls.slice(0, 5)).toEqual([
       ["ithome:load-news"],
@@ -602,21 +594,15 @@ describe("dist/preload.js ↔ api.js IPC surface contract", () => {
     expect(api).not.toHaveProperty("brewUpdate");
   });
 
-  it("AI 用量缓存、刷新与告警偏好 bridge 覆盖共享契约中的 channel", async () => {
+  it("v3.5: ai-usage / leaderboard / movies / concerts bridges 已从 preload 移除", async () => {
     requirePreloadFresh();
     const api = exposed.get("api");
-
-    await api.aiUsageGetCached();
-    await api.aiUsageFetch({ provider: "glm", region: "global" });
-    await api.aiUsageAlertPrefsGet();
-    await api.aiUsageAlertPrefsSet({ enabled: false, absMinPct: 60 });
-
-    expect(invokeCalls.map(([channel]) => channel)).toEqual([
-      "ai-usage:get-cached",
-      "ai-usage:fetch",
-      "ai-usage:alert-prefs:get",
-      "ai-usage:alert-prefs:set",
-    ]);
+    expect(api.aiUsageGetCached).toBeUndefined();
+    expect(api.aiUsageFetch).toBeUndefined();
+    expect(api.getLeaderboard).toBeUndefined();
+    expect(api.rateBudget).toBeUndefined();
+    expect(api.moviesLoad).toBeUndefined();
+    expect(api.concertsLoad).toBeUndefined();
   });
 
   it("错误聚合与诊断 bridge 覆盖共享契约中的 channel", async () => {
@@ -702,7 +688,6 @@ describe("dist/preload.js ↔ api.js IPC surface contract", () => {
       ["onLastOpenedUpdated", "last-opened-updated"],
       ["onAiTaskSummaryUpdated", "ai-task-summary-updated"],
       ["onAiSessionsConfigUpdated", "ai-sessions-config-updated"],
-      ["onAiUsageUpdated", "ai-usage-updated"],
       ["onSidenavBadge", "sidenav:badge"],
       ["onStateRecovered", "state:recovered"],
       ["onDigestOpen", "digest:open"],
@@ -765,7 +750,6 @@ describe("dist/preload.js ↔ api.js IPC surface contract", () => {
     api.onLastOpenedUpdated((payload) => { received.lastOpened = payload; });
     api.onAiTaskSummaryUpdated((payload) => { received.aiTask = payload; });
     api.onAiSessionsConfigUpdated((payload) => { received.aiSessions = payload; });
-    api.onAiUsageUpdated((payload) => { received.aiUsage = payload; });
     api.onSidenavBadge((payload) => { received.sidenavBadge = payload; });
     api.onStateRecovered((payload) => { received.stateRecovered = payload; });
     api.onDigestOpen((payload) => { received.digestOpen = payload; });
@@ -777,8 +761,7 @@ describe("dist/preload.js ↔ api.js IPC surface contract", () => {
       "last-opened-updated": { lastOpened: {} },
       "ai-task-summary-updated": { dateKey: "2026-08-16", taskKey: "Cursor:1", ok: false, error: "skip" },
       "ai-sessions-config-updated": { config: null },
-      "ai-usage-updated": { provider: "glm", snapshot: {}, history: { days: [] } },
-      "sidenav:badge": { key: "ai-usage", count: 1 },
+      "sidenav:badge": { key: "news", count: 1 },
       "state:recovered": {
         path: "/tmp/state.json",
         backup: "/tmp/state.corrupt.json",
@@ -800,7 +783,6 @@ describe("dist/preload.js ↔ api.js IPC surface contract", () => {
       lastOpened: payloads["last-opened-updated"],
       aiTask: payloads["ai-task-summary-updated"],
       aiSessions: payloads["ai-sessions-config-updated"],
-      aiUsage: payloads["ai-usage-updated"],
       sidenavBadge: payloads["sidenav:badge"],
       stateRecovered: payloads["state:recovered"],
       digestOpen: payloads["digest:open"],

@@ -2,6 +2,21 @@
 
 ---
 
+## v3.5.0 (🧽 模块瘦身二批：下线 AI 榜单/AI 用量/电影/演出面板，导航收窄至 3 项) — 2026-11-21
+
+**范围**：下线删除 4 个模块约 100+ 文件。AI 榜单（6 fetcher 架构）、AI Coding 用量监控、电影（TMDB/猫眼）、演出票价（票牛/摩天轮）整体移除；导航、早报、托盘、AI 助手、preload 契约同步收口。
+
+- **导航收窄至 3 项**：`NAV_REGISTRY` 只剩 news / github / versions；`usage` / `entertainment` 两个 section 删除，侧栏只剩「资讯 / 系统」两组；旧落盘 key 由白名单静默丢弃
+- **早报收缩**：`ai_usage` / `ai_movers` 段删除（后者读榜单磁盘缓存），早报剩「应用更新 / 热搜 / 新闻 / GitHub 收录」；`DigestKind` 类型与设置页 chips 自动收缩
+- **托盘收缩**：`📊 AI 用量` 段、`ai-usage` 30min 刷新调度器、`initAiUsageTray` 整链移除；托盘 segments 剩 3 项
+- **AI 助手收缩（助手本体保留）**：删 `query_leaderboard` / `query_ai_usage` / `query_movies` / `query_concerts` / `open_movie_detail` / `open_concerts` / `add/remove/refresh_concerts` 工具，演出降价 proactive 信号链整片移除；fewshot/prompt/schema/策略表/页面裁剪同步；工具总数 33 → 24
+- **电影/演出数据层**：tmdb-env / 猫眼 / 票牛 / 摩天轮 fetcher、电影想看列表（独立于通用关注列表）、演出 watch-store 全删；`movieWatchlist` / `concertWatchlist` 进 state-store `RETIRED_KEYS`
+- **vault 基础设施**：aa-key / hf-token / tmdb-env 删除后，secret-vault 按名消费方仅剩 GitHub token；vault IPC 与加密存储保留。`.env` / `.env.example` 删 `ARTIFICIAL_ANALYSIS_API_KEY` / `TMDB_API_KEY` / `HUGGINGFACE_TOKEN` 段
+- **构建与文档**：`scripts/build-main.cjs` 删 sample.json 重写特例；AGENTS.md 删数据源/视角 tab 章节；用户手册删四模块章节并重排编号
+- **验证基线**：typecheck 5 tsconfig 0 errors；lint 0 errors 0 warnings；vitest 389 文件 3382 pass / 4 skip / 0 fail；`npm run test:perf` 2 pass
+
+---
+
 ## v3.4.1 (🧹 v3.4 收尾：用量分组正名/死代码与死管线清理/lint 双向守门) — 2026-11-20
 
 - **导航「持仓」分组更名「用量」**：v3.4 下线投资后 holdings section 只剩 AI 用量，侧栏/首页磁贴分组标签与 IconRail 图标（趋势线 → 柱状图）对齐实际内容

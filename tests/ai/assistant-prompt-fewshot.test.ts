@@ -8,8 +8,6 @@ describe("assistant-prompt-fewshot", () => {
   it("includes core regression examples", () => {
     const ids = ASSISTANT_FEW_SHOT_EXAMPLES.map((e) => e.user);
     expect(ids).toContain("打开应用列表");
-    expect(ids).toContain("八仙!");
-    expect(ids).toContain("需要");
   });
 
   it("formatAssistantFewShotBlock for FC mentions tool names", () => {

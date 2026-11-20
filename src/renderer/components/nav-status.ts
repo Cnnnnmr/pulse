@@ -15,7 +15,6 @@
 import { ithomeArticles, ithomeDayStats } from "../ithome/store.ts";
 import { ithomeUnreadBadge } from "../ithome/store.ts";
 import { wechatHotUnreadBadge, wechatHotItems } from "../wechat-hot/store.ts";
-import { aiUsageNavBadge, aiUsageSnapshot, aiUsageActiveProvider } from "../store/ai-usage-store.ts";
 import { githubProjects } from "../store/github-projects-store.ts";
 import { results as checkResults, apps as checkApps } from "../store.ts";
 import { todayShanghaiDateKey, articlesForDate } from "../ithome/news-utils.ts";
@@ -27,14 +26,10 @@ export interface NavStatusCtx {
   // badge 源
   ithomeUnread: number;
   wechatHotUnread: number;
-  aiUsageNavBadge: number;
   // news status 源
   ithomeDayStats: Record<string, { count?: number }> | null;
   ithomeArticles: any;
   wechatHotItems: any;
-  // ai-usage status 源
-  aiUsageActiveProvider: any;
-  aiUsageSnapshot: any;
   // versions status 源
   checkResults: any;
   checkApps: any;
@@ -50,12 +45,9 @@ export function collectNavStatusCtx(): NavStatusCtx {
   return {
     ithomeUnread: ithomeUnreadBadge.value || 0,
     wechatHotUnread: wechatHotUnreadBadge.value || 0,
-    aiUsageNavBadge: aiUsageNavBadge.value || 0,
     ithomeDayStats: ithomeDayStats.value,
     ithomeArticles: ithomeArticles.value,
     wechatHotItems: wechatHotItems.value,
-    aiUsageActiveProvider: aiUsageActiveProvider.value,
-    aiUsageSnapshot: aiUsageSnapshot.value,
     checkResults: checkResults.value,
     checkApps: checkApps.value,
     githubProjects: githubProjects.value,
@@ -72,8 +64,6 @@ export function getBadge(key: string, ctx: NavStatusCtx): number | null {
   switch (key) {
     case "news":
       return ctx.ithomeUnread + ctx.wechatHotUnread || null;
-    case "ai-usage":
-      return ctx.aiUsageNavBadge || null;
     default:
       return null;
   }
@@ -81,7 +71,7 @@ export function getBadge(key: string, ctx: NavStatusCtx): number | null {
 
 /**
  * 按 section 聚合未读总数 (IconRail section 图标角标用).
- * usage = ai-usage; system = versions.
+ * system = versions.
  */
 export function sectionBadge(sectionId: string, ctx: NavStatusCtx): number {
   switch (sectionId) {
@@ -89,10 +79,6 @@ export function sectionBadge(sectionId: string, ctx: NavStatusCtx): number {
       const news = ctx.ithomeUnread + ctx.wechatHotUnread;
       return news;
     }
-    case "usage":
-      return ctx.aiUsageNavBadge;
-    case "entertainment":
-      return 0;
     case "system":
       return 0; // versions 无未读角标语义
     default:
@@ -116,19 +102,6 @@ export function getStatus(key: string, ctx: NavStatusCtx): string | null {
       if (parts.length === 0) return "—";
       return parts.join(" · ");
     }
-    case "ai-usage": {
-      const provider = ctx.aiUsageActiveProvider;
-      const snap = ctx.aiUsageSnapshot?.[provider];
-      const w = snap?.windows?.weekly ?? snap?.windows?.["5h"] ?? null;
-      if (w?.usedPercent != null && w.usedPercent >= 0) {
-        return `已用 ${Math.round(w.usedPercent)}%`;
-      }
-      if (w?.remaining != null && w.total > 0) {
-        const used = Math.round((1 - w.remaining / w.total) * 100);
-        return `已用 ${used}%`;
-      }
-      return "—";
-    }
     case "versions": {
       const results = ctx.checkResults;
       const total = results instanceof Map ? results.size : 0;
@@ -144,8 +117,6 @@ export function getStatus(key: string, ctx: NavStatusCtx): string | null {
       const n = ctx.githubProjects?.length ?? 0;
       return n > 0 ? `已收录 ${n} 个` : "尚未收录";
     }
-    case "ai-leaderboard":
-      return "—";
     default:
       return null;
   }

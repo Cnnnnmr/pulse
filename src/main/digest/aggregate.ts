@@ -17,17 +17,12 @@ const SECTION_ORDER = [
   "updates",
   "hot",
   "news",
-  "ai_usage",
-  "ai_movers",
   "github_releases",
 ] as const;
 
 const MAX_LINE_LEN = 60;
 const UPDATES_CAP = 3;
 const HOT_CAP = 3;
-const AI_USAGE_CAP = 1;
-const AI_USAGE_THRESHOLD_PCT = 80;
-const AI_MOVERS_CAP = 3;
 const GITHUB_RELEASES_CAP = 3;
 
 function ymd(d: Date): string {
@@ -57,16 +52,6 @@ function safe<T>(fn: () => T, fallback: T): T {
 type UpdateItem = { name: string; latest_version: string; installed_version: string };
 type HotItem = { title: string };
 type NewsItem = { title: string; url: string };
-type AiUsageItem = { provider: string; percent: number };
-type AiMoverItem = {
-  model: string;
-  vendor: string;
-  board: string;
-  from: number | null;
-  to: number;
-  delta: number | null;
-  is_new: boolean;
-};
 type GithubReleaseItem = {
   name: string;
   owner: string;
@@ -78,8 +63,6 @@ type Section =
   | { kind: "updates"; items: UpdateItem[] }
   | { kind: "hot"; items: HotItem[] }
   | { kind: "news"; items: NewsItem[] }
-  | { kind: "ai_usage"; items: AiUsageItem[] }
-  | { kind: "ai_movers"; items: AiMoverItem[] }
   | { kind: "github_releases"; items: GithubReleaseItem[] };
 
 function sectionUpdates(apps: any): Section | null {
@@ -108,37 +91,6 @@ function sectionNews(ithome: any): Section | null {
   if (!ithome || !Array.isArray(ithome.articles)) return null;
   const first = ithome.articles.find((x: any) => x && x.title);
   return first ? { kind: "news", items: [{ title: first.title, url: first.url || "" }] } : null;
-}
-
-function sectionAiUsage(aiUsage: any): Section | null {
-  if (!aiUsage || !aiUsage.providers || typeof aiUsage.providers !== "object") return null;
-  const items: AiUsageItem[] = [];
-  for (const [provider, snap] of Object.entries(aiUsage.providers) as [string, any][]) {
-    if (
-      snap && typeof snap.percent === "number" &&
-      snap.percent > AI_USAGE_THRESHOLD_PCT
-    ) {
-      items.push({ provider, percent: snap.percent });
-      if (items.length >= AI_USAGE_CAP) break;
-    }
-  }
-  return items.length ? { kind: "ai_usage", items } : null;
-}
-
-/**
- * v3.1: AI 榜单异动 — 读 arena 磁盘缓存最新两份快照 diff (纯读, 无网络).
- * state 里没有对应键: 数据源是 ai-leaderboard-cache/ 目录, 直接从 cache 模块拿.
- */
-function sectionAiMovers(): Section | null {
-  const { computeAiMovers } = require("./ai-movers.ts");
-  const payload = computeAiMovers({ maxItems: AI_MOVERS_CAP });
-  const items: AiMoverItem[] = Array.isArray(payload && payload.items)
-    ? payload.items.filter(
-        (it: any) => it && it.model && it.board &&
-          (it.is_new ? typeof it.to === "number" : typeof it.from === "number" && typeof it.to === "number"),
-      )
-    : [];
-  return items.length ? { kind: "ai_movers", items } : null;
 }
 
 /**
@@ -173,12 +125,6 @@ function lineFor(s: Section): string | null {
       return `• 热搜: ${truncate(first.title, 50)}`;
     case "news":
       return `• 新闻: ${truncate(first.title, 50)}`;
-    case "ai_usage":
-      return `• AI 用量: ${first.provider} ${first.percent}%`;
-    case "ai_movers":
-      return first.is_new
-        ? `• AI 榜单: ${first.model} 新上榜 (${first.board}榜 #${first.to})`
-        : `• AI 榜单: ${first.model} ${first.board}榜 #${first.from}→#${first.to}`;
     case "github_releases":
       return `• GitHub: ${first.name} ${first.latest_version}`;
     default:
@@ -194,8 +140,7 @@ type AggregateResult = {
 
 /**
  * Pure aggregator.
- * @param state  shape: {apps, wechatHot, ithome_news, ai_usage, github_releases_digest}
- *                — ai_movers 不走 state, 直接读 ai-leaderboard 磁盘缓存
+ * @param state  shape: {apps, wechatHot, ithome_news, github_releases_digest}
  * @param opts
  * @param opts.subscribed  v3.0 alpha: subset of SECTION_ORDER. undefined/empty → 全选 (向后兼容)
  */
@@ -215,8 +160,6 @@ export function aggregate(
     () => sectionUpdates(s.apps),
     () => sectionHot(s.wechatHot),
     () => sectionNews(s.ithome_news),
-    () => sectionAiUsage(s.ai_usage),
-    () => sectionAiMovers(),
     () => sectionGithubReleases(s.github_releases_digest),
   ];
 

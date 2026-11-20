@@ -96,13 +96,12 @@ ${PULSE_URI_CHEATSHEET}
 0. pulse_open — params: { "href": "pulse://..." }
 1. navigate — params: { "nav", "route"?, "subTab"? }
 2. open_search / open_settings / open_digest / open_reminders
-3. query_apps / query_digest / query_leaderboard
-4. query_github / query_ai_usage / query_reminders / query_movies / query_concerts
+3. query_apps / query_digest
+4. query_github / query_reminders
 5. search / list_nav / open_search_result
 6. upgrade_app / bulk_upgrade_all / trigger_check / create_reminder（需确认）
 7. interpret_finance / summarize_ithome
-8. open_movie_detail / open_finance_article / open_ithome_article
-9. open_concerts / add_concert_watch / remove_concert_watch / refresh_concerts
+8. open_finance_article / open_ithome_article
 
 导航模块：
 ${NAV_LIST}

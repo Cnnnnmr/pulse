@@ -22,7 +22,6 @@ import { BriefingSettings } from "../briefing/BriefingSettings.tsx";
 import {
   IconBell,
   IconClock,
-  IconFilm,
   IconLock,
   IconPalette,
   IconShare,
@@ -199,125 +198,6 @@ async function handleImport() {
   }
 }
 
-function TmdbSettingsSection() {
-  const [draft, setDraft] = useState("");
-  const [reveal, setReveal] = useState(false);
-  const [source, setSource] = useState("");
-  const hasSaved = draft.trim().length > 0;
-
-  useEffect(() => {
-    let alive = true;
-    window.api
-      ?.moviesTmdbKeyGet?.()
-      .then((r) => {
-        if (!alive || !r || !r.ok) return;
-        setDraft(r.key || "");
-        setSource(r.source || "");
-      })
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, []);
-
-  const onSave = async () => {
-    const v = draft.trim();
-    if (!v) return;
-    const res = await window.api.moviesTmdbKeySet(v);
-    if (res && !res.ok) {
-      showToast("保存失败：系统加密不可用，已拒绝明文保存", "error", 3200);
-      return;
-    }
-    setSource("vault");
-    showToast("TMDB API Key 已加密保存", "success", 2000);
-  };
-  const onClear = async () => {
-    setDraft("");
-    await window.api.moviesTmdbKeySet("");
-    const r = await window.api.moviesTmdbKeyGet();
-    setDraft((r && r.key) || "");
-    setSource((r && r.source) || "");
-    showToast("已清除 TMDB Key", "info", 2000);
-  };
-
-  const openTmdb = (e: Event) => {
-    e.preventDefault();
-    window.api?.openUrl?.("https://www.themoviedb.org/settings/api");
-  };
-
-  return (
-    <section class="settings-card" aria-labelledby="settings-tmdb-title">
-      <h3 class="settings-card__title" id="settings-tmdb-title">
-        <IconFilm size={18} />
-        电影 · TMDB API Key
-      </h3>
-      <p class="settings-card__intro">
-        香港 / 澳门片单与详情需要此 Key。申请免费 Developer Key。
-        {source === "env"
-          ? " 当前来自 .env。"
-          : source === "vault"
-            ? " 当前来自加密存储。"
-            : source === "settings"
-              ? " 当前来自本机设置。"
-              : ""}
-      </p>
-      <div class="settings-row">
-        <div class="settings-row__label-block">
-          <span class="settings-row__label">API Key</span>
-          <span class="settings-row__hint">
-            {hasSaved
-              ? "已加密保存。"
-              : "尚未配置，港澳片单可能不可用。"}
-          </span>
-        </div>
-        <div class="settings-row__buttons github-token-actions">
-          <div class="github-token-input-wrap">
-            <input
-              class="github-token-input"
-              type={reveal ? "text" : "password"}
-              value={draft}
-              placeholder="TMDB API Key"
-              autocomplete="off"
-              spellcheck={false}
-              onInput={(e: any) => setDraft(e.currentTarget.value)}
-            />
-            <button
-              type="button"
-              class="settings-btn settings-btn--ghost github-token-reveal"
-              onClick={() => setReveal(!reveal)}
-              aria-label={reveal ? "隐藏密钥" : "显示密钥"}
-            >
-              {reveal ? "隐藏" : "显示"}
-            </button>
-          </div>
-          <button
-            type="button"
-            class="settings-btn settings-btn--primary"
-            onClick={onSave}
-            disabled={draft.trim().length === 0}
-          >
-            保存
-          </button>
-          <button
-            type="button"
-            class="settings-btn settings-btn--danger-ghost"
-            onClick={onClear}
-            disabled={!hasSaved && source !== "settings" && source !== "vault"}
-          >
-            清除
-          </button>
-        </div>
-      </div>
-      <p class="settings-card__intro" style="margin: 12px 0 0">
-        没有 Key？在{" "}
-        <a href="https://www.themoviedb.org/settings/api" class="settings-link" onClick={openTmdb}>
-          TMDB API 设置页
-        </a>{" "}
-        申请（选 Developer，用 API Key 不是 Access Token）。
-      </p>
-    </section>
-  );
-}
 
 /**
  * GitHub 收录 — 访问令牌配置。
@@ -887,8 +767,6 @@ export function SettingsPage() {
                 </div>
               </div>
             </section>
-
-            <TmdbSettingsSection />
 
             <PulseAboutSection />
 

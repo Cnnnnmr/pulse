@@ -16,16 +16,12 @@ export type DigestKind =
   | "updates"
   | "hot"
   | "news"
-  | "ai_usage"
-  | "ai_movers"
   | "github_releases";
 
 export const DIGEST_KIND_ORDER: DigestKind[] = [
   "updates",
   "hot",
   "news",
-  "ai_usage",
-  "ai_movers",
   "github_releases",
 ];
 
@@ -33,8 +29,6 @@ export const DIGEST_KIND_LABEL: Record<DigestKind, string> = {
   updates: "可升级应用",
   hot: "微博热搜",
   news: "IT 新闻",
-  ai_usage: "AI 用量预警",
-  ai_movers: "AI 榜单异动",
   github_releases: "GitHub 收录更新",
 };
 

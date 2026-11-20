@@ -30,14 +30,9 @@ export function getChatSuggestions(activeNav: string): string[] {
     case "home":
       return [
         DIGEST_QUERY_PROMPT,
-        "最近有什么热映电影？",
         "我有什么提醒？",
         ...base,
       ];
-    case "movies":
-      return ["最近有什么热映电影？", "即将上映有哪些？", "打开电影页", ...base];
-    case "concerts":
-      return ["我监控的演出票价怎样？", "有哪些演出在盯价？", "打开演出页", ...base];
     default:
       return [
         DIGEST_QUERY_PROMPT,

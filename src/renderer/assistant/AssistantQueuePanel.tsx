@@ -9,13 +9,11 @@ import {
   IconChevronDown,
   IconGithub,
   IconPackage,
-  IconTag,
 } from "../components/icons.tsx";
 import { results } from "../store/check-store.ts";
 import { executeRendererAction } from "./assistant-actions.ts";
 import {
   ackProactiveSignals,
-  buildConcertDropSystemMessage,
   buildGithubUpdateSystemMessage,
   proactiveReadRevision,
   unseenAppUpdateCount,
@@ -48,18 +46,16 @@ function readSystemItems(
   return (items || []).map((item, index) => ({
     id: `${kind}-${index}-${item.text}`,
     text: item.text,
-    meta: kind === "concert" ? "演出票价下降" : "有新 release",
+    meta: "有新 release",
     action: item.action,
   }));
 }
 
 export function getAssistantQueueGroups(): AssistantQueueGroup[] {
   void proactiveReadRevision.value;
-  const concertMessage = buildConcertDropSystemMessage();
   const githubMessage = buildGithubUpdateSystemMessage();
   return buildAssistantQueueGroups({
     apps: unseenAppUpdateCount() > 0 ? readPendingApps() : [],
-    concerts: readSystemItems("concert", concertMessage?.systemItems),
     github: readSystemItems("github", githubMessage?.systemItems),
   });
 }
@@ -71,13 +67,11 @@ function actionLabel(item: AssistantQueueItem): string {
 
 function groupIcon(kind: AssistantQueueKind) {
   if (kind === "apps") return IconBell;
-  if (kind === "concert") return IconTag;
   return IconGithub;
 }
 
 function itemIcon(kind: AssistantQueueKind) {
   if (kind === "apps") return IconPackage;
-  if (kind === "concert") return IconTag;
   return IconGithub;
 }
 

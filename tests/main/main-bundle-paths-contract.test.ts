@@ -87,14 +87,6 @@ const LITERALS = [
     rewrittenLiteral: `join(__dirname, "..", "..", "index.html")`,
     resolved: ["..", "..", "index.html"],
   },
-  // #6 SAMPLE_PATH (ai-leaderboard/sample.js) → repo/src/main/ai-leaderboard/sample.json
-  {
-    label: "SAMPLE_PATH",
-    detectPattern: `join\\(__dirname, "sample.json"\\)`,
-    preRewriteLiteral: `join(__dirname, "sample.json")`,
-    rewrittenLiteral: `join(__dirname, "..", "..", "src", "main", "ai-leaderboard", "sample.json")`,
-    resolved: ["..", "..", "src", "main", "ai-leaderboard", "sample.json"],
-  },
   // #7 workerScript (index.js) → repo/dist/workers/detect-worker.js (multi-line no-op)
   {
     label: "workerScript",
@@ -107,7 +99,6 @@ const LITERALS = [
 
 const MUST_EXIST_PATHS = [
   ["assets"],
-  ["src", "main", "ai-leaderboard", "sample.json"],
   ["dist", "workers", "detect-worker.js"],
 ];
 

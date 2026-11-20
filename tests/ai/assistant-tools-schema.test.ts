@@ -11,11 +11,11 @@ describe("assistant-tools-schema", () => {
   it("defines upgrade_app and all tools have schemas", () => {
     expect(TOOL_NAMES.has("upgrade_app")).toBe(true);
     expect(TOOL_NAMES.has("query_funds")).toBe(false); // v3.4 已移除
-    expect(TOOL_NAMES.has("query_movies")).toBe(true);
+    expect(TOOL_NAMES.has("query_movies")).toBe(false); // v3.5 已移除
     expect(TOOL_NAMES.has("interpret_finance")).toBe(true);
-    expect(ASSISTANT_TOOL_DEFS.length).toBeGreaterThanOrEqual(31);
-    expect(TOOL_NAMES.has("add_concert_watch")).toBe(true);
-    expect(TOOL_NAMES.has("query_concerts")).toBe(true);
+    expect(ASSISTANT_TOOL_DEFS.length).toBeGreaterThanOrEqual(20);
+    expect(TOOL_NAMES.has("add_concert_watch")).toBe(false); // v3.5 已移除
+    expect(TOOL_NAMES.has("query_concerts")).toBe(false); // v3.5 已移除
     expect(ASSISTANT_TOOL_DEFS[0].name).toBe("pulse_open");
     for (const t of ASSISTANT_TOOL_DEFS) {
       expect(t.name).toBeTruthy();
@@ -35,7 +35,7 @@ describe("assistant-tools-schema", () => {
     // 合法调用
     expect(validateToolCall("query_apps", {}).valid).toBe(true);
     expect(validateToolCall("search", { q: "基金" }).valid).toBe(true);
-    expect(validateToolCall("navigate", { nav: "movies" }).valid).toBe(true);
+    expect(validateToolCall("navigate", { nav: "github" }).valid).toBe(true);
     // 未知 / 非字符串 tool 名
     expect(validateToolCall("no_such_tool", {}).valid).toBe(false);
     expect(validateToolCall(123, {}).valid).toBe(false);
@@ -45,7 +45,7 @@ describe("assistant-tools-schema", () => {
     // enum 越界
     expect(validateToolCall("navigate", { nav: "home", route: "bogus" }).valid).toBe(false);
     // 类型不符
-    expect(validateToolCall("query_leaderboard", { limit: "5" }).valid).toBe(false);
-    expect(validateToolCall("query_leaderboard", { limit: 5 }).valid).toBe(true);
+    expect(validateToolCall("query_leaderboard", { limit: "5" }).valid).toBe(false); // v3.5 工具已删 → 未知 tool
+    expect(validateToolCall("create_reminder", { title: 123 }).valid).toBe(false);
   });
 });

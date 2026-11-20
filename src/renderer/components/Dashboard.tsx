@@ -44,7 +44,7 @@ export interface AttentionItem {
   onClick: () => void;
 }
 
-/** ctx → 关注项. 排序: 应用更新 > GitHub release > 资讯 > AI 用量预警. */
+/** ctx → 关注项. 排序: 应用更新 > GitHub release > 资讯. */
 export function buildAttentionItems(ctx: any): AttentionItem[] {
   const items: AttentionItem[] = [];
 
@@ -87,19 +87,6 @@ export function buildAttentionItems(ctx: any): AttentionItem[] {
       value: `${newsUnread} 条未读`,
       tone: "info",
       onClick: () => selectNav("news"),
-    });
-  }
-
-  const provider = ctx?.aiUsageActiveProvider;
-  const snap = ctx?.aiUsageSnapshot?.[provider];
-  const w = snap?.windows?.weekly ?? snap?.windows?.["5h"] ?? null;
-  if (w?.usedPercent != null && w.usedPercent >= 80) {
-    items.push({
-      key: "ai-usage",
-      label: "AI 用量",
-      value: `已用 ${Math.round(w.usedPercent)}%`,
-      tone: "alert",
-      onClick: () => selectNav("ai-usage"),
     });
   }
 

@@ -60,16 +60,16 @@ describe("assistant-ui-trace", () => {
   });
 
   it("captureEvalCandidateFromDownvote persists to localStorage", () => {
-    const pipeline = analyzeUiActionPipeline("八仙!", [], {
-      activeNav: "movies",
+    const pipeline = analyzeUiActionPipeline("打开应用列表", [], {
+      activeNav: "versions",
       assistantText: "已经为你打开详情",
     });
     const candidate = captureEvalCandidateFromDownvote({
-      userText: "八仙!",
+      userText: "打开应用列表",
       assistantText: "已经为你打开详情",
       modelActions: [],
       pipeline,
-      activeNav: "movies",
+      activeNav: "versions",
       ts: 123,
     });
     expect(candidate).not.toBeNull();

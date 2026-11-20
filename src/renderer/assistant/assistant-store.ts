@@ -286,7 +286,7 @@ export function dismissProactiveSystemKind(kind: string) {
 }
 
 export function ackProactiveHintAction(id: string) {
-  if (id === "concert" || id === "apps" || id === "github") {
+  if (id === "apps" || id === "github") {
     ackProactiveKind(id);
   }
   chatProactiveHint.value = buildProactiveHint();

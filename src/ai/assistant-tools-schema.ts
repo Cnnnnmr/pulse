@@ -32,7 +32,7 @@ export const ASSISTANT_TOOL_DEFS: Array<{
       href: {
         type: "string",
         description:
-          "pulse:// URI，如 pulse://nav/versions、pulse://movies/detail?title=八仙、pulse://overlay/search",
+          "pulse:// URI，如 pulse://nav/versions、pulse://overlay/search",
       },
     }, ["href"]),
   },
@@ -77,16 +77,8 @@ export const ASSISTANT_TOOL_DEFS: Array<{
   {
     name: "query_digest",
     description:
-      `查询${DIGEST_UI_TITLE}：汇总今日变化（应用可升级、微博热搜、IT 头条、AI 用量）。用户说要点/早报/日报/今天有什么变化时用；不是单独拉新闻列表`,
+      `查询${DIGEST_UI_TITLE}：汇总今日变化（应用可升级、微博热搜、IT 头条）。用户说要点/早报/日报/今天有什么变化时用；不是单独拉新闻列表`,
     parameters: obj({}),
-  },
-  {
-    name: "query_leaderboard",
-    description: "查询 AI 模型榜单排名",
-    parameters: obj({
-      category: { type: "string", enum: ["text", "vision", "code"] },
-      limit: { type: "number" },
-    }),
   },
   {
     name: "open_search_result",
@@ -111,11 +103,6 @@ export const ASSISTANT_TOOL_DEFS: Array<{
   {
     name: "query_github",
     description: "查询已收录 GitHub 项目及新版本",
-    parameters: obj({}),
-  },
-  {
-    name: "query_ai_usage",
-    description: "查询 AI 编程套餐用量（Minimax / GLM）",
     parameters: obj({}),
   },
   {
@@ -158,14 +145,6 @@ export const ASSISTANT_TOOL_DEFS: Array<{
     }),
   },
   {
-    name: "open_movie_detail",
-    description: "打开电影详情页（场次/简介）",
-    parameters: obj({
-      title: { type: "string", description: "片名关键词，如 八仙" },
-      movieId: { type: "string", description: "电影 id（已知时优先）" },
-    }),
-  },
-  {
     name: "open_finance_article",
     description: "打开财经新闻文章详情",
     parameters: obj({
@@ -180,47 +159,6 @@ export const ASSISTANT_TOOL_DEFS: Array<{
       title: { type: "string", description: "标题关键词" },
       id: { type: "string", description: "文章 id" },
     }),
-  },
-  {
-    name: "query_movies",
-    description: "查询热映/即将上映电影片单",
-    parameters: obj({
-      mode: {
-        type: "string",
-        enum: ["now", "coming", "all"],
-        description: "热映 / 待映 / 全部",
-      },
-    }),
-  },
-  {
-    name: "query_concerts",
-    description: "查询已监控演出/演唱会的票价与场次",
-    parameters: obj({}),
-  },
-  {
-    name: "open_concerts",
-    description: "打开演出票价监控页面",
-    parameters: obj({}),
-  },
-  {
-    name: "add_concert_watch",
-    description: "添加票牛/摩天轮/更多票链接到演出监控",
-    parameters: obj({
-      url: { type: "string", description: "演出详情页 URL" },
-    }, ["url"]),
-  },
-  {
-    name: "remove_concert_watch",
-    description: "从演出监控列表移除一场演出",
-    parameters: obj({
-      id: { type: "string", description: "watch id" },
-      title: { type: "string", description: "演出标题关键词" },
-    }),
-  },
-  {
-    name: "refresh_concerts",
-    description: "刷新已监控演出的票价与场次数据",
-    parameters: obj({}),
   },
   {
     name: "remember_fact",

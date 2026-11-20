@@ -10,8 +10,6 @@ import type { AssistantAction } from "./assistant-prompt";
 import { MAIN_PROCESS_TOOLS } from "./assistant-prompt";
 import * as stateStore from "../main/state-store";
 import { aggregate } from "../main/digest/aggregate";
-import { pickPrimaryWindow } from "../ai-usage/derive";
-import { getLeaderboard } from "../main/ai-leaderboard/index";
 import {
   getQueryCache,
   queryCacheKey,
@@ -21,8 +19,6 @@ import * as remindersMod from "../main/reminders";
 import {
   runInterpretFinance,
   runSummarizeIthome,
-  runQueryMovies,
-  runQueryConcerts,
 } from "./assistant-interpret-tools";
 import { addMemory, removeMemory, listMemory } from "./assistant-memory";
 
@@ -166,53 +162,6 @@ function summarizeDigest(): ToolResult {
   };
 }
 
-async function summarizeLeaderboard(
-  params: Record<string, unknown>,
-): Promise<ToolResult> {
-  const category =
-    typeof params.category === "string" ? params.category : "text";
-  const limit =
-    typeof params.limit === "number" && params.limit > 0
-      ? Math.min(params.limit, 10)
-      : 5;
-  try {
-    const r = await getLeaderboard({
-      category,
-      dimension: "elo",
-      sources: { arena: true },
-      force: false,
-    });
-    const items = (r && r.items ? r.items : []).slice(0, limit);
-    if (items.length === 0) {
-      return {
-        tool: "query_leaderboard",
-        ok: true,
-        summary: "暂无榜单数据，请稍后在 AI 榜单页刷新。",
-      };
-    }
-    const cards = items.map((it: any, i: number) => ({
-      label: `#${i + 1} ${it.name || it.id}`,
-      meta: it.vendor || (it.score != null ? String(it.score) : ""),
-      action: { tool: "navigate", params: { nav: "ai-leaderboard" } },
-    }));
-    const summary = cards
-      .map((c: ToolCardItem, i: number) => `${i + 1}. ${c.label}${c.meta ? ` (${c.meta})` : ""}`)
-      .join("\n");
-    return {
-      tool: "query_leaderboard",
-      ok: true,
-      summary: `AI 榜单 Top ${items.length}（${category}）：\n${summary}`,
-      items: cards,
-    };
-  } catch (err: any) {
-    return {
-      tool: "query_leaderboard",
-      ok: false,
-      summary: err instanceof Error ? err.message : String(err),
-    };
-  }
-}
-
 async function runSearch(
   params: Record<string, unknown>,
   searchIndex: any,
@@ -295,46 +244,6 @@ function summarizeGithub(
   return { tool: "query_github", ok: true, summary, items };
 }
 
-function summarizeAiUsage(): ToolResult {
-  const providers = ["minimax", "glm", "codex"] as const;
-  const lines: string[] = [];
-  const items: ToolCardItem[] = [];
-  for (const pid of providers) {
-    const snap = stateStore.loadAiUsageSnapshotProvider
-      ? stateStore.loadAiUsageSnapshotProvider(pid)
-      : null;
-    const label =
-      pid === "glm" ? "GLM (智谱)" : pid === "codex" ? "Codex" : "Minimax";
-    if (!snap) {
-      lines.push(`${label}: 未配置或无数据`);
-      continue;
-    }
-    // codex business 账号没有 5h 窗口, 主约束是月度 credit 池 → 按主窗口兜底.
-    const primary = pickPrimaryWindow(snap);
-    const wk = snap.windows?.week || snap.windows?.["7d"];
-    const parts: string[] = [];
-    if (primary && typeof primary.window.usedPercent === "number") {
-      const name = primary.key === "monthly" ? "本月" : "5h";
-      parts.push(`${name} ${primary.window.usedPercent}%`);
-    }
-    if (wk && typeof wk.usedPercent === "number") {
-      parts.push(`周 ${wk.usedPercent}%`);
-    }
-    lines.push(`${label}: ${parts.join("，") || "已同步"}`);
-    items.push({
-      label,
-      meta: parts.join(" · ") || "查看详情",
-      action: { tool: "navigate", params: { nav: "ai-usage" } },
-    });
-  }
-  return {
-    tool: "query_ai_usage",
-    ok: true,
-    summary: lines.join("\n"),
-    items,
-  };
-}
-
 function fmtTriggerAt(ms: unknown): string {
   if (typeof ms !== "number" || !Number.isFinite(ms)) return "";
   try {
@@ -411,8 +320,6 @@ export async function executeMainTool(
       return listNav();
     case "query_digest":
       return cached(() => summarizeDigest());
-    case "query_leaderboard":
-      return summarizeLeaderboard(action.params);
     case "search":
       if (!deps.searchIndex) {
         return { tool: "search", ok: false, summary: "搜索索引未初始化" };
@@ -420,18 +327,12 @@ export async function executeMainTool(
       return runSearch(action.params, deps.searchIndex);
     case "query_github":
       return summarizeGithub(deps.pageData);
-    case "query_ai_usage":
-      return summarizeAiUsage();
     case "query_reminders":
       return summarizeReminders();
     case "interpret_finance":
       return runInterpretFinance(action.params, deps.pageData);
     case "summarize_ithome":
       return runSummarizeIthome(action.params, deps.pageData);
-    case "query_movies":
-      return runQueryMovies(action.params);
-    case "query_concerts":
-      return runQueryConcerts();
     case "remember_fact": {
       const fact =
         typeof action.params.fact === "string" ? action.params.fact.trim() : "";

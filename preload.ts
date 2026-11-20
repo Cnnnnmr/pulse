@@ -2,7 +2,6 @@ import { contextBridge, ipcRenderer } from "electron";
 import type { IpcRendererEvent } from "electron";
 import type { Callback, PlatformInfo, Unsubscribe } from "./src/shared/preload-types";
 import type {
-  AiLeaderboardApiContract,
   AppInfoApiContract,
   AiPromptsApiContract,
   AiSessionsApiContract,
@@ -37,10 +36,8 @@ import type {
   VaultApiContract,
   UpdateCheckApiContract,
   VersionsApiContract,
-  AiUsageApiContract,
   DigestApiContract,
   DigestOpenPayload,
-  AiUsageUpdatedPayload,
   DiagnosticsApiContract,
   ErrorAppendedPayload,
   ConfigPortabilityApiContract,
@@ -63,8 +60,6 @@ import type {
   ThemeChangedPayload,
   WechatHotApiContract,
   WechatHotPayload,
-  MoviesPayload,
-  ConcertsPayload,
   WatchlistApiContract,
   IpcChannelMap,
 } from "./src/shared/ipc-contracts";
@@ -272,16 +267,7 @@ export const api = {
     return () => ipcRenderer.removeListener("theme:changed", handler);
   },
 
-  // v2.13 AI 用量 (Minimax coding plan)
-  aiUsageGetCached: () => invokeChannel("ai-usage:get-cached"),
-  aiUsageFetch: (opts: IpcChannelMap["ai-usage:fetch"]["args"][0]) =>
-    invokeChannel("ai-usage:fetch", opts),
-  aiUsageAlertPrefsGet: () => invokeChannel("ai-usage:alert-prefs:get"),
-  aiUsageAlertPrefsSet: (
-    patch: IpcChannelMap["ai-usage:alert-prefs:set"]["args"][0],
-  ) => invokeChannel("ai-usage:alert-prefs:set", patch),
-  onAiUsageUpdated: (cb: Callback<AiUsageUpdatedPayload>) =>
-    subscribe("ai-usage-updated", cb),
+  // v2.13 AI 用量 bridges 已随 ai-usage 模块移除 (v3.5)
   onSidenavBadge: (cb: Callback<SidenavBadgePayload>) =>
     subscribe("sidenav:badge", cb),
 
@@ -398,48 +384,7 @@ export const api = {
     return () => ipcRenderer.removeListener("wechat-hot:updated", handler);
   },
 
-  // 电影模块（热映 / 即将上映 / 详情）
-  moviesLoad: () => invokeChannel("movies:load"),
-  moviesRefresh: (cityId?: IpcChannelMap["movies:refresh"]["args"][0]) =>
-    invokeChannel("movies:refresh", cityId),
-  moviesDetail: (movieId: IpcChannelMap["movies:detail"]["args"][0]) =>
-    invokeChannel("movies:detail", movieId),
-  moviesTmdbKeyGet: () => invokeChannel("movies:tmdb-key-get"),
-  moviesTmdbKeySet: (key: IpcChannelMap["movies:tmdb-key-set"]["args"][0]) =>
-    invokeChannel("movies:tmdb-key-set", key),
-  moviesWatchlistList: () => invokeChannel("movies:watchlist-list"),
-  moviesWatchlistToggle: (input: IpcChannelMap["movies:watchlist-toggle"]["args"][0]) =>
-    invokeChannel("movies:watchlist-toggle", input),
-  moviesCinemas: (input: IpcChannelMap["movies:cinemas"]["args"][0]) =>
-    invokeChannel("movies:cinemas", input),
-  moviesCinemaShows: (input: IpcChannelMap["movies:cinema-shows"]["args"][0]) =>
-    invokeChannel("movies:cinema-shows", input),
-  moviesCinemaFilters: (input: IpcChannelMap["movies:cinema-filters"]["args"][0]) =>
-    invokeChannel("movies:cinema-filters", input),
-  onMoviesUpdated: (cb: Callback<MoviesPayload>) => {
-    const handler = (_evt: IpcRendererEvent, data: unknown) =>
-      cb(data as MoviesPayload);
-    ipcRenderer.on("movies:updated", handler);
-    return () => ipcRenderer.removeListener("movies:updated", handler);
-  },
-
-  // 演出票监控（票牛 + 摩天轮场次票价）
-  concertsLoad: () => invokeChannel("concerts:load"),
-  concertsRefresh: () => invokeChannel("concerts:refresh"),
-  concertsAdd: (input: IpcChannelMap["concerts:add"]["args"][0]) =>
-    invokeChannel("concerts:add", input),
-  concertsRemove: (id: IpcChannelMap["concerts:remove"]["args"][0]) =>
-    invokeChannel("concerts:remove", id),
-  concertsTiers: (input: IpcChannelMap["concerts:tiers"]["args"][0]) =>
-    invokeChannel("concerts:tiers", input),
-  concertsSetWatchedTiers: (input: IpcChannelMap["concerts:setWatchedTiers"]["args"][0]) =>
-    invokeChannel("concerts:setWatchedTiers", input),
-  onConcertsUpdated: (cb: Callback<ConcertsPayload>) => {
-    const handler = (_evt: IpcRendererEvent, data: unknown) =>
-      cb(data as ConcertsPayload);
-    ipcRenderer.on("concerts:updated", handler);
-    return () => ipcRenderer.removeListener("concerts:updated", handler);
-  },
+  // 电影/演出 bridges 已随 movies/concerts 模块移除 (v3.5)
 
   // IT之家新闻
   ithomeLoadNews: () => invokeChannel("ithome:load-news"),
@@ -558,19 +503,7 @@ export const api = {
   vaultDelete: (id: IpcChannelMap["vault:delete"]["args"][0]) =>
     invokeChannel("vault:delete", id),
 
-  // AI 榜单排名模块 (v2.82): 白名单双通道
-  getLeaderboard: (opts: IpcChannelMap["leaderboard:get"]["args"][0]) =>
-    invokeChannel("leaderboard:get", opts || {}),
-  refreshLeaderboard: (opts: IpcChannelMap["leaderboard:refresh"]["args"][0]) =>
-    invokeChannel("leaderboard:refresh", opts || {}),
-  rateBudget: () => invokeChannel("leaderboard:rate-budget"),
-  // SWR 后台刷新完成推送 — renderer 收到后静默重取，无需手动点刷新
-  onLeaderboardSourceUpdated: (cb: Callback<{ source: string }>) =>
-    subscribe("leaderboard:source-updated", cb),
-  // 2026-07-22: 工具栏「导出 CSV」→ 主进程 dialog.showSaveDialog + fs.writeFile
-  exportLeaderboardCsv: (
-    payload: IpcChannelMap["leaderboard:export-csv"]["args"][0],
-  ) => invokeChannel("leaderboard:export-csv", payload),
+  // AI 榜单 bridges 已随 ai-leaderboard 模块移除 (v3.5)
 
   // 财经新闻 + 行情 (P0): 7 个主通道 + 2 个推送订阅
   financeRefreshNews: (opts: IpcChannelMap["finance:refresh-news"]["args"][0]) =>
@@ -614,11 +547,9 @@ export const api = {
   CoreEventsApiContract &
   ConfigStateApiContract &
   ConfigPortabilityApiContract &
-  AiUsageApiContract &
   DiagnosticsApiContract &
   FinanceApiContract &
   IthomeApiContract &
-  AiLeaderboardApiContract &
   WechatHotApiContract &
   RecentApiContract &
   RemindersApiContract &

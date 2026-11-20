@@ -25,7 +25,7 @@ vi.mock("../../../src/renderer/assistant/assistant-action-handlers.ts", async (i
   return {
     ...actual,
     RENDERER_ACTION_HANDLERS: {
-      refresh_concerts: handlerFn,
+      open_search: handlerFn,
       upgrade_app: handlerFn,
     },
   };
@@ -44,7 +44,7 @@ beforeEach(() => {
 
 describe("executeRendererAction — 策略三态", () => {
   it("allow 档: 直接执行, 不弹确认", async () => {
-    await executeRendererAction({ tool: "refresh_concerts", params: {} } as Action);
+    await executeRendererAction({ tool: "open_search", params: {} } as Action);
 
     expect(handlerFn).toHaveBeenCalledTimes(1);
     expect(openConfirm).not.toHaveBeenCalled();
@@ -77,10 +77,10 @@ describe("executeRendererAction — 策略三态", () => {
   });
 
   it("deny 档: 拒绝执行并提示理由", async () => {
-    const original = TOOL_POLICY.refresh_concerts.risk;
-    TOOL_POLICY.refresh_concerts.risk = "deny";
+    const original = TOOL_POLICY.open_search.risk;
+    TOOL_POLICY.open_search.risk = "deny";
     try {
-      await executeRendererAction({ tool: "refresh_concerts", params: {} } as Action);
+      await executeRendererAction({ tool: "open_search", params: {} } as Action);
 
       expect(handlerFn).not.toHaveBeenCalled();
       expect(openConfirm).not.toHaveBeenCalled();
@@ -88,7 +88,7 @@ describe("executeRendererAction — 策略三态", () => {
       expect(msg).toContain("操作被拒绝");
       expect(type).toBe("error");
     } finally {
-      TOOL_POLICY.refresh_concerts.risk = original;
+      TOOL_POLICY.open_search.risk = original;
     }
   });
 

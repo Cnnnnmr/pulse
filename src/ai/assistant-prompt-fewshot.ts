@@ -24,24 +24,8 @@ export const ASSISTANT_FEW_SHOT_EXAMPLES: AssistantFewShotExample[] = [
     },
   },
   {
-    user: "八仙!",
-    action: {
-      tool: "pulse_open",
-      params: { href: "pulse://movies/detail?title=八仙" },
-    },
-    note: "pageEntities.selection.movie.id 存在时用 movieId，否则 title",
-  },
-  {
     user: "有哪些应用需要更新？",
     action: { tool: "query_apps", params: {} },
-  },
-  {
-    user: "需要",
-    priorAssistant: "要不要打开电影页面看看？",
-    action: {
-      tool: "pulse_open",
-      params: { href: "pulse://nav/movies" },
-    },
   },
   {
     user: DIGEST_QUERY_PROMPT,

@@ -1,6 +1,6 @@
 import type { AiChatAction } from "../../shared/ipc-contracts.ts";
 
-export type AssistantQueueKind = "apps" | "concert" | "github";
+export type AssistantQueueKind = "apps" | "github";
 
 export type AssistantQueueAppInput = {
   name: string;
@@ -39,7 +39,6 @@ export type AssistantQueueGroup = {
 
 type AssistantQueueInput = {
   apps: AssistantQueueAppInput[];
-  concerts: AssistantQueueSignalInput[];
   github: AssistantQueueSignalInput[];
 };
 
@@ -83,7 +82,6 @@ function buildSignalItems(
 
 export function buildAssistantQueueGroups({
   apps,
-  concerts,
   github,
 }: AssistantQueueInput): AssistantQueueGroup[] {
   const candidates: AssistantQueueGroup[] = [
@@ -91,11 +89,6 @@ export function buildAssistantQueueGroups({
       kind: "apps",
       label: "应用更新",
       items: buildAppItems(apps),
-    },
-    {
-      kind: "concert",
-      label: "演出票价下降",
-      items: buildSignalItems("concert", concerts, "演出票价下降"),
     },
     {
       kind: "github",

@@ -2,16 +2,12 @@
  * src/renderer/assistant/page-context.ts
  *
  * 收集当前页面上下文，注入 AI 助手 system prompt.
- * v3.4: invest (funds/stocks 诊断) 页面上下文已随投资模块移除.
+ * v3.4: invest 页面上下文已随投资模块移除.
+ * v3.5: leaderboard/movies/concerts 页面上下文已随对应模块移除.
  */
 import { activeNav } from "../nav/navStore.ts";
 import { currentRoute } from "../store/route-store.ts";
 import { apps, results } from "../store/check-store.ts";
-import {
-  activeView,
-  activeBoard,
-  items as leaderboardItems,
-} from "../ai-leaderboard/aiLeaderboardStore.ts";
 import {
   githubProjects,
   hasGithubUpdate,
@@ -24,11 +20,6 @@ import {
 import { DIGEST_UI_TITLE } from "../../shared/digest-labels.ts";
 import { financeSelectedId, financeList } from "../finance/financeStore.ts";
 import {
-  moviesNowPlaying,
-  moviesComing,
-  moviesSelectedId,
-} from "../movies/store.ts";
-import {
   ithomeSelectedArticleId,
 } from "../ithome/store.ts";
 import { newsSubTab } from "../news/newsStore.ts";
@@ -36,17 +27,11 @@ import {
   buildPageContextEntities,
   formatPageEntitiesForPrompt,
   type PageEntitySelection,
-  type PageVisibleMovie,
 } from "../../shared/page-context-structured.ts";
-import {
-  concertsWatches,
-  concertsSnapshots,
-} from "../concerts/store.ts";
 
 export type PageContextSnapshot = {
   activeNav: string;
   route: string;
-  leaderboard?: { view: string; board: string; top: string[] };
   digestPreview?: { date?: string; headlines: string[] };
   github?: {
     total: number;
@@ -65,9 +50,6 @@ export type PageContextSnapshot = {
   ithomeArticle?: { id: string; title?: string };
   newsSubTab?: string;
   selection?: PageEntitySelection;
-  visibleMovies?: PageVisibleMovie[];
-  moviesPreview?: { nowPlaying: string[]; coming: string[] };
-  concertsPreview?: string[];
 };
 
 export function collectPageContext(): PageContextSnapshot {
@@ -80,18 +62,6 @@ export function collectPageContext(): PageContextSnapshot {
 
   if (nav === "news") {
     ctx.newsSubTab = newsSubTab.value;
-  }
-
-  if (nav === "ai-leaderboard") {
-    const top = (leaderboardItems.value || [])
-      .slice(0, 5)
-      .map((it: any) => it?.name || it?.id || "?")
-      .filter(Boolean);
-    ctx.leaderboard = {
-      view: activeView.value,
-      board: activeBoard.value,
-      top,
-    };
   }
 
   if (nav === "news") {
@@ -132,59 +102,6 @@ export function collectPageContext(): PageContextSnapshot {
     if (iid) {
       ctx.ithomeArticle = { id: String(iid) };
       ctx.selection!.ithomeArticle = ctx.ithomeArticle;
-    }
-  }
-
-  if (nav === "movies") {
-    const allMovies = [
-      ...(moviesNowPlaying.value || []),
-      ...(moviesComing.value || []),
-    ];
-    const now = (moviesNowPlaying.value || [])
-      .slice(0, 6)
-      .map((m: { title?: string; name?: string }) =>
-        String(m?.title || m?.name || ""),
-      )
-      .filter(Boolean);
-    const coming = (moviesComing.value || [])
-      .slice(0, 6)
-      .map((m: { title?: string; name?: string }) =>
-        String(m?.title || m?.name || ""),
-      )
-      .filter(Boolean);
-    if (now.length > 0 || coming.length > 0) {
-      ctx.moviesPreview = { nowPlaying: now, coming };
-    }
-    ctx.visibleMovies = (moviesNowPlaying.value || [])
-      .slice(0, 10)
-      .map((m: { id?: string; title?: string; name?: string }, i: number) => ({
-        id: String(m?.id ?? ""),
-        title: String(m?.title || m?.name || ""),
-        index: i + 1,
-      }))
-      .filter((m) => m.id && m.title);
-    const selId = moviesSelectedId.value;
-    if (selId) {
-      const hit = allMovies.find(
-        (m: { id?: string }) => String(m?.id) === String(selId),
-      ) as { id?: string; title?: string; name?: string } | undefined;
-      ctx.selection!.movie = {
-        id: String(selId),
-        title: hit?.title || hit?.name ? String(hit.title || hit.name) : undefined,
-      };
-    }
-  }
-
-  if (nav === "concerts") {
-    const titles = (concertsWatches.value || [])
-      .slice(0, 6)
-      .map((w: { id?: string }) => {
-        const snap = w?.id ? concertsSnapshots.value?.[w.id] : null;
-        return snap?.title ? String(snap.title) : w?.id ? String(w.id) : "";
-      })
-      .filter(Boolean);
-    if (titles.length > 0) {
-      ctx.concertsPreview = titles;
     }
   }
 
@@ -248,14 +165,6 @@ export function collectPageContext(): PageContextSnapshot {
 
 export function formatPageContextForPrompt(ctx: PageContextSnapshot): string {
   const lines = [`activeNav=${ctx.activeNav}`, `route=${ctx.route}`];
-  if (ctx.leaderboard) {
-    lines.push(
-      `leaderboard: view=${ctx.leaderboard.view}, board=${ctx.leaderboard.board}` +
-        (ctx.leaderboard.top.length > 0
-          ? `, top: ${ctx.leaderboard.top.join(", ")}`
-          : ""),
-    );
-  }
   if (ctx.digestPreview) {
     const d = ctx.digestPreview;
     lines.push(
@@ -292,18 +201,6 @@ export function formatPageContextForPrompt(ctx: PageContextSnapshot): string {
       `financeArticle: ${ctx.financeArticle.title || ctx.financeArticle.id} (id=${ctx.financeArticle.id})`,
     );
   }
-  if (ctx.moviesPreview) {
-    const m = ctx.moviesPreview;
-    if (m.nowPlaying.length > 0) {
-      lines.push(`moviesNow: ${m.nowPlaying.slice(0, 4).join("、")}`);
-    }
-    if (m.coming.length > 0) {
-      lines.push(`moviesComing: ${m.coming.slice(0, 4).join("、")}`);
-    }
-  }
-  if (ctx.concertsPreview && ctx.concertsPreview.length > 0) {
-    lines.push(`concertsWatch: ${ctx.concertsPreview.slice(0, 4).join("、")}`);
-  }
   if (ctx.newsSubTab) {
     lines.push(`newsSubTab=${ctx.newsSubTab}`);
   }
@@ -315,7 +212,6 @@ export function formatPageContextForPrompt(ctx: PageContextSnapshot): string {
     route: ctx.route,
     newsSubTab: ctx.newsSubTab,
     selection: ctx.selection || {},
-    visibleMovies: ctx.visibleMovies,
   });
   lines.push(formatPageEntitiesForPrompt(entities));
   return lines.join("\n");
@@ -326,10 +222,6 @@ const NAV_LABELS: Record<string, string> = {
   versions: "版本检查",
   news: "资讯",
   github: "GitHub",
-  concerts: "演出",
-  movies: "电影",
-  "ai-leaderboard": "AI 榜单",
-  "ai-usage": "AI 用量",
 };
 
 /** 输入区旁展示的简短页面上下文标签 */

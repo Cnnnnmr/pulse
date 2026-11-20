@@ -93,19 +93,10 @@ describe("NavDrawer — 渲染门控", () => {
 describe("NavDrawer — section 过滤", () => {
   beforeEach(() => cleanup());
 
-  it("section=news → 渲染 news section 下 3 个 item (news/ai-leaderboard/github, v2.80 删 worldcup)", () => {
+  it("section=news → 渲染 news section 下 2 个 item (news/github, v3.5 删 ai-leaderboard)", () => {
     const { container } = render(<NavDrawer section="news" />);
     const items = container.querySelectorAll(".nav-drawer-item");
-    expect(items.length).toBe(3);
-  });
-
-  it("section=holdings → 渲染 1 个 item (ai-usage, v3.4 删 invest)", () => {
-    const { container } = render(<NavDrawer section="usage" />);
-    const items = container.querySelectorAll(".nav-drawer-item");
-    expect(items.length).toBe(1);
-    const keys = Array.from(items).map((it) => it.getAttribute("data-nav"));
-    expect(keys).toContain("ai-usage");
-    expect(keys).not.toContain("invest");
+    expect(items.length).toBe(2);
   });
 
   it("section=system → 渲染 4 个独立页面入口 (v3.2: +CLI 包)", () => {
@@ -180,13 +171,13 @@ describe("NavDrawer — header 计数", () => {
   it("header 显示 'N 项' 计数 (该 section 可见项数)", () => {
     const { container } = render(<NavDrawer section="news" />);
     const count = container.querySelector(".nav-drawer-count");
-    expect(count?.textContent).toBe("3 项");
+    expect(count?.textContent).toBe("2 项");
   });
 
   it("section 标题来自 NAV_SECTIONS 单一真源", () => {
-    const { container } = render(<NavDrawer section="usage" />);
+    const { container } = render(<NavDrawer section="news" />);
     const title = container.querySelector(".nav-drawer-title");
-    expect(title?.textContent).toBe("用量");
+    expect(title?.textContent).toBe("资讯");
   });
 });
 

@@ -486,46 +486,9 @@ const pushAiUsageFixture = `
   })();
 `;
 
-test("ai-usage tab — light theme baseline (UsageDashboard + UsageTrendChart)", async ({
-  page,
-}) => {
-  await page.emulateMedia({ colorScheme: "light" });
-  await page.addInitScript(() => {
-    try {
-      localStorage.setItem("app-theme-preference", "light");
-    } catch {}
-  });
-  await page.addInitScript(pushAiUsageFixture);
-  await page.goto("/");
-  await waitForShell(page);
-  await openAiUsagePanel(page);
-  await page.waitForSelector(".ai-usage-dashboard", { timeout: 15_000 });
-  // 等 SVG path + brush + tooltip 状态稳定
-  await page.waitForTimeout(1200);
-  await expect(page).toHaveScreenshot("ai-usage-tab-light.png", {
-    fullPage: false,
-  });
-});
+;
 
-test("ai-usage tab — dark theme baseline (跟随主站 data-theme=dark)", async ({
-  page,
-}) => {
-  await page.emulateMedia({ colorScheme: "dark" });
-  await page.addInitScript(() => {
-    try {
-      localStorage.setItem("app-theme-preference", "dark");
-    } catch {}
-  });
-  await page.addInitScript(pushAiUsageFixture);
-  await page.goto("/");
-  await waitForShell(page);
-  await openAiUsagePanel(page);
-  await page.waitForSelector(".ai-usage-dashboard", { timeout: 15_000 });
-  await page.waitForTimeout(1200);
-  await expect(page).toHaveScreenshot("ai-usage-tab-dark.png", {
-    fullPage: false,
-  });
-});
+;
 
 /* ───────────────────────────────────────────────────────────
    AI Coding 用量 dashboard — Fallback (公开 API only, 401 fallback)
@@ -592,45 +555,9 @@ const pushAiUsageFallbackFixture = `
   })();
 `;
 
-test("ai-usage tab — fallback (公开 API only) light baseline", async ({
-  page,
-}) => {
-  await page.emulateMedia({ colorScheme: "light" });
-  await page.addInitScript(() => {
-    try {
-      localStorage.setItem("app-theme-preference", "light");
-    } catch {}
-  });
-  await page.addInitScript(pushAiUsageFallbackFixture);
-  await page.goto("/");
-  await waitForShell(page);
-  await openAiUsagePanel(page);
-  await page.waitForSelector(".ai-usage-dashboard-banner", { timeout: 15_000 });
-  await page.waitForTimeout(1000);
-  await expect(page).toHaveScreenshot("ai-usage-tab-fallback-light.png", {
-    fullPage: false,
-  });
-});
+;
 
-test("ai-usage tab — fallback (公开 API only) dark baseline", async ({
-  page,
-}) => {
-  await page.emulateMedia({ colorScheme: "dark" });
-  await page.addInitScript(() => {
-    try {
-      localStorage.setItem("app-theme-preference", "dark");
-    } catch {}
-  });
-  await page.addInitScript(pushAiUsageFallbackFixture);
-  await page.goto("/");
-  await waitForShell(page);
-  await openAiUsagePanel(page);
-  await page.waitForSelector(".ai-usage-dashboard-banner", { timeout: 15_000 });
-  await page.waitForTimeout(1000);
-  await expect(page).toHaveScreenshot("ai-usage-tab-fallback-dark.png", {
-    fullPage: false,
-  });
-});
+;
 
 /* ───────────────────────────────────────────────────────────
    AI Coding 用量 dashboard — GLM provider (z.ai 新 UI)
@@ -694,47 +621,6 @@ const pushAiUsageGlmFixture = `
   })();
 `;
 
-test("ai-usage tab — GLM (z.ai) light baseline", async ({ page }) => {
-  await page.emulateMedia({ colorScheme: "light" });
-  await page.addInitScript(() => {
-    try {
-      localStorage.setItem("app-theme-preference", "light");
-    } catch {}
-  });
-  await page.addInitScript(pushAiUsageGlmFixture);
-  await page.goto("/");
-  await waitForShell(page);
-  await openAiUsagePanel(page);
-  // 切到 GLM tab (默认 minimax, GLM 数据不会渲染)
-  await page.waitForSelector(".ai-usage-tab", { timeout: 5_000 });
-  const glmTab = page.locator(".ai-usage-tab", { hasText: "GLM" }).first();
-  await glmTab.click();
-  // ponytail: 等 plan-badge 出现 (dashboard 跟着), 不等 .ai-usage-dashboard 单独 — 切 tab 时
-  // Preact 可能短暂 unmount, visible 检测会重置计时
-  await page.waitForSelector(".ai-usage-plan-badge", { timeout: 15_000 });
-  await page.waitForTimeout(1000);
-  await expect(page).toHaveScreenshot("ai-usage-tab-glm-light.png", {
-    fullPage: false,
-  });
-});
+;
 
-test("ai-usage tab — GLM (z.ai) dark baseline", async ({ page }) => {
-  await page.emulateMedia({ colorScheme: "dark" });
-  await page.addInitScript(() => {
-    try {
-      localStorage.setItem("app-theme-preference", "dark");
-    } catch {}
-  });
-  await page.addInitScript(pushAiUsageGlmFixture);
-  await page.goto("/");
-  await waitForShell(page);
-  await openAiUsagePanel(page);
-  await page.waitForSelector(".ai-usage-tab", { timeout: 5_000 });
-  const glmTab = page.locator(".ai-usage-tab", { hasText: "GLM" }).first();
-  await glmTab.click();
-  await page.waitForSelector(".ai-usage-plan-badge", { timeout: 15_000 });
-  await page.waitForTimeout(1000);
-  await expect(page).toHaveScreenshot("ai-usage-tab-glm-dark.png", {
-    fullPage: false,
-  });
-});
+;

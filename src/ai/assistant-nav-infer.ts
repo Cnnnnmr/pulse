@@ -5,7 +5,6 @@ import type { AssistantAction } from "./assistant-prompt";
 import { normalizeNavKey } from "../shared/nav-normalize";
 import {
   inferUiActionFromContext,
-  extractMovieTitle,
   type PulseInferMatchContext,
 } from "../shared/pulse-infer-registry";
 import {
@@ -52,7 +51,6 @@ const NAV_LIKE_TOOLS = new Set([
   "open_search",
   "open_digest",
   "open_reminders",
-  "open_concerts",
 ]);
 
 export function inferNavigateFromUserText(text: string): AssistantAction | null {
@@ -82,22 +80,12 @@ export function inferNavigateFromAssistantClaim(
   });
   if (!action) return null;
   if (
-    action.tool === "open_movie_detail" ||
     action.tool === "open_finance_article" ||
     action.tool === "open_ithome_article"
   ) {
     return null;
   }
   return action;
-}
-
-export { extractMovieTitle };
-
-export function inferOpenMovieDetail(
-  userText: string,
-  opts?: Omit<UiInferContext, "userText">,
-): AssistantAction | null {
-  return pickTool({ userText, ...opts }, "open_movie_detail");
 }
 
 export function inferOpenFinanceArticle(

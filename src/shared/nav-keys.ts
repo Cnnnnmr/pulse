@@ -23,14 +23,10 @@
 export type NavKey =
   | 'home'
   | 'news'
-  | 'ai-usage'
   | 'versions'
-  | 'github'
-  | 'ai-leaderboard'
-  | 'movies'
-  | 'concerts';
+  | 'github';
 
-export type NavSectionId = 'news' | 'usage' | 'system' | 'entertainment';
+export type NavSectionId = 'news' | 'system';
 
 /** 模块元数据 (不含 lazy — renderer 专属) */
 export interface NavRegistryEntry {
@@ -41,16 +37,9 @@ export interface NavRegistryEntry {
   /** 图标 name — renderer icons.tsx 把 name 映射到组件 */
   icon:
     | 'news'
-    | 'coin'
-    | 'medal'
-    | 'bar-chart'
     | 'refresh'
     | 'layers'
-    | 'star'
-  | 'film'
-  | 'ticket'
-  | 'tag'
-  | 'key';
+    | 'star';
   /** 归属分组 */
   section: NavSectionId;
   /** 首页磁贴标题 (短); 缺省用 label */
@@ -70,9 +59,7 @@ export interface NavSection {
 
 export const NAV_SECTIONS: NavSection[] = [
   { id: 'news', label: '资讯' },
-  { id: 'usage', label: '用量' },
   { id: 'system', label: '系统' },
-  { id: 'entertainment', label: '娱乐' },
 ];
 
 // ─── 模块 registry (顺序 = 默认侧栏/磁贴顺序) ────────
@@ -88,15 +75,6 @@ export const NAV_REGISTRY: NavRegistryEntry[] = [
     subtitle: 'IT 资讯 + 微博热搜',
   },
   {
-    key: 'ai-leaderboard',
-    label: 'AI 榜单',
-    tooltip: '大模型排名 / 性价比 / 速度',
-    accent: 'teal',
-    icon: 'bar-chart',
-    section: 'news',
-    subtitle: '大模型排名 / 性价比 / 速度',
-  },
-  {
     key: 'github',
     label: 'GitHub 收录',
     tooltip: 'GitHub 优秀项目收录与管理 (v2.80)',
@@ -104,37 +82,6 @@ export const NAV_REGISTRY: NavRegistryEntry[] = [
     icon: 'layers',
     section: 'news',
     subtitle: '优秀开源项目收录与管理',
-  },
-  {
-    key: 'movies',
-    label: '电影',
-    tooltip: '热映 / 即将上映 (v2.81)',
-    accent: 'pink',
-    icon: 'film',
-    section: 'entertainment',
-    homeTitle: '电影',
-    subtitle: '热映 / 即将上映',
-  },
-  {
-    key: 'concerts',
-    label: '演出票价',
-    tooltip: '演唱会实时票价监控 (v2.82)',
-    accent: 'red',
-    icon: 'ticket',
-    section: 'entertainment',
-    homeTitle: '演出票',
-    subtitle: '演唱会实时票价监控',
-  },
-  {
-    key: 'ai-usage',
-    label: 'AI coding plan 用量',
-    tooltip: 'Minimax coding plan 配额 (v2.13)',
-    accent: 'pink',
-    icon: 'bar-chart',
-    section: 'usage',
-    homeTitle: 'AI 用量',
-    subtitle: 'Minimax coding plan 配额',
-    prefsSegment: 'ai_usage',
   },
   {
     key: 'versions',

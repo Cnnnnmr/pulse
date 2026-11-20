@@ -16,7 +16,6 @@
 
 import { effect, signal } from "@preact/signals";
 import { trayMenuPrefs } from "../store/trayConfigStore.ts";
-import { clearAiUsageNavBadge } from "../store/ai-usage-store.ts";
 import { clearWechatHotUnreadBadge } from "../wechat-hot/store.ts";
 import { clearIthomeUnreadBadge } from "../ithome/store.ts";
 import { api } from "../api.ts";
@@ -106,9 +105,6 @@ export function setActiveNav(key: any) {
   const target = aliased;
   const prev = activeNav.value;
   activeNav.value = target;
-  if (target === "ai-usage" && prev !== "ai-usage") {
-    clearAiUsageNavBadge();
-  }
   if (target === "news" && prev !== "news") {
     clearIthomeUnreadBadge();
     clearWechatHotUnreadBadge();

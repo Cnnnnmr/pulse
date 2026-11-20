@@ -29,7 +29,7 @@ function mkSnapshot(
 }
 
 describe("briefHtmlShell", () => {
-  it("渲染 updates / hot / news / ai_usage 等全部 section", () => {
+  it("渲染 updates / hot / news / github_releases 等全部 section", () => {
     const snap = mkSnapshot([
       {
         kind: "updates",
@@ -49,19 +49,6 @@ describe("briefHtmlShell", () => {
         items: [{ id: "n1", title: "IT 新闻: bar" }],
       } as any,
       {
-        kind: "ai_usage",
-        title: "AI Usage",
-        items: [{ provider: "minimax", percent: 70 }],
-      } as any,
-      {
-        kind: "ai_movers",
-        title: "AI Movers",
-        items: [
-          { model: "Claude-5", vendor: "anthropic", board: "text", from: 5, to: 2, delta: 3, is_new: false },
-          { model: "Kimi-K3", vendor: "moonshot", board: "code", from: null, to: 3, delta: null, is_new: true },
-        ],
-      } as any,
-      {
         kind: "github_releases",
         title: "GitHub Releases",
         items: [{ name: "vite", owner: "vitejs", repo: "vite", latest_version: "v8.0.0" }],
@@ -72,9 +59,6 @@ describe("briefHtmlShell", () => {
     expect(html).toContain("Brave 1.50 → 1.51");
     expect(html).toContain("微博热搜 #1: foo");
     expect(html).toContain("IT 新闻: bar");
-    expect(html).toContain("minimax 70%");
-    expect(html).toContain("Claude-5 text榜 #5→#2");
-    expect(html).toContain("Kimi-K3 新上榜 (code榜 #3)");
     expect(html).toContain("vite v8.0.0");
   });
 
@@ -91,9 +75,9 @@ describe("briefHtmlShell", () => {
   it("section 顺序按 DIGEST_KIND_ORDER 排 (乱序输入应被重排)", () => {
     const snap = mkSnapshot([
       {
-        kind: "ai_usage",
-        title: "AI",
-        items: [{ provider: "minimax", percent: 80 }],
+        kind: "github_releases",
+        title: "GitHub",
+        items: [{ name: "vite", owner: "vitejs", repo: "vite", latest_version: "v8.0.0" }],
       } as any,
       {
         kind: "updates",
@@ -103,10 +87,10 @@ describe("briefHtmlShell", () => {
     ]);
     const html = briefHtmlShell(snap);
     const updatesIdx = html.indexOf("可升级");
-    const aiIdx = html.indexOf("AI 用量");
+    const ghIdx = html.indexOf("GitHub 收录更新");
     expect(updatesIdx).toBeGreaterThan(0);
-    expect(aiIdx).toBeGreaterThan(0);
-    expect(updatesIdx).toBeLessThan(aiIdx);
+    expect(ghIdx).toBeGreaterThan(0);
+    expect(updatesIdx).toBeLessThan(ghIdx);
   });
 
   it("HTML 转义防止 XSS (字符串里嵌 <script>)", () => {

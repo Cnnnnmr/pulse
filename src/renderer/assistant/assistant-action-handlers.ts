@@ -20,14 +20,6 @@ import {
   parseReminderTriggerAt,
   formatReminderWhen,
 } from "./reminder-parse.ts";
-import {
-  addConcertWatch,
-  removeConcertWatch,
-  concertsWatches,
-  concertsSnapshots,
-  refreshConcerts,
-} from "../concerts/store.ts";
-import { openMovieDetail, resolveMovieIdByQuery } from "../movies/store.ts";
 import { setNewsSubTab } from "../news/newsStore.ts";
 import { openFinanceArticle } from "../finance/financeStore.ts";
 import { openIthomeArticle } from "../ithome/store.ts";
@@ -158,30 +150,6 @@ const handleCreateReminder: RendererActionHandler = async (params) => {
   }
 };
 
-const handleOpenConcerts: RendererActionHandler = () => {
-  setActiveNav("concerts");
-  showToast("已切换到演出票价", "info", 2200);
-};
-
-const handleOpenMovieDetail: RendererActionHandler = (params) => {
-  setActiveNav("movies");
-  const movieId = strParam(params, "movieId");
-  const title = titleOrQuery(params);
-  const ok = openMovieDetail({
-    movieId: movieId || undefined,
-    title: title || undefined,
-    q: title || undefined,
-  });
-  if (!ok) {
-    showToast(`未找到电影：${title || movieId || "?"}`, "error", 3000);
-    return;
-  }
-  const label = movieId
-    ? title || movieId
-    : resolveMovieIdByQuery(title)?.title || title;
-  showToast(`已打开《${label}》详情`, "info", 2200);
-};
-
 const handleOpenFinanceArticle: RendererActionHandler = (params) => {
   setActiveNav("news");
   setNewsSubTab("finance");
@@ -214,47 +182,6 @@ const handleOpenIthomeArticle: RendererActionHandler = (params) => {
   showToast(`已打开 IT 资讯${title ? `：${title}` : ""}`, "info", 2200);
 };
 
-const handleRefreshConcerts: RendererActionHandler = async () => {
-  const ok = await refreshConcerts();
-  showToast(ok ? "演出票价已刷新" : "刷新失败", ok ? "info" : "error", 3000);
-};
-
-const handleAddConcertWatch: RendererActionHandler = async (params) => {
-  const url = strParam(params, "url");
-  if (!url || !/^https?:\/\//i.test(url)) {
-    showToast("请提供有效的演出链接（http/https）", "error", 3000);
-    return;
-  }
-  const ok = await addConcertWatch(url);
-  if (ok) {
-    showToast("已添加演出监控", "info", 3000);
-    setActiveNav("concerts");
-  } else {
-    showToast("添加失败，请检查链接是否为票牛/摩天轮/更多票", "error", 4000);
-  }
-};
-
-const handleRemoveConcertWatch: RendererActionHandler = async (params) => {
-  let id = strParam(params, "id");
-  if (!id) {
-    const q = titleOrQuery(params);
-    if (q) {
-      const hit = (concertsWatches.value || []).find((w: { id?: string }) => {
-        const snap = w?.id ? concertsSnapshots.value?.[w.id] : null;
-        const title = snap?.title || w?.id || "";
-        return title.includes(q) || String(w?.id).includes(q);
-      });
-      id = hit?.id ? String(hit.id) : "";
-    }
-  }
-  if (!id) {
-    showToast("请提供演出 id 或标题关键词", "error", 3000);
-    return;
-  }
-  const ok = await removeConcertWatch(id);
-  showToast(ok ? "已移除演出监控" : "移除失败", ok ? "info" : "error", 3000);
-};
-
 /** tool name → handler（pulse_open 在 execute 前 normalize，不在此注册） */
 export const RENDERER_ACTION_HANDLERS: Record<string, RendererActionHandler> = {
   navigate: handleNavigate,
@@ -267,13 +194,8 @@ export const RENDERER_ACTION_HANDLERS: Record<string, RendererActionHandler> = {
   upgrade_app: handleUpgradeApp,
   bulk_upgrade_all: handleBulkUpgradeAll,
   create_reminder: handleCreateReminder,
-  open_concerts: handleOpenConcerts,
-  open_movie_detail: handleOpenMovieDetail,
   open_finance_article: handleOpenFinanceArticle,
   open_ithome_article: handleOpenIthomeArticle,
-  refresh_concerts: handleRefreshConcerts,
-  add_concert_watch: handleAddConcertWatch,
-  remove_concert_watch: handleRemoveConcertWatch,
 };
 
 export const CONFIRM_MESSAGE_BUILDERS: Record<string, ConfirmMessageBuilder> = {

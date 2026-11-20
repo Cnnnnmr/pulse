@@ -31,8 +31,6 @@ const ALL_ON = {
   version: 1,
   segments: {
     updates: true,
-    ai_usage: true,
-    metals: true,
     check_action: true,
     config_action: true,
   },
@@ -42,8 +40,6 @@ const ALL_OFF = {
   version: 1,
   segments: {
     updates: false,
-    ai_usage: false,
-    metals: false,
     check_action: false,
     config_action: false,
   },
@@ -79,12 +75,12 @@ describe("navStore — tray menu prefs effect (Phase v1)", () => {
     expect(activeNav.value).toBe("news");
   });
 
-  it("关 ai-usage → 当前是 ai-usage 时切到第一个可见 nav", async () => {
-    activeNav.value = "ai-usage";
+  it("关 updates segment → 当前是 versions 时切到第一个可见 nav (v3.5: ai-usage 已删, 用 versions 测)", async () => {
+    activeNav.value = "versions";
     await new Promise((r) => setTimeout(r, 0));
     await applyPrefs({
       ...ALL_ON,
-      segments: { ...ALL_ON.segments, ai_usage: false },
+      segments: { ...ALL_ON.segments, updates: false },
     });
     await new Promise((r) => setTimeout(r, 0));
     // 第一个可见的是 news (固定 nav)
@@ -96,7 +92,7 @@ describe("navStore — tray menu prefs effect (Phase v1)", () => {
     await new Promise((r) => setTimeout(r, 0));
     await applyPrefs({
       ...ALL_ON,
-      segments: { ...ALL_ON.segments, updates: false, ai_usage: false },
+      segments: { ...ALL_ON.segments, updates: false },
     });
     await new Promise((r) => setTimeout(r, 0));
     expect(activeNav.value).toBe("funds");
@@ -113,10 +109,10 @@ describe("navStore — tray menu prefs effect (Phase v1)", () => {
   it("手动 setActiveNav 到一个被关的 nav 也会被 effect 弹回", async () => {
     await applyPrefs({
       ...ALL_ON,
-      segments: { ...ALL_ON.segments, ai_usage: false },
+      segments: { ...ALL_ON.segments, updates: false },
     });
-    activeNav.value = "ai-usage"; // 直接设,跳过 setActiveNav 校验
+    activeNav.value = "versions"; // 直接设,跳过 setActiveNav 校验
     await new Promise((r) => setTimeout(r, 0));
-    expect(activeNav.value).not.toBe("ai-usage");
+    expect(activeNav.value).not.toBe("versions");
   });
 });

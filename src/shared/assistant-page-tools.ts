@@ -28,14 +28,6 @@ export const ASSISTANT_GLOBAL_CORE_TOOLS = [
 
 /** 页面专属工具（与 GLOBAL_CORE 合并） */
 const PAGE_EXTRA_TOOLS: Record<string, readonly string[]> = {
-  movies: ["query_movies", "open_movie_detail"],
-  concerts: [
-    "query_concerts",
-    "open_concerts",
-    "add_concert_watch",
-    "remove_concert_watch",
-    "refresh_concerts",
-  ],
   "news:finance": [
     "interpret_finance",
     "open_finance_article",
@@ -60,8 +52,6 @@ const PAGE_EXTRA_TOOLS: Record<string, readonly string[]> = {
   ],
   home: ["query_apps", "query_github"],
   github: ["query_github"],
-  "ai-leaderboard": ["query_leaderboard"],
-  "ai-usage": ["query_ai_usage"],
 };
 
 export function resolveAssistantPageKey(ctx: AssistantPageCtx): string | null {

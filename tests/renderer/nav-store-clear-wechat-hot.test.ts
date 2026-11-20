@@ -32,12 +32,6 @@ vi.mock("../../src/renderer/api.ts", () => ({
   },
 }));
 
-// stub ai-usage store (避免拉它的依赖)
-vi.mock("../../src/renderer/store/ai-usage-store.ts", () => ({
-  clearAiUsageNavBadge: vi.fn(),
-  aiUsageNavBadge: { value: 0 },
-}));
-
 vi.mock("../../src/renderer/recent/track.ts", () => ({
   trackIthomeView: vi.fn(),
 }));
@@ -89,19 +83,13 @@ describe("P-N+ — setActiveNav('news') 触发 clearIthome + clearWechatHotUnrea
     expect(ithomeNewIds.value).toEqual({ X: 1 });
   });
 
-  it("切到其他 tab (github/ai-usage/versions/movies) → 不调 news 块清角标", () => {
+  it("切到其他 tab (github/versions) → 不调 news 块清角标", () => {
     wechatHotNewIds.value = { "A": 1 };
     ithomeNewIds.value = { "X": 1 };
     setActiveNav("github");
     expect(wechatHotNewIds.value).toEqual({ A: 1 });
     expect(ithomeNewIds.value).toEqual({ X: 1 });
-    setActiveNav("ai-usage");
-    expect(wechatHotNewIds.value).toEqual({ A: 1 });
-    expect(ithomeNewIds.value).toEqual({ X: 1 });
     setActiveNav("versions");
-    expect(wechatHotNewIds.value).toEqual({ A: 1 });
-    expect(ithomeNewIds.value).toEqual({ X: 1 });
-    setActiveNav("movies");
     expect(wechatHotNewIds.value).toEqual({ A: 1 });
     expect(ithomeNewIds.value).toEqual({ X: 1 });
   });

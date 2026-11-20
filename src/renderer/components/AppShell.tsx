@@ -122,7 +122,7 @@ export function AppShell() {
         onLeaveSection={scheduleClose}
         openSection={openSection}
       />
-      <div class={`app-shell-view${nav === 'ai-leaderboard' ? ' app-shell-view--ai-leaderboard' : ''}`}>
+      <div class="app-shell-view">
         {nav === 'home'
           ? <Dashboard />
           : <LazyNavPanel nav={nav} />}

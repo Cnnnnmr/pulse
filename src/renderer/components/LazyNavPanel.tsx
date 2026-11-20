@@ -12,16 +12,8 @@ const LOADERS = {
   // 子 layout (ithome / wechat-hot) 仍走独立 chunk, 这里不再单独暴露.
   // (v3.4: invest/goofish/vault loader 已随三模块移除)
   news: () => import('../news/NewsLayout.tsx').then((m) => m.NewsLayout),
-  'ai-usage': () =>
-    import('./AIUsageLayout.tsx').then((m) => m.AIUsageLayout),
   github: () =>
     import('../github/GithubLayout.tsx').then((m) => m.GithubLayout),
-  'ai-leaderboard': () =>
-    import('../ai-leaderboard/AiLeaderboardLayout.tsx').then((m) => m.AiLeaderboardLayout),
-  movies: () =>
-    import('../movies/MoviesLayout.tsx').then((m) => m.MoviesLayout),
-  concerts: () =>
-    import('../concerts/ConcertsLayout.tsx').then((m) => m.ConcertsLayout),
 };
 
 export function LazyNavPanel({

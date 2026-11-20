@@ -9,7 +9,6 @@ import {
   IconNews,
   IconRefresh,
   IconSearch,
-  IconTicket,
 } from "../components/icons.tsx";
 import {
   getQuickActionsForNav,
@@ -30,7 +29,6 @@ async function runQuickAction(action: QuickAction) {
 function quickActionIcon(id: string) {
   if (id === "digest") return IconNews;
   if (id === "search") return IconSearch;
-  if (id === "concerts" || id === "refresh-concerts") return IconTicket;
   if (id === "check" || id === "updates") return IconRefresh;
   return IconBarChart;
 }

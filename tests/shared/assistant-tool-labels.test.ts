@@ -15,6 +15,6 @@ describe("assistant-tool-labels", () => {
 
   it("covers main assistant tools", () => {
     expect(ASSISTANT_TOOL_STATUS.query_github).toBeTruthy();
-    expect(ASSISTANT_TOOL_STATUS.query_ai_usage).toBeTruthy();
+    expect(ASSISTANT_TOOL_STATUS.query_apps).toBeTruthy();
   });
 });

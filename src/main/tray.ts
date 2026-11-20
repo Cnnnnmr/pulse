@@ -40,7 +40,6 @@ type DetectResult = {
 type TrayPrefs = {
   segments: {
     updates?: boolean;
-    ai_usage?: boolean;
     check_action?: boolean;
     config_action?: boolean;
   };
@@ -48,7 +47,6 @@ type TrayPrefs = {
 
 type BuildMenuOpts = {
   results?: DetectResult[];
-  aiUsage?: any;
   trayPrefs?: TrayPrefs;
   themeMode?: string;
   onOpenPanel?: () => void;
@@ -150,12 +148,11 @@ export function loadFallbackIcon(): NativeImage {
  *   - 底部 4 个 action: 打开面板 / 检查更新 / 打开配置文件 / 退出
  *
  * 后续 Task A2-A4 会在此函数里按段替换内容; callback 注入已经预留
- * onFocusUpdate (A2 用). aiUsage 字段已收, B2 在函数体内插入对应段.
- * (v3.4: metals 贵金属行情段已随投资模块移除)
+ * onFocusUpdate (A2 用).
+ * (v3.4: metals 贵金属行情段已随投资模块移除; v3.5: ai_usage 段已随 ai-usage 模块移除)
  *
  * @param {object} opts
  * @param {Array}  [opts.results=[]]      - detect 返回的 app 状态列表
- * @param {object} [opts.aiUsage=null]    - A2/B2 任务: AI 配额状态
  * @param {object} [opts.trayPrefs]       - Phase v1: tray 菜单项 prefs (默认 DEFAULT_PREFS 全开)
  * @param {Function} [opts.onOpenPanel]   - 点击 "打开面板" 时调用
  * @param {Function} [opts.onCheck]       - 点击 "检查更新" 时调用
@@ -172,7 +169,6 @@ export function loadFallbackIcon(): NativeImage {
 export function buildMenu(opts: BuildMenuOpts): any[] {
   const {
     results = [],
-    aiUsage = null,
     staleNames = [],
     selfUpdateState = null,
     trayPrefs = require("./tray-menu-prefs.ts").DEFAULT_PREFS,
@@ -237,18 +233,6 @@ export function buildMenu(opts: BuildMenuOpts): any[] {
         label: "── 🔄 检查更新 · 尚未检查 ──",
         enabled: false,
       });
-      template.push({ type: "separator" });
-    }
-  }
-
-  // ─── 📊 AI coding plan 用量 (v2.22 Task B2) ───
-  if (seg.ai_usage && aiUsage) {
-    const lines = buildAiUsageLines(aiUsage);
-    if (lines.length > 0) {
-      template.push({ label: "── 📊 AI coding plan 用量 ──", enabled: false });
-      for (const line of lines) {
-        template.push(line);
-      }
       template.push({ type: "separator" });
     }
   }
@@ -323,58 +307,6 @@ export function buildMenu(opts: BuildMenuOpts): any[] {
   template.push({ type: "separator" });
   template.push({ label: "退出", click: () => onQuit() });
   return template;
-}
-
-const PROVIDER_NAME: Record<string, string> = {
-  minimax: "MiniMax",
-  glm: "GLM",
-  codex: "Codex",
-};
-
-/**
- * 把 aiUsage summary map 渲染成 menu template 行 (v2.22 Task B2).
- * summaryMap = { minimax: {status, percent, remainLabel, fetchedAt}, glm: {...} }
- * - 某 provider unconfigured → 跳过该 provider, 不显示该行
- * - 某 provider ok → "  ProviderName: N% 已用 (剩 X)"  (陈旧时追加 " (Nh 前)")
- * - 某 provider error → "  ProviderName: 拉取失败"
- * - 全部 unconfigured → 整段只显示一行 "  未配置"
- */
-function buildAiUsageLines(summaryMap: any): MenuItemConstructorOptions[] {
-  const lines: any[] = [];
-  let hasAny = false;
-  for (const pid of Object.keys(summaryMap || {})) {
-    const s = summaryMap[pid];
-    if (!s || s.status === "unconfigured") continue;
-    hasAny = true;
-    if (s.status === "ok") {
-      const ageLabel = s.fetchedAt ? _ageLabel(Date.now() - s.fetchedAt) : "";
-      lines.push({
-        label: `  ${PROVIDER_NAME[pid]}: ${s.percent}% 已用 (剩 ${s.remainLabel})${ageLabel}`,
-        enabled: false,
-      });
-    } else if (s.status === "error") {
-      lines.push({
-        label: `  ${PROVIDER_NAME[pid]}: 拉取失败`,
-        enabled: false,
-      });
-    }
-  }
-  if (!hasAny) {
-    lines.push({ label: "  未配置", enabled: false });
-  }
-  return lines;
-}
-
-/**
- * 把毫秒差格式化成 " (Nm 前)" / " (Nh 前)" (v2.22 Task B2).
- * < 60s → "" (不显示)
- */
-function _ageLabel(deltaMs: number): string {
-  if (deltaMs < 60_000) return "";
-  const m = Math.floor(deltaMs / 60_000);
-  if (m < 60) return ` (${m}m 前)`;
-  const h = Math.floor(m / 60);
-  return ` (${h}h 前)`;
 }
 
 /**
@@ -533,7 +465,6 @@ export function createTrayManager(opts: CreateTrayManagerOpts) {
     if (!tray) return;
     const template = buildMenu({
       results: lastResults,
-      aiUsage: lastAiUsage,
       trayPrefs: lastTrayMenuPrefs,
       staleNames: lastStaleNames,
       selfUpdateState: lastSelfUpdateState,
@@ -590,12 +521,6 @@ export function createTrayManager(opts: CreateTrayManagerOpts) {
     }, delay);
   }
 
-  let lastAiUsage: any = null;
-  function setAiUsage(snapshot: any) {
-    lastAiUsage = snapshot;
-    scheduleRebuild();
-  }
-
   // Phase v1: 注入 prefs,触发 rebuild. trayPrefs 是 normalizePrefs 归一化过的对象.
   function setTrayMenuPrefs(prefs: any) {
     const { normalizePrefs, DEFAULT_PREFS: DEF } = require("./tray-menu-prefs.ts");
@@ -647,7 +572,6 @@ export function createTrayManager(opts: CreateTrayManagerOpts) {
     install,
     setResults,
     setBadge,
-    setAiUsage,
     setSelfUpdateState,
     setTrayMenuPrefs,
     setThemeMode, // P10

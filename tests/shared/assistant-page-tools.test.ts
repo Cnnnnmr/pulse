@@ -17,10 +17,10 @@ describe("assistant-page-tools", () => {
   });
 
   it("resolveToolNamesForPage includes page-specific tools", () => {
+    // v3.5: movies/concerts 页面 key 已移除 → 落到 nav 本身, 无额外工具
     const movies = resolveToolNamesForPage({ activeNav: "movies" });
-    expect(movies.has("query_movies")).toBe(true);
-    expect(movies.has("open_movie_detail")).toBe(true);
-    expect(movies.has("query_apps")).toBe(false);
+    expect(movies.has("query_movies")).toBe(false);
+    expect(movies.has("open_movie_detail")).toBe(false);
 
     const versions = resolveToolNamesForPage({ activeNav: "versions" });
     expect(versions.has("query_apps")).toBe(true);
@@ -42,21 +42,21 @@ describe("assistant-page-tools", () => {
 });
 
 describe("fc-tool-policy page filtering", () => {
-  it("limits tools on movies page for normal queries", () => {
+  it("limits tools on unknown page for normal queries", () => {
     const policy = resolveFcToolPolicy(
       { userText: "最近有什么热映" },
-      { activeNav: "movies" },
+      { activeNav: "home" },
     );
     expect(policy.forceUiTool).toBe(false);
     expect(policy.allowedToolCount).toBeLessThan(30);
     const req = buildOpenAiFcRequest(
       [{ role: "user", content: "最近有什么热映" }],
       { userText: "最近有什么热映" },
-      { model: "test", pageCtx: { activeNav: "movies" } },
+      { model: "test", pageCtx: { activeNav: "home" } },
     );
     const names = req.tools.map((t) => t.function.name);
-    expect(names).toContain("query_movies");
-    expect(names).not.toContain("query_apps");
+    expect(names).toContain("query_github");
+    expect(names).not.toContain("query_movies");
   });
 
   it("wantsUiTool still forces UI subset on movies page", () => {

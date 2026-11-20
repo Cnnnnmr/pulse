@@ -198,39 +198,11 @@ export const ASSISTANT_UI_EVAL_CASES: AssistantUiEvalCase[] = [
     tags: ["negative"],
   },
   {
-    id: "affirm-movies-offer",
-    userText: "需要",
-    context: { priorAssistantText: "要不要打开电影页面看看？" },
-    expect: { tool: "navigate", params: { nav: "movies" } },
-    tags: ["affirmation"],
-  },
-  {
     id: "affirm-negative",
     userText: "好的",
     context: { priorAssistantText: "今天天气不错" },
     expect: null,
     tags: ["affirmation", "negative"],
-  },
-  {
-    id: "claim-nav-movies",
-    userText: "嗯",
-    context: { assistantText: "已经为你打开电影页面" },
-    expect: { tool: "navigate", params: { nav: "movies" } },
-    tags: ["claim"],
-  },
-  {
-    id: "movie-detail-short-title",
-    userText: "八仙!",
-    context: { activeNav: "movies" },
-    expect: { tool: "open_movie_detail", params: { title: "八仙" } },
-    tags: ["movie"],
-  },
-  {
-    id: "movie-detail-assistant-claim",
-    userText: "八仙",
-    context: { assistantText: "为你打开《八仙！》的详情页面" },
-    expect: { tool: "open_movie_detail", params: { title: "八仙" } },
-    tags: ["movie", "claim"],
   },
   {
     id: "pulse-open-versions",
@@ -243,19 +215,6 @@ export const ASSISTANT_UI_EVAL_CASES: AssistantUiEvalCase[] = [
     ],
     expect: { tool: "navigate", params: { nav: "versions" } },
     tags: ["pulse_open", "normalize"],
-  },
-  {
-    id: "pulse-open-movie",
-    userText: "八仙",
-    context: { activeNav: "movies" },
-    modelActions: [
-      {
-        tool: "pulse_open",
-        params: { href: "pulse://movies/detail?title=八仙" },
-      },
-    ],
-    expect: { tool: "open_movie_detail", params: { title: "八仙" } },
-    tags: ["pulse_open", "movie"],
   },
   {
     id: "no-duplicate-nav",
@@ -272,15 +231,14 @@ export const ASSISTANT_UI_EVAL_CASES: AssistantUiEvalCase[] = [
     tags: ["normalize"],
   },
   {
-    id: "digest-query-on-movies-page",
+    id: "digest-query-on-versions-page",
     userText: "今天早报有什么?",
     context: {
-      activeNav: "movies",
+      activeNav: "versions",
       assistantText: "已经为你打开今日早报",
-      priorAssistantText: "为你打开《八仙！》的详情页面",
     },
     expect: null,
-    tags: ["digest", "negative", "movies"],
+    tags: ["digest", "negative"],
   },
   {
     id: "digest-open-explicit",
@@ -299,7 +257,7 @@ export const ASSISTANT_UI_EVAL_CASES: AssistantUiEvalCase[] = [
     id: "digest-query-daily-report-alias",
     userText: "今天日报有什么?",
     context: {
-      activeNav: "movies",
+      activeNav: "versions",
       assistantText: "已经为你打开今日日报",
     },
     expect: null,

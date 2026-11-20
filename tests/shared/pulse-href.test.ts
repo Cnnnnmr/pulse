@@ -18,13 +18,6 @@ describe("pulse-href", () => {
     });
   });
 
-  it("parses movie detail href", () => {
-    expect(parsePulseHref("pulse://movies/detail?title=八仙")).toEqual({
-      tool: "open_movie_detail",
-      params: { title: "八仙" },
-    });
-  });
-
   it("normalizes pulse_open tool", () => {
     expect(
       normalizeUiAction({

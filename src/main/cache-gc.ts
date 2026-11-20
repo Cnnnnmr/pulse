@@ -6,7 +6,6 @@
  * 范围（只动可再生缓存，不动用户数据）：
  *   - Chromium Cache / Service Worker / Code Cache  — 按 mtime 超龄删
  *   - football-value-cache                          — v2.80 世界杯下线残留，整目录删
- *   - ai-leaderboard-cache 超龄 .json/.json.gz      — 兜底（scheduler 已有 30 天 prune）
  *
  * 明确不动：
  *   - state.json / vault/ / ai-keys/ / config.json / versions/
@@ -24,10 +23,8 @@ const path: typeof pathType = require("node:path");
 export const CHROMIUM_CACHE_MAX_AGE_DAYS = 14;
 /** Chromium 缓存总大小上限（mtime 之外的硬顶，防高频浏览把 Cache 撑到百 MB） */
 export const CHROMIUM_CACHE_MAX_BYTES = 80 * 1024 * 1024;
-/** ai-leaderboard 缓存文件保留天数（与 scheduler pruneOldCache 对齐，这里做兜底） */
-export const LEADERBOARD_CACHE_MAX_AGE_DAYS = 30;
-/** 已下线模块残留目录（相对 userData） */
-export const DEAD_DIRS = ["football-value-cache"];
+/** 已下线模块残留目录（相对 userData）— ai-leaderboard-cache 也在 GC 兜底列表 */
+export const DEAD_DIRS = ["football-value-cache", "ai-leaderboard-cache"];
 
 type GcLogger = {
   info: (_msg: string, _meta?: Record<string, unknown>) => void;
@@ -224,14 +221,6 @@ export function runCacheGc(opts: {
     }
   }
 
-  // 3) ai-leaderboard-cache 兜底 prune
-  const lbDir = path.join(userData, "ai-leaderboard-cache");
-  if (fs.existsSync(lbDir)) {
-    const lbCutoff = nowMs - LEADERBOARD_CACHE_MAX_AGE_DAYS * 86400_000;
-    const r = pruneByMtime(lbDir, lbCutoff);
-    result.removedFiles += r.removed;
-    result.freedBytes += r.freed;
-  }
 
   if (log) {
     log.info("[cache-gc] done", {

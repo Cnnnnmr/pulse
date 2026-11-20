@@ -7,7 +7,7 @@
  *
  * 纯函数 + ctx 注入, 不依赖 signal, 易测.
  * 覆盖:
- *   - getBadge: 2 个有 badge 语义的 nav (news/ai-usage) + null 兜底
+ *   - getBadge: news 唯一 badge 语义 + null 兜底 (v3.5: ai-usage 已移除)
  *     (v3.4: invest/goofish badge 已随模块移除)
  *   - sectionBadge: 3 个 section 聚合
  *   - getStatus: 关键路径 (空/有数据/未知)
@@ -24,12 +24,9 @@ import {
 const emptyCtx: NavStatusCtx = {
   ithomeUnread: 0,
   wechatHotUnread: 0,
-  aiUsageNavBadge: 0,
   ithomeDayStats: null,
   ithomeArticles: null,
   wechatHotItems: null,
-  aiUsageActiveProvider: null,
-  aiUsageSnapshot: null,
   checkResults: null,
   checkApps: null,
   githubProjects: null,
@@ -48,9 +45,9 @@ describe("getBadge — 有 badge 语义的 nav + null 兜底", () => {
     expect(getBadge("invest", emptyCtx)).toBeNull();
     expect(getBadge("goofish", emptyCtx)).toBeNull();
   });
-  it("ai-usage = navBadge", () => {
-    expect(getBadge("ai-usage", { ...emptyCtx, aiUsageNavBadge: 5 })).toBe(5);
+  it("v3.5: ai-usage 已移除 → null", () => {
     expect(getBadge("ai-usage", emptyCtx)).toBeNull();
+    expect(getBadge("ai-leaderboard", emptyCtx)).toBeNull();
   });
   it("未注册 badge 的 nav → null (versions/github/ai-leaderboard)", () => {
     expect(getBadge("versions", emptyCtx)).toBeNull();
@@ -65,16 +62,11 @@ describe("sectionBadge — IconRail section 图标聚合", () => {
       sectionBadge("news", { ...emptyCtx, ithomeUnread: 3, wechatHotUnread: 5 })
     ).toBe(8);
   });
-  it("holdings section = ai-usage (v3.4: invest 已移除)", () => {
-    expect(
-      sectionBadge("usage", { ...emptyCtx, aiUsageNavBadge: 5 })
-    ).toBe(5);
+  it("usage section 已删除 (v3.5) → 兜底 0", () => {
+    expect(sectionBadge("usage", emptyCtx)).toBe(0);
   });
   it("system section 固定为 0 (versions 无 badge 语义)", () => {
     expect(sectionBadge("system", emptyCtx)).toBe(0);
-  });
-  it("entertainment section = 0 (v3.4: goofish 已移除, 剩 concerts 无 badge)", () => {
-    expect(sectionBadge("entertainment", emptyCtx)).toBe(0);
   });
   it("未知 section 兜底 0", () => {
     expect(sectionBadge("unknown", emptyCtx)).toBe(0);
@@ -93,9 +85,6 @@ describe("getStatus — 关键路径", () => {
   it("worldcup/invest nav 已下线/移除 → null", () => {
     expect(getStatus("worldcup", emptyCtx)).toBeNull();
     expect(getStatus("invest", emptyCtx)).toBeNull();
-  });
-  it("ai-usage: 无 snapshot → '—'", () => {
-    expect(getStatus("ai-usage", emptyCtx)).toBe("—");
   });
   it("versions: 0+0 → '未配置应用'", () => {
     expect(getStatus("versions", emptyCtx)).toBe("未配置应用");

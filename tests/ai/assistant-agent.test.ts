@@ -121,7 +121,7 @@ describe("assistant-agent", () => {
           calls: [
             { id: "c1", tool: "query_apps", params: { filter: "all" } },
             // 主进程工具 + 非法枚举值 → validateToolCall 拒绝
-            { id: "c2", tool: "query_leaderboard", params: { category: "bogus" } },
+            { id: "c2", tool: "search", params: {} },
             { id: "c3", tool: "query_apps", params: { filter: "pending" } },
           ],
         });
@@ -137,7 +137,7 @@ describe("assistant-agent", () => {
     const toolMsgs = secondArg.filter((m: any) => m.role === "tool");
     expect(toolMsgs).toHaveLength(3);
     expect(String(toolMsgs[0].content)).toContain('"filter":"all"');
-    expect(String(toolMsgs[1].content)).toContain("已拒绝执行");
+    expect(String(toolMsgs[1].content)).toContain("missing_required:search.q");
     expect(String(toolMsgs[2].content)).toContain('"filter":"pending"');
   });
 
@@ -145,11 +145,11 @@ describe("assistant-agent", () => {
     const responses = [
       // 唯一的调用就被枚举校验拒绝 → 当前实现直接 return, 模型永远不知道
       fcOk({
-        calls: [{ id: "c1", tool: "query_leaderboard", params: { category: "bogus" } }],
+        calls: [{ id: "c1", tool: "search", params: {} }],
       }),
       // 第二轮: 模型看到拒绝原因后修正参数
       fcOk({
-        calls: [{ id: "c2", tool: "query_leaderboard", params: { category: "code" } }],
+        calls: [{ id: "c2", tool: "search", params: { q: "Chrome" } }],
         text: "重新查一次",
       }),
       fcOk({ text: "已修正并回答" }),
@@ -164,10 +164,10 @@ describe("assistant-agent", () => {
     const toolMsgs = secondArg.filter((m: any) => m.role === "tool");
     expect(toolMsgs).toHaveLength(1);
     expect(String(toolMsgs[0].content)).toContain("已拒绝执行");
-    expect(String(toolMsgs[0].content)).toContain("invalid_enum:query_leaderboard.category");
+    expect(String(toolMsgs[0].content)).toContain("missing_required:search.q");
     // 模型自纠的调用真正执行了
     expect(mockedExec).toHaveBeenCalledTimes(1);
-    expect((mockedExec.mock.calls[0][0] as any).params).toEqual({ category: "code" });
+    expect((mockedExec.mock.calls[0][0] as any).params).toEqual({ q: "Chrome" });
     expect(result.ok).toBe(true);
     expect(result.text).toBe("已修正并回答");
   });
@@ -315,13 +315,13 @@ describe("assistant-agent", () => {
   });
 
   it("策略拒绝的渲染层动作不出现在 actions 中", async () => {
-    const original = TOOL_POLICY.refresh_concerts.risk;
-    TOOL_POLICY.refresh_concerts.risk = "deny";
+    const original = TOOL_POLICY.open_search.risk;
+    TOOL_POLICY.open_search.risk = "deny";
     try {
       mockedFc.mockImplementation(async () =>
         fcOk({
           calls: [
-            { id: "c1", tool: "refresh_concerts" },
+            { id: "c1", tool: "open_search" },
             { id: "c2", tool: "open_settings", params: { tab: "ai" } },
           ],
         }),
@@ -330,10 +330,10 @@ describe("assistant-agent", () => {
       const result = await runAssistantAgent(USER_MSG, {}, {});
       expect(result.ok).toBe(true);
       const tools = (result.actions || []).map((a) => a.tool);
-      expect(tools).not.toContain("refresh_concerts");
+      expect(tools).not.toContain("open_search");
       expect(tools).toContain("open_settings");
     } finally {
-      TOOL_POLICY.refresh_concerts.risk = original;
+      TOOL_POLICY.open_search.risk = original;
     }
   });
 

@@ -30,8 +30,8 @@ describe("sidenav-prefs", () => {
   it("savePrefs → loadPrefs 还原 (round-trip)", () => {
     const original = {
       version: 2,
-      order: ["news", "movies", "versions"],
-      hidden: ["movies"],
+      order: ["news", "github", "versions"],
+      hidden: ["github"],
       favorites: ["news"],
     };
     savePrefs(original);
@@ -61,9 +61,9 @@ describe("sidenav-prefs", () => {
       STORAGE_KEY_FOR_TESTS,
       JSON.stringify({
         version: 2,
-        order: ["invest", "evil-key", "versions"], // invest = v3.4 已移除的 key
+        order: ["invest", "evil-key", "versions"], // invest = v3.4+ 已移除的 key
         hidden: ["another-evil"],
-        favorites: ["goofish", "evil-fav"],
+        favorites: ["movies", "evil-fav"],
       }),
     );
     const p = loadPrefs();
@@ -105,16 +105,14 @@ describe("sidenav-prefs", () => {
   it("listVisible: 按 order 排, 排除 hidden", () => {
     const p = {
       version: 2,
-      order: ["news", "versions", "movies"],
-      hidden: ["movies"],
+      order: ["news", "versions", "github"],
+      hidden: ["github"],
       favorites: [],
     };
     // 注: listVisible 不做 legacy alias/filter, 直接用 prefs.order/hidden.
     // order filter hidden → ["news", "versions"]
-    // 兜底: NAV_KEYS 中漏掉 + 非 hidden → 加 ai-leaderboard/github/concerts/ai-usage
-    // (movies 在 hidden, 不加)
     expect(new Set(listVisible(p))).toEqual(
-      new Set(["news", "versions", "ai-leaderboard", "github", "concerts", "ai-usage"]),
+      new Set(["news", "versions"]),
     );
   });
 
@@ -128,23 +126,15 @@ describe("sidenav-prefs", () => {
   it("listVisible: prefs.order 短于 NAV_KEYS_LIST → 兜底追加漏掉的 known key (regression: 升级后已隐藏误报)", () => {
     const p = {
       version: 2,
-      order: ["news", "ai-usage", "versions"], // 老版本 order, 缺 ai-leaderboard/github
+      order: ["news", "versions"], // 老版本 order, 缺 github
       hidden: [],
       favorites: [],
     };
     const visible = listVisible(p);
     expect(visible).toHaveLength(NAV_KEYS_LIST.length);
     expect(new Set(visible)).toEqual(new Set(NAV_KEYS_LIST));
-    // 兜底项必须在末尾 (registry 顺序: ai-leaderboard, github, movies, concerts)
-    expect(visible).toEqual([
-      "news",
-      "ai-usage",
-      "versions",
-      "ai-leaderboard",
-      "github",
-      "movies",
-      "concerts",
-    ]);
+    // 兜底项必须在末尾 (registry 顺序: github)
+    expect(visible).toEqual(["news", "versions", "github"]);
   });
 
   it("listHidden: NAV_KEYS 中 prefs.hidden 标记的项 (按 NAV_KEYS 默认顺序)", () => {
@@ -164,7 +154,7 @@ describe("sidenav-prefs", () => {
   it("listHidden: prefs.order 短但 prefs.hidden 空 → 返 [] (regression: 已隐藏误报)", () => {
     const p = {
       version: 2,
-      order: ["news", "ai-usage", "versions"],
+      order: ["news", "versions"],
       hidden: [],
       favorites: [],
     };
@@ -201,13 +191,13 @@ describe("sidenav-prefs", () => {
       STORAGE_KEY_FOR_TESTS,
       JSON.stringify({
         version: 2,
-        order: ["ithome", "wechat-hot", "invest", "news"],
+        order: ["ithome", "wechat-hot", "invest", "movies", "news"],
         hidden: ["ithome"],
         favorites: ["wechat-hot"],
       }),
     );
     const p = loadPrefs();
-    expect(p.order).toEqual(["news"]);
+    expect(p.order).toEqual(["news"]); // invest/movies 全被白名单丢弃
     expect(p.hidden).toEqual(["news"]); // dedupe 后
     expect(p.favorites).toEqual(["news"]);
   });
@@ -230,32 +220,16 @@ describe("sidenav-prefs: reorderItems", () => {
   beforeEach(() => localStorage.clear());
 
   it("reorderItems: from → to 'before'", () => {
-    // v3.4 默认顺序按 section 分组 [news, ai-leaderboard, github, movies, concerts, ai-usage, versions].
+    // v3.5 默认顺序 [news, github, versions].
     const p0 = resetPrefs();
-    const p1 = reorderItems(p0, "news", "movies", "before");
-    expect(p1.order).toEqual([
-      "ai-leaderboard",
-      "github",
-      "news",
-      "movies",
-      "concerts",
-      "ai-usage",
-      "versions",
-    ]);
+    const p1 = reorderItems(p0, "news", "github", "before");
+    expect(p1.order).toEqual(["news", "github", "versions"]);
   });
 
   it("reorderItems: from → to 'after'", () => {
     const p0 = resetPrefs();
-    const p1 = reorderItems(p0, "news", "movies", "after");
-    expect(p1.order).toEqual([
-      "ai-leaderboard",
-      "github",
-      "movies",
-      "news",
-      "concerts",
-      "ai-usage",
-      "versions",
-    ]);
+    const p1 = reorderItems(p0, "news", "github", "after");
+    expect(p1.order).toEqual(["github", "news", "versions"]);
   });
 
   it("reorderItems: from === to → noop (同一 ref)", () => {
@@ -285,12 +259,12 @@ describe("sidenav-prefs: reorderItems", () => {
   it("reorderItems: 不修改原 prefs", () => {
     const p0 = resetPrefs();
     const before = p0.order.slice();
-    reorderItems(p0, "news", "movies", "before");
+    reorderItems(p0, "news", "github", "before");
     expect(p0.order).toEqual(before);
   });
 
-  it("DEFAULTS_FOR_TESTS: 7 个 nav key (v3.4 移除 invest/goofish/vault)", () => {
-    expect(DEFAULTS_FOR_TESTS.order).toHaveLength(7);
+  it("DEFAULTS_FOR_TESTS: 3 个 nav key (v3.5 移除后剩 news/github/versions)", () => {
+    expect(DEFAULTS_FOR_TESTS.order).toHaveLength(3);
     expect(DEFAULTS_FOR_TESTS.hidden).toEqual([]);
   });
 });

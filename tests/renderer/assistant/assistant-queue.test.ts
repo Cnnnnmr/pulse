@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildAssistantQueueGroups } from "../../../src/renderer/assistant/assistant-queue-data";
 
 describe("assistant queue data", () => {
-  it("groups app, concert, and GitHub signals into actionable queue items", () => {
+  it("groups app and GitHub signals into actionable queue items", () => {
     const groups = buildAssistantQueueGroups({
       apps: [
         {
@@ -10,13 +10,6 @@ describe("assistant queue data", () => {
           installed_version: "118.0",
           latest_version: "119.0",
           has_update: true,
-        },
-      ],
-      concerts: [
-        {
-          id: "concert-1",
-          text: "巡回演出 · 上海站：降价 60 元",
-          action: { tool: "navigate", params: { nav: "concerts" } },
         },
       ],
       github: [
@@ -30,16 +23,14 @@ describe("assistant queue data", () => {
 
     expect(groups.map((group) => [group.kind, group.items.length])).toEqual([
       ["apps", 1],
-      ["concert", 1],
-      ["github", 1],
+        ["github", 1],
     ]);
     expect(groups[0].items[0]).toMatchObject({
       title: "Orbit",
       subtitle: "118.0 → 119.0",
       action: { tool: "upgrade_app", params: { appName: "Orbit" } },
     });
-    expect(groups[1].items[0].title).toContain("巡回演出");
-    expect(groups[2].items[0].action).toEqual({
+    expect(groups[1].items[0].action).toEqual({
       tool: "navigate",
       params: { nav: "github" },
     });
@@ -48,7 +39,6 @@ describe("assistant queue data", () => {
   it("omits empty groups and preserves the source detail for selected items", () => {
     const groups = buildAssistantQueueGroups({
       apps: [],
-      concerts: [],
       github: [
         {
           id: "github-2",

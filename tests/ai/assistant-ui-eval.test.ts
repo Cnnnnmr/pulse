@@ -32,7 +32,7 @@ describe("assistant-ui-eval golden cases", () => {
 
   it("covers key regression tags", () => {
     const tags = new Set(ASSISTANT_UI_EVAL_CASES.flatMap((c) => c.tags ?? []));
-    for (const t of ["nav", "movie", "affirmation", "claim", "negative", "pulse_open"]) {
+    for (const t of ["nav", "affirmation", "negative", "pulse_open"]) { // v3.5: claim tag 随 movie 用例移除
       expect(tags.has(t), `missing tag ${t}`).toBe(true);
     }
   });
@@ -41,7 +41,7 @@ describe("assistant-ui-eval golden cases", () => {
     const r = runUiEvalCase({
       id: "should-fail",
       userText: "你好",
-      expect: { tool: "navigate", params: { nav: "movies" } },
+      expect: { tool: "navigate", params: { nav: "github" } },
     });
     expect(r.pass).toBe(false);
   });
@@ -65,7 +65,7 @@ describe("assistant-ui-eval golden cases", () => {
       {
         id: "should-fail",
         userText: "你好",
-        expect: { tool: "navigate", params: { nav: "movies" } },
+        expect: { tool: "navigate", params: { nav: "github" } },
       },
     ]);
     const text = formatUiEvalReport(report);
@@ -76,20 +76,21 @@ describe("assistant-ui-eval golden cases", () => {
 describe("assistantClaimsUiAction", () => {
   it("detects claimed navigation without tool", () => {
     expect(assistantClaimsUiAction("已经为你打开电影页面")).toBe(true);
-    expect(assistantClaimsUiAction("为你打开《八仙！》的详情")).toBe(true);
+    expect(assistantClaimsUiAction("已经为你打开 GitHub 页面")).toBe(true);
     expect(assistantClaimsUiAction("基金今日上涨 2%")).toBe(false);
   });
 
   it("inferFromClaimedAssistantText repairs missing action", () => {
-    const fixed = inferFromClaimedAssistantText("好的", "已经为你打开电影页面", []);
-    expect(fixed).toEqual({ tool: "navigate", params: { nav: "movies" } });
+    expect(
+      inferFromClaimedAssistantText("跳转到 GitHub", "已经为你打开 GitHub 页面"),
+    ).toEqual({ tool: "navigate", params: { nav: "github" } });
   });
 
   it("skips when model already called a UI tool", () => {
     const fixed = inferFromClaimedAssistantText(
       "好的",
       "已经为你打开电影页面",
-      [{ tool: "navigate", params: { nav: "movies" } }],
+      [{ tool: "navigate", params: { nav: "github" } }],
     );
     expect(fixed).toBeNull();
   });
@@ -109,11 +110,11 @@ describe("pulse_open prompt & examples", () => {
     expect(
       actionToPulseOpenExample({
         tool: "navigate",
-        params: { nav: "movies" },
+        params: { nav: "github" },
       }),
     ).toEqual({
       tool: "pulse_open",
-      params: { href: "pulse://nav/movies" },
+      params: { href: "pulse://nav/github" },
     });
   });
 });

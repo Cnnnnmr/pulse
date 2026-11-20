@@ -72,20 +72,18 @@ describe("runCacheGc", () => {
     expect(r.removedFiles).toBe(0);
   });
 
-  it("leaderboard cache 超龄文件兜底删除", () => {
+  it("已下线模块残留目录 (ai-leaderboard-cache, DEAD_DIRS) 整目录删除", () => {
     writeAged(
       path.join(tmp, "ai-leaderboard-cache", "old.json.gz"),
       CHROMIUM_CACHE_MAX_AGE_DAYS + 20,
     );
     writeAged(path.join(tmp, "ai-leaderboard-cache", "fresh.json.gz"), 1);
     const r = runCacheGc({ userData: tmp });
+    // DEAD_DIRS 是整目录移除 (不分新旧), 计入 removedDirs
     expect(
-      fs.existsSync(path.join(tmp, "ai-leaderboard-cache", "old.json.gz")),
+      fs.existsSync(path.join(tmp, "ai-leaderboard-cache")),
     ).toBe(false);
-    expect(
-      fs.existsSync(path.join(tmp, "ai-leaderboard-cache", "fresh.json.gz")),
-    ).toBe(true);
-    expect(r.removedFiles).toBeGreaterThanOrEqual(1);
+    expect(r.removedDirs).toBeGreaterThanOrEqual(1);
   });
 
   it("Chromium Cache 总大小超限时按 mtime 从旧到新删到上限", () => {

@@ -1,14 +1,8 @@
 /**
- * 助手 Proactive 提示 — 演出降价 / App 更新 / GitHub release.
+ * 助手 Proactive 提示 — App 更新 / GitHub release.
+ * v3.5: concert (演出降价) 信号已随演出模块移除.
  */
 import { computed, signal } from "@preact/signals";
-import {
-  concertsSnapshots,
-  concertsPrevSnapshots,
-  concertsLastFetched,
-  concertsWatches,
-  computeSessionDeltas,
-} from "../concerts/store.ts";
 import { apps, results } from "../store/check-store.ts";
 import { githubProjects, hasGithubUpdate } from "../store/github-projects-store.ts";
 import type { AiChatMessage, AiChatAction, AiChatSystemItem } from "../../shared/ipc-contracts";
@@ -17,13 +11,12 @@ import {
   syncProactiveSystemMessages,
 } from "./assistant-proactive-sync.ts";
 
-const CONCERT_DROPS_SEEN_KEY = "pulse-assistant-concert-drops-seen-at";
 const APPS_FP_SEEN_KEY = "pulse-assistant-apps-seen-fp";
 const GITHUB_FP_SEEN_KEY = "pulse-assistant-github-seen-fp";
 
-export type ProactiveKind = "concert" | "apps" | "github";
+export type ProactiveKind = "apps" | "github";
 
-const PROACTIVE_KINDS = new Set<ProactiveKind>(["concert", "apps", "github"]);
+const PROACTIVE_KINDS = new Set<ProactiveKind>(["apps", "github"]);
 
 /** localStorage 已读标记变化版本，用于驱动队列计数同步刷新。 */
 export const proactiveReadRevision = signal(0);
@@ -66,34 +59,6 @@ function isUnseenFp(key: string, fp: string): boolean {
   }
 }
 
-export function countConcertPriceDrops(): number {
-  const current = concertsSnapshots.value;
-  const prev = concertsPrevSnapshots.value;
-  if (!current || !prev || !Object.keys(prev).length) return 0;
-  const deltas = computeSessionDeltas(current, prev);
-  let n = 0;
-  for (const watchDeltas of Object.values(deltas)) {
-    for (const d of Object.values(watchDeltas)) {
-      if (d < 0) n++;
-    }
-  }
-  return n;
-}
-
-export function unseenConcertDropCount(): number {
-  const drops = countConcertPriceDrops();
-  if (drops <= 0) return 0;
-  const fetched = concertsLastFetched.value || 0;
-  if (!fetched) return drops;
-  try {
-    const seen = Number(localStorage.getItem(CONCERT_DROPS_SEEN_KEY) || 0);
-    if (fetched <= seen) return 0;
-  } catch {
-    /* ponytail: localStorage 不可用时仍显示角标 */
-  }
-  return drops;
-}
-
 export function unseenAppUpdateCount(): number {
   const pending = listPendingAppUpdates();
   if (pending.length === 0) return 0;
@@ -110,13 +75,6 @@ export function ackProactiveKind(kind: ProactiveKind) {
   if (typeof localStorage === "undefined") return;
   try {
     switch (kind) {
-      case "concert": {
-        const fetched = concertsLastFetched.value;
-        if (fetched) {
-          localStorage.setItem(CONCERT_DROPS_SEEN_KEY, String(fetched));
-        }
-        break;
-      }
       case "apps": {
         const fp = fpKey(listPendingAppUpdates());
         if (fp) localStorage.setItem(APPS_FP_SEEN_KEY, fp);
@@ -141,7 +99,6 @@ export function ackProactiveKind(kind: ProactiveKind) {
 }
 
 export function ackProactiveSignals() {
-  ackProactiveKind("concert");
   ackProactiveKind("apps");
   ackProactiveKind("github");
 }
@@ -153,55 +110,12 @@ export function ackConcertDrops() {
 
 export function buildProactiveHint(): string | null {
   const parts: string[] = [];
-  const concertDrops = unseenConcertDropCount();
-  if (concertDrops > 0) {
-    parts.push(
-      concertDrops === 1
-        ? "1 处演出票价下降"
-        : `${concertDrops} 处演出票价下降`,
-    );
-  }
   const appN = unseenAppUpdateCount();
   if (appN > 0) parts.push(`${appN} 个应用待更新`);
   const ghN = unseenGithubUpdateCount();
   if (ghN > 0) parts.push(`${ghN} 个 GitHub 有新 release`);
   if (parts.length === 0) return null;
   return `检测到 ${parts.join("，")}`;
-}
-
-export function buildConcertDropSystemMessage(): AiChatMessage | null {
-  const fetched = concertsLastFetched.value;
-  if (!fetched || unseenConcertDropCount() <= 0) return null;
-  const current = concertsSnapshots.value;
-  const prev = concertsPrevSnapshots.value;
-  if (!current || !prev) return null;
-  const deltas = computeSessionDeltas(current, prev);
-  const systemItems: AiChatSystemItem[] = [];
-  for (const watch of concertsWatches.value || []) {
-    const watchDeltas = watch?.id ? deltas[watch.id] : null;
-    if (!watchDeltas) continue;
-    const snap = current[watch.id];
-    const title = snap?.title || watch.id;
-    for (const [sessionId, delta] of Object.entries(watchDeltas)) {
-      if (delta >= 0) continue;
-      const session = (snap?.sessions || []).find(
-        (s: { id?: string }) => s?.id === sessionId,
-      );
-      const label = session?.name || sessionId;
-      systemItems.push({
-        text: `${title} · ${label}：降价 ${Math.abs(delta)} 元`,
-        action: { tool: "navigate", params: { nav: "concerts" } },
-      });
-    }
-  }
-  if (systemItems.length === 0) return null;
-  const footer = `（刷新于 ${new Date(fetched).toLocaleString("zh-CN")}）`;
-  return {
-    role: "system",
-    content: `[pulse-proactive:concert:${fetched}]\n📉 演出票价下降提醒\n${footer}`,
-    systemItems,
-    systemAction: { tool: "navigate", params: { nav: "concerts" } },
-  };
 }
 
 export function buildAppUpdateSystemMessage(): AiChatMessage | null {
@@ -252,7 +166,6 @@ export function buildGithubUpdateSystemMessage(): AiChatMessage | null {
 function buildFreshProactiveMessages(): AiChatMessage[] {
   const out: AiChatMessage[] = [];
   for (const build of [
-    buildConcertDropSystemMessage,
     buildAppUpdateSystemMessage,
     buildGithubUpdateSystemMessage,
   ]) {
@@ -276,20 +189,15 @@ export function injectProactiveSystemMessage(messages: AiChatMessage[]) {
 
 export { proactiveKindFromMessage };
 
-/** 抽屉打开时订阅：演出/应用/GitHub 信号变化 */
+/** 抽屉打开时订阅：应用/GitHub 信号变化 */
 export const proactiveSignalToken = computed(() => {
   void proactiveReadRevision.value;
   void apps.value;
-  void concertsLastFetched.value;
-  void concertsSnapshots.value;
-  void concertsPrevSnapshots.value;
   void results.value;
   void githubProjects.value;
   return [
-    concertsLastFetched.value || 0,
     fpKey(listPendingAppUpdates()),
     fpKey(listPendingGithubUpdates()),
-    countConcertPriceDrops(),
   ].join("|");
 });
 
@@ -305,13 +213,6 @@ export function getProactiveHintActions(): Array<{
     message?: string;
     action?: AiChatAction;
   }> = [];
-  if (unseenConcertDropCount() > 0) {
-    out.push({
-      id: "concert",
-      label: "演出",
-      message: "我监控的演出票价怎样？",
-    });
-  }
   if (unseenAppUpdateCount() > 0) {
     out.push({
       id: "apps",
@@ -340,8 +241,7 @@ export const chatFabBadge = computed(() => {
   const ghUpdates = (githubProjects.value || []).filter((p: unknown) =>
     hasGithubUpdate(p),
   ).length;
-  const concertDrops = unseenConcertDropCount();
-  const total = appUpdates + ghUpdates + concertDrops;
+  const total = appUpdates + ghUpdates;
   return total > 0 ? total : 0;
 });
 
@@ -357,10 +257,8 @@ export const chatFabHint = computed(() => {
   const ghUpdates = (githubProjects.value || []).filter((p: unknown) =>
     hasGithubUpdate(p),
   ).length;
-  const concertDrops = unseenConcertDropCount();
   if (appUpdates > 0) parts.push(`${appUpdates} 个应用待更新`);
   if (ghUpdates > 0) parts.push(`${ghUpdates} 个 GitHub 有新 release`);
-  if (concertDrops > 0) parts.push(`${concertDrops} 处演出降价`);
   if (parts.length === 0) return null;
   return parts.join("，");
 });

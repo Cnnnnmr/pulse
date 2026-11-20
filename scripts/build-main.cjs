@@ -138,7 +138,7 @@ async function main() {
   // the bundle is dist/main/. Seven path.join(__dirname, ...) literals were
   // written against each source file's own __dirname (which varies in
   // depth: src/main/, src/main/window/, src/main/tray/,
-  // src/main/bootstrap/, src/main/ai-leaderboard/). We rewrite each literal
+  // src/main/bootstrap/). We rewrite each literal
   // so it resolves to its intended repo-rooted target.
   //
   // Depth math (bundle __dirname = dist/main/, depth 2 from repo root):
@@ -155,8 +155,6 @@ async function main() {
   //     masked by opts.preloadPath / opts.indexPath in production. Bundle
   //     literal already lands at repo/dist/preload.js / repo/index.html,
   //     so the rewrite is a no-op.
-  //   - src/main/ai-leaderboard/ (depth 4 source, 0 source `..`): bundle
-  //     needs 2 `..` to reach repo, then src/main/ai-leaderboard/.
   //   - src/main/index.ts workerScript (1 source `..`): source and bundle
   //     both resolve via `../workers/detect-worker.js` — src/main →
   //     src/workers (dev shim), dist/main → dist/workers (prod bundle).
@@ -239,22 +237,6 @@ async function main() {
       fromLiteral: (p) => `${p}join(__dirname, "..", "..", "index.html")`,
       to: (p) => `${p}join(__dirname, "..", "..", "index.html")`,
       noop: true,
-    },
-    // #6 — src/main/ai-leaderboard/sample.ts SAMPLE_PATH (depth-4 source)
-    // 源码 __dirname = src/main/ai-leaderboard, sample.json 在同目录;
-    // bundle 后 __dirname = dist/main, 要走 ../../src/main/ai-leaderboard.
-    {
-      fromRegex: new RegExp(
-        pathPrefix() + `join\\(__dirname, "sample.json"\\)`,
-      ),
-      toRegex: new RegExp(
-        pathPrefix() +
-          `join\\(__dirname, "..", "..", "src", "main", "ai-leaderboard", "sample.json"\\)`,
-      ),
-      fromLiteral: (p) => `${p}join(__dirname, "sample.json")`,
-      to: (p) =>
-        `${p}join(__dirname, "..", "..", "src", "main", "ai-leaderboard", "sample.json")`,
-      noop: false,
     },
     // #7 — src/main/index.ts workerScript (depth-2 source, multi-line no-op)
     // src/main → src/workers/detect-worker.js (dev); dist/main →

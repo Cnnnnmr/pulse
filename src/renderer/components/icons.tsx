@@ -374,43 +374,16 @@ export function IconLoader({ size = 14 }) {
   );
 }
 
-export function IconFilm({ size = 18 }: { size?: number }) {
-  return (
-    <Svg size={size}>
-      <rect x="3" y="4" width="18" height="16" rx="2" />
-      <line x1="7" y1="4" x2="7" y2="20" />
-      <line x1="17" y1="4" x2="17" y2="20" />
-      <line x1="3" y1="9" x2="21" y2="9" />
-      <line x1="3" y1="15" x2="21" y2="15" />
-    </Svg>
-  );
-}
-
-/* 票券 — 演出票价监控 nav 图标（带撕票缺口 + 打孔） */
-export function IconTicket({ size = 18 }: { size?: number }) {
-  return (
-    <Svg size={size}>
-      <path d="M3 9V6a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v3a3 3 0 0 0 0 6v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a3 3 0 0 0 0-6z" />
-      <line x1="13" y1="5" x2="13" y2="8" />
-      <line x1="13" y1="11" x2="13" y2="14" />
-      <line x1="13" y1="17" x2="13" y2="19" />
-    </Svg>
-  );
-}
 
 const NAV_ICON: Record<string, IconComponent> = {
   ithome: IconNews,
   news: IconNews,
   'wechat-hot': IconFlame,
-  'ai-usage': IconBarChart,
-  'ai-leaderboard': IconBarChart,
   versions: IconRefresh,
   library: IconList,
   diagnostics: IconWrench,
   settings: IconSettings,
   github: IconLayers,
-  movies: IconFilm,
-  concerts: IconTicket,
 };
 
 export function NavIcon({ navKey, size = 18 }: { navKey: string; size?: number }) {
@@ -634,8 +607,6 @@ const DIGEST_SECTION_ICON: Record<string, IconComponent> = {
   updates: IconArrowUp,
   hot: IconFlame,
   news: IconNews,
-  ai_usage: IconAlert,
-  ai_movers: IconBarChart,
   github_releases: IconLayers,
 };
 

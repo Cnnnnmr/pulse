@@ -15,7 +15,7 @@ function stubTrayApi(overrides = {}) {
     getPrefs: vi.fn(async () => {
       calls.getPrefsCount += 1;
       return { ok: true, prefs: { version: 1, segments: {
-        updates: true, ai_usage: true,
+        updates: true,
         check_action: true, config_action: true,
       } } };
     }),
@@ -53,7 +53,7 @@ describe("TrayMenuConfigModal", () => {
     expect(container.querySelector(".tray-config-modal")).toBeNull();
   });
 
-  it("modal 打开 → 显示加载中,然后切到 4 个 checkbox (v3.4 删 metals)", async () => {
+  it("modal 打开 → 显示加载中,然后切到 3 个 checkbox (v3.5 删 ai_usage)", async () => {
     stubTrayApi();
     const { store, TrayMenuConfigModal } = await freshStoreAndModal();
     store.trayConfigOpen.value = true;
@@ -62,7 +62,7 @@ describe("TrayMenuConfigModal", () => {
     expect(document.body.querySelector(".tray-config-modal-loading")).toBeTruthy();
     // 等 getPrefs resolve
     await waitFor(() => {
-      expect(document.body.querySelectorAll(".tray-config-segment-row")).toHaveLength(4);
+      expect(document.body.querySelectorAll(".tray-config-segment-row")).toHaveLength(3);
     });
   });
 
@@ -84,7 +84,7 @@ describe("TrayMenuConfigModal", () => {
     store.trayConfigOpen.value = true;
     render(<TrayMenuConfigModal />);
     await waitFor(() => {
-      expect(document.body.querySelectorAll(".tray-config-segment-row")).toHaveLength(4);
+      expect(document.body.querySelectorAll(".tray-config-segment-row")).toHaveLength(3);
     });
     const saveBtn = document.body.querySelector(".tray-config-save");
     expect(saveBtn.disabled).toBe(true);
@@ -96,13 +96,13 @@ describe("TrayMenuConfigModal", () => {
     expect(saveBtn.disabled).toBe(false);
   });
 
-  it("点保存 → 调 savePrefs,传入完整 4 个 key 的 segments", async () => {
+  it("点保存 → 调 savePrefs,传入完整 3 个 key 的 segments", async () => {
     const { stub, calls } = stubTrayApi();
     const { store, TrayMenuConfigModal } = await freshStoreAndModal();
     store.trayConfigOpen.value = true;
     render(<TrayMenuConfigModal />);
     await waitFor(() => {
-      expect(document.body.querySelectorAll(".tray-config-segment-row")).toHaveLength(4);
+      expect(document.body.querySelectorAll(".tray-config-segment-row")).toHaveLength(3);
     });
     // 关掉 updates + config_action
     const checkboxes = document.body.querySelectorAll(".tray-config-segment-row input[type=checkbox]");
@@ -110,7 +110,7 @@ describe("TrayMenuConfigModal", () => {
       fireEvent.click(checkboxes[0]); // updates off
     });
     await act(async () => {
-      fireEvent.click(checkboxes[3]); // config_action off
+      fireEvent.click(checkboxes[2]); // config_action off
     });
     const saveBtn = document.body.querySelector(".tray-config-save");
     await act(async () => {
@@ -122,11 +122,11 @@ describe("TrayMenuConfigModal", () => {
     const arg = calls.savePrefsArgs;
     expect(arg.segments).toBeDefined();
     expect(Object.keys(arg.segments).sort()).toEqual([
-      "ai_usage", "check_action", "config_action", "updates",
+      "check_action", "config_action", "updates",
     ]);
     expect(arg.segments.updates).toBe(false);
     expect(arg.segments.config_action).toBe(false);
-    expect(arg.segments.ai_usage).toBe(true);
+    expect(arg.segments.check_action).toBe(true);
   });
 
   it("点取消 → 调 closeConfigModal (renderer 端发 IPC 让 main 决定)", async () => {
@@ -135,7 +135,7 @@ describe("TrayMenuConfigModal", () => {
     store.trayConfigOpen.value = true;
     render(<TrayMenuConfigModal />);
     await waitFor(() => {
-      expect(document.body.querySelectorAll(".tray-config-segment-row")).toHaveLength(4);
+      expect(document.body.querySelectorAll(".tray-config-segment-row")).toHaveLength(3);
     });
     const cancelBtn = document.body.querySelector(".tray-config-cancel");
     await act(async () => {

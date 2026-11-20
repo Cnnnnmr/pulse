@@ -16,7 +16,6 @@ import { resolveAppBundlePath } from "../../utils/app-paths";
 import { inQuietHours } from "../notification-policy";
 import { buildRunCheckDeps } from "../run-check-deps";
 import { setManagedInterval, clearManaged } from "../timer-registry";
-import * as aiLeaderboard from "../ai-leaderboard/index";
 
 // C4: 模块级 timer handle (跟 daily-summary-job 的 _handle 同构), 便于 __resetForTest 清理.
 const _autoCheckHandle: any = { interval: null };
@@ -641,30 +640,3 @@ export function makeRefreshLastOpenedAfterCheck(deps: any) {
   };
 }
 
-
-/**
- * AI 榜单每日同步调度（graceful；失败不阻断启动）。
- * 复用 ai-leaderboard 模块导出的 registerLeaderboardScheduler（封装 setManagedInterval），
- * 启动延迟预暖 + before-quit 清理。
- * @param {object} [deps]
- * @returns {{start:function, stop:function, triggerNow:function}|null}
- */
-export function startLeaderboardScheduler(deps: any) {
-  try {
-    const handle = aiLeaderboard.registerLeaderboardScheduler(deps || {});
-    handle.start();
-    if (app && typeof app.once === "function") {
-      app.once("before-quit", () => {
-        try {
-          handle.stop();
-        } catch {
-          /* noop */
-        }
-      });
-    }
-    return handle;
-  } catch (err: any) {
-    mainLog.warn(`[ai-leaderboard] scheduler init failed: ${errMsg(err)}`);
-    return null;
-  }
-}

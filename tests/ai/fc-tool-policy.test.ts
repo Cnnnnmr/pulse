@@ -31,7 +31,7 @@ describe("fc-tool-policy", () => {
   it("forces UI tools on affirmation after offer", () => {
     const ctx = {
       userText: "需要",
-      priorAssistantText: "要不要打开电影页面看看？",
+      priorAssistantText: "要不要打开 GitHub 页面看看？",
     };
     expect(resolveFcToolPolicy(ctx).forceUiTool).toBe(true);
   });

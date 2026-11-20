@@ -31,7 +31,6 @@ export function systemActionSpec(m: AiChatMessage): SystemActionSpec | null {
     if (tool === "navigate") {
       const nav = m.systemAction.params?.nav;
       const labels: Record<string, string> = {
-        concerts: "打开演出页",
         versions: "打开版本页",
         github: "打开 GitHub",
         news: "打开新闻",
@@ -43,9 +42,6 @@ export function systemActionSpec(m: AiChatMessage): SystemActionSpec | null {
     return { label: "前往查看" };
   }
   const marker = m.content.split("\n")[0] || "";
-  if (marker.includes(":concert:")) {
-    return { label: "查看演出票价", message: "我监控的演出票价怎样？" };
-  }
   if (marker.includes(":apps:")) {
     return { label: "查看应用更新", message: "有哪些应用需要更新？" };
   }

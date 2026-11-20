@@ -45,7 +45,6 @@
  *       "version": 1,
  *       "segments": {
  *         "updates": true,         // 🔄 检查更新(动态段)
- *         "ai_usage": true,        // 📊 AI 用量
  *         "check_action": true,    // 底部「检查更新」按钮
  *         "config_action": true    // 底部「打开配置文件」按钮
  *       }
@@ -273,10 +272,6 @@ const PRESERVE_FIELDS = [
   { key: "ithome_news", kind: "object", notArray: true },
   { key: "reminders", kind: "array" },
   { key: "recentActivity", kind: "array" },
-  // AI 用量相关: ai_usage (snapshot) + ai_usage_history 互不覆盖
-  { key: "ai_usage", kind: "object", notArray: true },
-  { key: "ai_usage_history", kind: "object", notArray: true },
-  { key: "ai_usage_alert_prefs", kind: "object", notArray: true }, // A4: 用量异常告警去重
   { key: "circuitBreakers", kind: "object", notArray: true }, // Phase C1: per-detector circuit breaker state
   { key: "daily_digest", kind: "object", notArray: true }, // Phase I5: daily digest settings + last_push_date
   { key: "tray_menu_prefs", kind: "object", notArray: true }, // Phase v1: tray menu segment prefs
@@ -309,6 +304,11 @@ const RETIRED_KEYS = new Set([
   "aiStockAdviseCache",
   "stockDetailCache",
   "goofish",
+  "ai_usage",
+  "ai_usage_history",
+  "ai_usage_alert_prefs",
+  "movieWatchlist",
+  "concertWatchlist",
 ]);
 
 function shouldPreserveValue(val: any, spec: any) {
@@ -796,61 +796,6 @@ export function saveUpgradeAdviceEntry(entry: any, statePath = defaultPath()) {
   }, statePath);
 }
 
-// ─── A4: AI 用量异常告警偏好 ─────────────────────────────────
-
-export function loadAiUsageAlertPrefs(statePath = defaultPath()) {
-  const s = load(statePath);
-  return normalizeAiUsageAlertPrefs(s && s.ai_usage_alert_prefs);
-}
-
-export function saveAiUsageAlertPrefs(patch: any, statePath = defaultPath()) {
-  return patchState((next: any, existing: any) => {
-    const cur = normalizeAiUsageAlertPrefs(existing.ai_usage_alert_prefs);
-    next.ai_usage_alert_prefs = normalizeAiUsageAlertPrefs({
-      ...cur,
-      ...patch,
-      lastNotified: {
-        ...cur.lastNotified,
-        ...(patch.lastNotified || {}),
-      },
-    });
-  }, statePath);
-}
-
-function normalizeAiUsageAlertPrefs(raw: any) {
-  const {
-    DEFAULT_ABS_MIN_PCT,
-    DEFAULT_SPIKE_RATIO,
-    DEFAULT_RE_ALERT_STEP_PCT,
-  } = require("../ai-usage/anomaly-detect.js");
-  const out = {
-    enabled: true,
-    absMinPct: DEFAULT_ABS_MIN_PCT,
-    spikeRatio: DEFAULT_SPIKE_RATIO,
-    reAlertStepPct: DEFAULT_RE_ALERT_STEP_PCT,
-    lastNotified: {},
-    // ⚠️ 白名单式 normalize: 新增 prefs 子字段必须同时加进这里, 否则
-    // saveAiUsageAlertPrefs 会静默丢掉 (跟 PRESERVE_FIELDS 同一类坑).
-    // authWarned: providerId → 上次「登录态失效」提醒时间戳 (去重, 见 ai-usage/auth-watch.ts)
-    authWarned: {},
-  } as Record<string, any>;
-  if (!raw || typeof raw !== "object") return out;
-  if (raw.enabled === false) out.enabled = false;
-  const abs = Number(raw.absMinPct);
-  const ratio = Number(raw.spikeRatio);
-  const step = Number(raw.reAlertStepPct);
-  if (Number.isFinite(abs) && abs > 0) out.absMinPct = abs;
-  if (Number.isFinite(ratio) && ratio > 0) out.spikeRatio = ratio;
-  if (Number.isFinite(step) && step > 0) out.reAlertStepPct = step;
-  if (raw.lastNotified && typeof raw.lastNotified === "object") {
-    out.lastNotified = { ...raw.lastNotified };
-  }
-  if (raw.authWarned && typeof raw.authWarned === "object") {
-    out.authWarned = { ...raw.authWarned };
-  }
-  return out;
-}
-
 // ─── A1: changelog 摘要缓存 (复用 A2 30 天 GC) ───────────────
 
 export function loadChangelogSummaryCache(statePath = defaultPath()) {
@@ -1116,7 +1061,7 @@ export function loadTrayMenuPrefs(statePath = defaultPath()) {
 /**
  * 写 tray_menu_prefs. atomic write, 保留 apps / mutes / last_opened / active_category /
  * classify_llm_cache / task_summaries / ithome_news / reminders /
- * recentActivity / ai_usage / ai_usage_history / circuitBreakers / daily_digest 等所有字段
+ * recentActivity / circuitBreakers / daily_digest 等所有字段
  * (走 patchState 公共范式, 自动 preserve).
  *
  * @param {object} prefs        由 normalizePrefs 归一化过的 prefs 对象
@@ -1230,7 +1175,7 @@ export function loadDailyDigest(statePath = defaultPath()) {
 }
 
 // ─── v3.0 alpha: digest 完整配置 (含模块订阅 + LLM 改写开关) ──────
-const DIGEST_SECTIONS_DEFAULT = ["updates", "hot", "news", "ai_usage"];
+const DIGEST_SECTIONS_DEFAULT = ["updates", "hot", "news"];
 const VALID_HHMM = /^([01]?\d|2[0-3]):[0-5]\d$/;
 
 function _normalizeDigestConfig(raw: any) {
@@ -1360,318 +1305,6 @@ export function saveBriefingSnapshot(entry: any, statePath = defaultPath()) {
   }, statePath);
 }
 
-// ─── AI 配额快照 (ai_usage) ───────────────────────────────────
-//
-// 用途: 缓存 minimax coding plan 配额快照, 用于:
-//   - 启动时给 renderer 当 initial UI (网络抽风时不"瞬时瞎")
-//   - 上次 fetch 失败时, 仍能展示 last known snapshot
-//
-// v1 平铺 schema (单 minimax) 已废弃 — 现走 v2 多 provider (见下方).
-// 这两个旧函数保留作向后兼容: 读写都落到 v2 的 providers.minimax 槽,
-// 老调用方 / 老测试无需改动.
-
-/**
- * 读 AI 配额快照 (minimax, v1 兼容). 内部走 v2 providers.minimax.
- * 老 state.json (无 ai_usage) → null.
- * @param {string} [statePath]
- * @returns {object|null}
- */
-export function loadAiUsageSnapshot(statePath = defaultPath()) {
-  return loadAiUsageSnapshotProvider("minimax", statePath);
-}
-
-/**
- * 写 AI 配额快照 (minimax, v1 兼容). 内部走 v2 providers.minimax.
- * @param {object} snapshot  必须含 provider / region / fetchedAt
- * @param {string} [statePath]
- * @returns {object} 写完后的完整 state
- */
-export function saveAiUsageSnapshot(snapshot: any, statePath = defaultPath()) {
-  return saveAiUsageSnapshotProvider(
-    (snapshot && snapshot.provider) || "minimax",
-    snapshot,
-    statePath,
-  );
-}
-
-// ─── AI 配额历史 (ai_usage_history) ─────────────────────────────
-//
-// 用途: 每天累积 minimax coding plan 5h 窗口的 used, 用于 sparkline 趋势图.
-// 每次 fetch 成功后, 拿当前 used (取当天最大值) 写回当天 entry.
-//
-// Schema: state.json.ai_usage_history = { days: [{date, used, percent, updatedAt}] }
-//   date     "YYYY-MM-DD" (本地时区), 唯一 key
-//   used     当天 used 的最大值 (used 是累积量, 可能因 5h 窗口重置回落)
-//   percent  当天 used 最高时的 percent
-//   updatedAt epoch ms
-//
-// 保留 30 天 (GC 删更早的), 不让文件无限涨.
-
-export const USAGE_HISTORY_GC_DAYS = 30;
-export const USAGE_HISTORY_MAX_DAYS = 30;
-
-/**
- * GC: 删 30 天外的 entry. 写盘前调.
- * @param {Array<{date: string}>|null|undefined} days
- * @returns {Array}
- */
-export function cleanExpiredUsageHistory(days: any) {
-  if (!Array.isArray(days)) return [];
-  // 简单按 date string 倒序排, 截前 N 条. YYYY-MM-DD 可直接字符串比较.
-  const sorted = [...days]
-    .filter((d: any) => d && typeof d === "object" && typeof d.date === "string")
-    .sort((a: any, b: any) => (a.date < b.date ? 1 : -1));
-  return sorted.slice(0, USAGE_HISTORY_MAX_DAYS);
-}
-
-/**
- * 读 AI 用量历史 (minimax, v1 兼容). 内部走 v2 providers.minimax.
- * @param {string} [statePath]
- * @returns {{days: Array}}
- */
-export function loadAiUsageHistory(statePath = defaultPath()) {
-  return loadAiUsageHistoryProvider("minimax", statePath);
-}
-
-/**
- * 追加/更新一天的 entry (minimax, v1 兼容). 内部走 v2 providers.minimax.
- * @param {{date: string, used: number, percent?: number|null}} entry
- * @param {string} [statePath]
- * @returns {object} 写完后的完整 state
- */
-export function appendAiUsageHistoryDay(entry: any, statePath = defaultPath()) {
-  return appendAiUsageHistoryDayProvider("minimax", entry, statePath);
-}
-
-// ─── AI 配额快照 (v2 多 provider) ─────────────────────────────
-//
-// v2 schema:
-//   state.json.ai_usage = {
-//     schema_version: 2,
-//     providers: {
-//       minimax: { provider, region, fetchedAt, endpoint, windows: {...}, ... },
-//       glm:     { ... },
-//     },
-//   }
-//   state.json.ai_usage_history = {
-//     schema_version: 2,
-//     providers: {
-//       minimax: { days: [...] },
-//       glm:     { days: [...] },
-//     },
-//   }
-//
-// 历史 v1 (平铺单 minimax) 由 _ensureAiUsageV2 惰性迁移.
-// 注: providerId 不做白名单校验 (只要非空字符串), 所以这里不需要 provider 列表常量.
-
-function _isAiUsageV2(val: any) {
-  return (
-    val &&
-    typeof val === "object" &&
-    !Array.isArray(val) &&
-    val.schema_version === 2 &&
-    val.providers &&
-    typeof val.providers === "object"
-  );
-}
-
-/**
- * 读 ai_usage, 保证返回 v2 形状 { schema_version, providers }.
- * 盘上是 v1 平铺 (有 ai_usage 但无 schema_version) → 提升为 v2 并落盘一次性迁移.
- * 盘上无 ai_usage → 返回 v2 空壳 (providers={}).
- * @param {string} [statePath]
- * @returns {{schema_version:2, providers: object}}
- */
-function _ensureAiUsageV2(statePath = defaultPath()) {
-  const s = load(statePath);
-  const empty = { schema_version: 2, providers: {} };
-  if (
-    !s ||
-    !s.ai_usage ||
-    typeof s.ai_usage !== "object" ||
-    Array.isArray(s.ai_usage)
-  ) {
-    return empty;
-  }
-  if (_isAiUsageV2(s.ai_usage)) {
-    return { schema_version: 2, providers: { ...s.ai_usage.providers } };
-  }
-  // v1 平铺 → 当 minimax
-  const migrated = {
-    schema_version: 2,
-    providers: { minimax: { ...s.ai_usage } },
-  };
-  patchState((next: any) => {
-    next.ai_usage = migrated;
-  }, statePath);
-  return migrated;
-}
-
-/**
- * 读某 provider 的 AI 配额快照. 无 → null.
- * @param {string} providerId
- * @param {string} [statePath]
- * @returns {object|null}
- */
-export function loadAiUsageSnapshotProvider(providerId: any, statePath = defaultPath()) {
-  if (typeof providerId !== "string" || !providerId) return null;
-  const v2 = _ensureAiUsageV2(statePath);
-  const snap = v2.providers[providerId];
-  if (!snap || typeof snap !== "object") return null;
-  return { ...snap };
-}
-
-/**
- * 写某 provider 的快照 (atomic, 不影响其它 provider / 字段).
- * @param {string} providerId
- * @param {object} snapshot
- * @param {string} [statePath]
- * @returns {object} 写完后的完整 state
- */
-export function saveAiUsageSnapshotProvider(
-  providerId: any,
-  snapshot: any,
-  statePath = defaultPath(),
-) {
-  if (typeof providerId !== "string" || !providerId) {
-    throw new TypeError(
-      "saveAiUsageSnapshotProvider: providerId must be non-empty string",
-    );
-  }
-  if (!snapshot || typeof snapshot !== "object" || Array.isArray(snapshot)) {
-    throw new TypeError(
-      "saveAiUsageSnapshotProvider: snapshot must be plain object",
-    );
-  }
-  const v2 = _ensureAiUsageV2(statePath);
-  v2.providers[providerId] = { ...snapshot };
-  return patchState((next: any) => {
-    next.ai_usage = { schema_version: 2, providers: { ...v2.providers } };
-  }, statePath);
-}
-
-/**
- * 读某 provider 的 history. 无 → { days: [] }.
- * @param {string} providerId
- * @param {string} [statePath]
- * @returns {{days: Array}}
- */
-export function loadAiUsageHistoryProvider(providerId: any, statePath = defaultPath()) {
-  if (typeof providerId !== "string" || !providerId) return { days: [] };
-  const s = load(statePath);
-  if (!s || !s.ai_usage_history || typeof s.ai_usage_history !== "object") {
-    return { days: [] };
-  }
-  let days;
-  if (_isAiUsageV2(s.ai_usage_history)) {
-    const ph =
-      s.ai_usage_history.providers && s.ai_usage_history.providers[providerId];
-    days = ph && Array.isArray(ph.days) ? ph.days : [];
-  } else if (providerId === "minimax") {
-    // v1 平铺 history → minimax
-    days = Array.isArray(s.ai_usage_history.days)
-      ? s.ai_usage_history.days
-      : [];
-  } else {
-    days = [];
-  }
-  return { days: cleanExpiredUsageHistory(days) };
-}
-
-/**
- * 追加/更新某 provider 当天的 history entry.
- * @param {string} providerId
- * @param {{date: string, used?: number, percent: number}} entry
- * @param {string} [statePath]
- * @returns {object} 写完后的完整 state
- */
-export function appendAiUsageHistoryDayProvider(
-  providerId: any,
-  entry: any,
-  statePath = defaultPath(),
-) {
-  if (typeof providerId !== "string" || !providerId) {
-    throw new TypeError(
-      "appendAiUsageHistoryDayProvider: providerId must be non-empty string",
-    );
-  }
-  // 复用 v1 的 entry 校验逻辑 (日期格式 + percent 0-100 + used 类型)
-  // 直接调 appendAiUsageHistoryDay 会写到 v1 平铺, 这里要写到 v2 providers 槽.
-  if (
-    !entry ||
-    typeof entry.date !== "string" ||
-    !/^\d{4}-\d{2}-\d{2}$/.test(entry.date)
-  ) {
-    throw new TypeError(
-      "appendAiUsageHistoryDayProvider: entry.date must be YYYY-MM-DD",
-    );
-  }
-  if (
-    typeof entry.percent !== "number" ||
-    !Number.isFinite(entry.percent) ||
-    entry.percent < 0 ||
-    entry.percent > 100
-  ) {
-    throw new TypeError(
-      "appendAiUsageHistoryDayProvider: entry.percent must be 0-100 number",
-    );
-  }
-  if (
-    entry.used != null &&
-    (typeof entry.used !== "number" ||
-      !Number.isFinite(entry.used) ||
-      entry.used < 0)
-  ) {
-    throw new TypeError(
-      "appendAiUsageHistoryDayProvider: entry.used (if present) must be non-negative number",
-    );
-  }
-
-  const existing = load(statePath) || {
-    v: SCHEMA_VERSION,
-    ts: 0,
-    apps: {},
-    mutes: {},
-  };
-  const cur = existing.ai_usage_history;
-  let providers;
-  if (cur && _isAiUsageV2(cur)) {
-    providers = { ...cur.providers };
-  } else if (cur && Array.isArray(cur.days)) {
-    // v1 平铺 → minimax
-    providers = { minimax: { days: cur.days } };
-  } else {
-    providers = {};
-  }
-  const slot = providers[providerId];
-  const oldDays = slot && Array.isArray(slot.days) ? slot.days : [];
-  const map = new Map();
-  for (const d of oldDays) {
-    if (d && typeof d.date === "string") map.set(d.date, d);
-  }
-  const prev = map.get(entry.date);
-  const percent = Math.max(
-    prev && typeof prev.percent === "number" ? prev.percent : 0,
-    entry.percent,
-  );
-  let used = prev && typeof prev.used === "number" ? prev.used : null;
-  if (typeof entry.used === "number") {
-    used = Math.max(used == null ? 0 : used, entry.used);
-  }
-  map.set(entry.date, {
-    date: entry.date,
-    percent,
-    used: typeof used === "number" ? used : null,
-    updatedAt: Date.now(),
-  });
-  providers[providerId] = { days: cleanExpiredUsageHistory([...map.values()]) };
-
-  return patchState((next: any) => {
-    next.ai_usage_history = { schema_version: 2, providers: { ...providers } };
-  }, statePath);
-}
-
-//
 // 用途: 启动时把 "Step B 之前已经分类过的 app" 从 state.json 拿出来,
 // 注入到 category module 的 LLM cache (避免重复调 LLM).
 // 写盘函数: main 调 LLM 拿到结果后, merge 旧值 + 新值再写盘 (不丢).
@@ -2140,21 +1773,6 @@ module.exports = {
   saveTaskSummary,
   loadAISessionsConfig,
   saveAISessionsConfig,
-  // AI 配额快照
-  loadAiUsageSnapshot,
-  saveAiUsageSnapshot,
-  // AI 配额快照 v2 (多 provider)
-  loadAiUsageSnapshotProvider,
-  saveAiUsageSnapshotProvider,
-  // AI 配额历史 (sparkline 用)
-  USAGE_HISTORY_GC_DAYS,
-  USAGE_HISTORY_MAX_DAYS,
-  cleanExpiredUsageHistory,
-  loadAiUsageHistory,
-  appendAiUsageHistoryDay,
-  // AI 配额历史 v2 (多 provider)
-  loadAiUsageHistoryProvider,
-  appendAiUsageHistoryDayProvider,
   // Step B: LLM classify cache 持久化
   loadLLMClassifyCache,
   saveLLMClassifyCache,
@@ -2220,8 +1838,6 @@ module.exports = {
   loadChangelogSummaryCache,
   loadChangelogSummaryEntry,
   saveChangelogSummaryEntry,
-  loadAiUsageAlertPrefs,
-  saveAiUsageAlertPrefs,
   // A3: 搜索索引注入
   setSearchIndex,
   // P-N: HomeGrid 落点 (active_nav)

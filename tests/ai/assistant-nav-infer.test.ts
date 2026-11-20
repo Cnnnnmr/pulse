@@ -12,14 +12,13 @@ import {
   inferNavigateFromAffirmation,
   inferNavigateFromAssistantClaim,
   inferNavigateFromUserText,
-  inferOpenMovieDetail,
   normalizeNavKey,
 } from "../../src/ai/assistant-nav-infer";
 
 describe("pulse-infer-registry", () => {
   it("registers rules in priority order", () => {
     expect(PULSE_INFER_RULE_IDS[0]).toBe("overlay-digest");
-    expect(PULSE_INFER_RULE_IDS).toContain("movie-detail");
+    expect(PULSE_INFER_RULE_IDS).not.toContain("movie-detail"); // v3.5 已删
     expect(PULSE_INFER_RULE_IDS).toContain("nav-user-open");
   });
 
@@ -48,16 +47,13 @@ describe("pulse-infer-registry", () => {
     expect(navHrefFromText("打开今日要点")).toBe("pulse://overlay/digest");
   });
 
-  it("inferPulseHref prefers movie detail over page nav on movies tab", () => {
-    expect(inferPulseHref({ userText: "八仙!", activeNav: "movies" })).toBe(
-      "pulse://movies/detail?title=%E5%85%AB%E4%BB%99",
-    );
+  it("v3.5: movie-detail 规则已删 → 不再产出 movies href", () => {
+    expect(inferPulseHref({ userText: "八仙!", activeNav: "movies" })).toBeNull();
   });
 
   it("navHrefFromText maps aliases to pulse nav href", () => {
-    expect(navHrefFromText("打开电影页面")).toBe(
-      "pulse://nav/movies",
-    );
+    expect(navHrefFromText("打开电影页面")).toBeNull(); // v3.5 movies 已删
+    expect(navHrefFromText("打开应用列表")).toBe("pulse://nav/versions");
   });
 
   it("inferUiActionFromContext returns parsed action", () => {
@@ -92,10 +88,6 @@ describe("assistant-nav-infer", () => {
       tool: "navigate",
       params: { nav: "github" },
     });
-    expect(inferNavigateFromUserText("打开电影页面")).toEqual({
-      tool: "navigate",
-      params: { nav: "movies" },
-    });
   });
 
   it("inferNavigateFromUserText ignores pure query intents", () => {
@@ -104,53 +96,33 @@ describe("assistant-nav-infer", () => {
 
   it("inferNavigateFromAffirmation handles short yes after offer", () => {
     expect(
-      inferNavigateFromAffirmation("需要", "要不要打开电影页面看看？"),
+      inferNavigateFromAffirmation("需要", "要不要打开 GitHub 页面看看？"),
     ).toEqual({
       tool: "navigate",
-      params: { nav: "movies" },
+      params: { nav: "github" },
     });
     expect(inferNavigateFromAffirmation("好的", "今天天气不错")).toBeNull();
   });
 
   it("inferNavigateFromAssistantClaim handles claimed navigation without tool", () => {
-    expect(inferNavigateFromAssistantClaim("已经为你打开电影页面")).toEqual({
+    expect(inferNavigateFromAssistantClaim("已经为你打开 GitHub 页面")).toEqual({
       tool: "navigate",
-      params: { nav: "movies" },
-    });
-  });
-
-  it("inferOpenMovieDetail handles movie title on movies page", () => {
-    expect(
-      inferOpenMovieDetail("八仙!", { activeNav: "movies" }),
-    ).toEqual({
-      tool: "open_movie_detail",
-      params: { title: "八仙" },
-    });
-  });
-
-  it("inferOpenMovieDetail handles assistant claim without tool call", () => {
-    expect(
-      inferOpenMovieDetail("八仙", {
-        assistantText: "为你打开《八仙！》的详情页面",
-      }),
-    ).toEqual({
-      tool: "open_movie_detail",
-      params: { title: "八仙" },
+      params: { nav: "github" },
     });
   });
 
   it("augmentRendererActions infers from affirmation context", () => {
     const actions = augmentRendererActions("需要", [], {
-      priorAssistantText: "需要我帮你打开电影页面吗？",
+      priorAssistantText: "需要我帮你打开 GitHub 页面吗？",
     });
-    expect(actions).toEqual([{ tool: "navigate", params: { nav: "movies" } }]);
+    expect(actions).toEqual([{ tool: "navigate", params: { nav: "github" } }]);
   });
 
   it("augmentRendererActions infers from assistant claim text", () => {
     const actions = augmentRendererActions("需要", [], {
-      assistantText: "已经为你打开电影页面",
+      assistantText: "已经为你打开 GitHub 页面",
     });
-    expect(actions).toEqual([{ tool: "navigate", params: { nav: "movies" } }]);
+    expect(actions).toEqual([{ tool: "navigate", params: { nav: "github" } }]);
   });
 
   it("augmentRendererActions normalizes bad nav params and infers when missing", () => {

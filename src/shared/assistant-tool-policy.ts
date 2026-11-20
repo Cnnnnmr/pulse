@@ -101,8 +101,6 @@ export const TOOL_POLICY: Record<string, ToolPolicy> = {
   open_settings: { risk: "allow", execution: "renderer" },
   open_digest: { risk: "allow", execution: "renderer" },
   open_reminders: { risk: "allow", execution: "renderer" },
-  open_concerts: { risk: "allow", execution: "renderer" },
-  open_movie_detail: { risk: "allow", execution: "renderer" },
   open_finance_article: { risk: "allow", execution: "renderer" },
   open_ithome_article: { risk: "allow", execution: "renderer" },
 
@@ -113,20 +111,13 @@ export const TOOL_POLICY: Record<string, ToolPolicy> = {
   create_reminder: { risk: "ask", execution: "renderer", guard: guardFutureTrigger },
 
   // ---- 演出监控（本地策展，可逆） ----
-  add_concert_watch: { risk: "allow", execution: "renderer" },
-  remove_concert_watch: { risk: "allow", execution: "renderer" },
-  refresh_concerts: { risk: "allow", execution: "renderer" },
 
   // ===== 主进程执行域 =====
   // ---- 查询类（只读） ----
   query_apps: { risk: "allow", execution: "main" },
-  query_movies: { risk: "allow", execution: "main" },
   query_digest: { risk: "allow", execution: "main" },
-  query_leaderboard: { risk: "allow", execution: "main" },
   query_github: { risk: "allow", execution: "main" },
-  query_ai_usage: { risk: "allow", execution: "main" },
   query_reminders: { risk: "allow", execution: "main" },
-  query_concerts: { risk: "allow", execution: "main" },
   search: { risk: "allow", execution: "main" },
   list_nav: { risk: "allow", execution: "main" },
 

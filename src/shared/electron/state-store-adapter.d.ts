@@ -114,38 +114,6 @@ export interface StateStoreAdapter {
   loadAssistantThreads(statePath?: string): StateRecord;
   saveAssistantThreads(data: StateRecord, statePath?: string): StateRecord;
 
-  // AI usage snapshot (v1 compat + v2 multi-provider)
-  loadAiUsageSnapshot(statePath?: string): StateRecord | null;
-  saveAiUsageSnapshot(snapshot: StateRecord, statePath?: string): StateRecord;
-  loadAiUsageSnapshotProvider(
-    providerId: string,
-    statePath?: string,
-  ): StateRecord | null;
-  saveAiUsageSnapshotProvider(
-    providerId: string,
-    snapshot: StateRecord,
-    statePath?: string,
-  ): StateRecord;
-
-  // AI usage history (v1 + v2)
-  readonly USAGE_HISTORY_GC_DAYS: number;
-  readonly USAGE_HISTORY_MAX_DAYS: number;
-  cleanExpiredUsageHistory(days: unknown[] | null | undefined): unknown[];
-  loadAiUsageHistory(statePath?: string): { days: unknown[] };
-  appendAiUsageHistoryDay(
-    entry: { date: string; used: number; percent?: number | null },
-    statePath?: string,
-  ): StateRecord;
-  loadAiUsageHistoryProvider(
-    providerId: string,
-    statePath?: string,
-  ): { days: unknown[] };
-  appendAiUsageHistoryDayProvider(
-    providerId: string,
-    entry: { date: string; used?: number; percent: number },
-    statePath?: string,
-  ): StateRecord;
-
   // Step B LLM classify cache
   loadLLMClassifyCache(statePath?: string): StateLLMClassifyMap;
   saveLLMClassifyCache(map: StateLLMClassifyMap, statePath?: string): StateRecord;
@@ -357,24 +325,6 @@ export interface StateStoreAdapter {
     statePath?: string,
   ): StateRecord;
 
-  // A4 — AI usage alert prefs
-  loadAiUsageAlertPrefs(statePath?: string): {
-    enabled: boolean;
-    absMinPct: number;
-    spikeRatio: number;
-    reAlertStepPct: number;
-    lastNotified: Record<string, unknown>;
-  };
-  saveAiUsageAlertPrefs(
-    patch: Partial<{
-      enabled: boolean;
-      absMinPct: number;
-      spikeRatio: number;
-      reAlertStepPct: number;
-      lastNotified: Record<string, unknown>;
-    }>,
-    statePath?: string,
-  ): StateRecord;
 
   // A3 — search index injection
   setSearchIndex(si: unknown): void;

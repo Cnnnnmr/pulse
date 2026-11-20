@@ -7,7 +7,7 @@
  * 行为契约:
  *   - 渲染 4 个区: Hero / Summary row / Tiles (按 section 分组) / Recent (可选)
  *   - Hero 包含时段问候 + 时间 + 日期
- *   - Summary row 固定 3 个 card: news / invest / ai-usage
+ *   - Summary row card 随 NAV_REGISTRY 派生 (v3.5: news/github/versions)
  *   - Tiles 按 NAV_SECTIONS 分组渲染 (3 section: news/usage/system)
  *   - Recent 仅在 recent.value 非空时显示
  *   - 不带任何 .side-nav / .home-grid 老 class (Phase 9 收尾)
@@ -50,12 +50,9 @@ vi.mock("../../src/renderer/components/nav-status.ts", async (importOriginal) =>
     collectNavStatusCtx: () => ({
       ithomeUnread: 0,
       wechatHotUnread: 0,
-      aiUsageNavBadge: 0,
       ithomeDayStats: null,
       ithomeArticles: null,
       wechatHotItems: null,
-      aiUsageActiveProvider: null,
-      aiUsageSnapshot: null,
       checkResults: null,
       checkApps: null,
       githubProjects: null,
@@ -139,15 +136,13 @@ describe("Dashboard — buildAttentionItems (关注清单派生)", () => {
     expect(items[0]).toMatchObject({ key: "github", value: "2 个新 release" });
   });
 
-  it("资讯未读 / AI 用量≥80% 各出一项; 排序 versions > github > news", async () => {
+  it("资讯未读各出一项; 排序 versions > github > news", async () => {
     const { buildAttentionItems } = await import(
       "../../src/renderer/components/Dashboard.tsx"
     );
     const items = buildAttentionItems({
       ithomeUnread: 3,
       wechatHotUnread: 2,
-      aiUsageActiveProvider: "minimax",
-      aiUsageSnapshot: { minimax: { windows: { weekly: { usedPercent: 87 } } } },
       githubProjects: [{ latestVersion: "2", lastSeenVersion: "1" }],
       checkResults: new Map([["A", { has_update: true }]]),
     });
@@ -155,20 +150,9 @@ describe("Dashboard — buildAttentionItems (关注清单派生)", () => {
       "versions",
       "github",
       "news",
-      "ai-usage",
     ]);
   });
 
-  it("AI 用量 <80% 不进关注 (非预警)", async () => {
-    const { buildAttentionItems } = await import(
-      "../../src/renderer/components/Dashboard.tsx"
-    );
-    const items = buildAttentionItems({
-      aiUsageActiveProvider: "minimax",
-      aiUsageSnapshot: { minimax: { windows: { weekly: { usedPercent: 40 } } } },
-    });
-    expect(items).toHaveLength(0);
-  });
 });
 
 describe("Dashboard — Tiles 按 section 分组", () => {
@@ -177,20 +161,20 @@ describe("Dashboard — Tiles 按 section 分组", () => {
     cleanup();
   });
 
-  it("4 个 section 分组 (news/usage/system/entertainment), 来自 NAV_SECTIONS 单一真源", () => {
+  it("2 个 section 分组 (news/system), 来自 NAV_SECTIONS 单一真源 (v3.5)", () => {
     const { container } = render(<Dashboard />);
     const sections = container.querySelectorAll(".dashboard-tile-section");
-    expect(sections.length).toBe(4);
+    expect(sections.length).toBe(2);
     const labels = Array.from(
       container.querySelectorAll(".dashboard-tile-section-label")
     ).map((el) => el.textContent);
-    expect(labels).toEqual(["资讯", "用量", "系统", "娱乐"]);
+    expect(labels).toEqual(["资讯", "系统"]);
   });
 
-  it("tiles 数 = NAV_REGISTRY 数 (7 个非 home module, v3.4 移除 invest/goofish/vault)", () => {
+  it("tiles 数 = NAV_REGISTRY 数 (3 个非 home module, v3.5 移除后剩 news/github/versions)", () => {
     const { container } = render(<Dashboard />);
     const tiles = container.querySelectorAll(".dashboard-tile");
-    expect(tiles.length).toBe(7);
+    expect(tiles.length).toBe(3);
   });
 });
 

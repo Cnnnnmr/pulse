@@ -1,8 +1,8 @@
 /**
  * src/main/tray-menu-prefs.ts — Tray 菜单配置 v1.
  *
- * 单一真相: segment key 列表 (updates/ai_usage/check_action/config_action).
- * (v3.4: metals 段已随投资模块移除; 老落盘 segments.metals 被 normalize 静默丢弃)
+ * 单一真相: segment key 列表 (updates/check_action/config_action).
+ * (v3.4: metals 段已随投资模块移除; v3.5: ai_usage 段已随 ai-usage 模块移除; 老落盘 key 被 normalize 静默丢弃)
  * 锁死的 2 项 (打开面板 / 退出) **不进** schema,也不进 TRAY_SEGMENTS —
  * buildMenu 永远渲染,根本不读 prefs.
  *
@@ -19,7 +19,6 @@ export type TrayPrefs = {
 
 export const TRAY_SEGMENTS: ReadonlyArray<{ key: string; label: string }> = [
   { key: "updates", label: "🔄 检查更新" },
-  { key: "ai_usage", label: "📊 AI 用量" },
   { key: "check_action", label: "检查更新(按钮)" },
   { key: "config_action", label: "打开配置文件" },
 ];

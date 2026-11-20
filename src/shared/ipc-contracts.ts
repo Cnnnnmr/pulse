@@ -1352,16 +1352,11 @@ export interface DigestNewsItem {
   url: string;
 }
 
-export interface DigestAiUsageItem {
-  provider: string;
-  percent: number;
-}
-
 export type DigestSection =
   | { kind: "updates"; items: DigestUpdateItem[] }
   | { kind: "hot"; items: DigestHotItem[] }
   | { kind: "news"; items: DigestNewsItem[] }
-  | { kind: "ai_usage"; items: DigestAiUsageItem[] };
+  | { kind: "github_releases"; items: Array<{ name: string; owner: string; repo: string; latest_version: string }> };
 
 export interface DigestFetchSuccess {
   ok: true;
@@ -1401,105 +1396,6 @@ export interface DigestApiContract {
   onDigestOpen(cb: Callback<DigestOpenPayload>): Unsubscribe;
 }
 
-export type AiUsageProvider = "minimax" | "glm" | "codex";
-
-export interface AiUsageWindow {
-  total: number | null;
-  remaining: number | null;
-  used: number | null;
-  usedPercent: number | null;
-  remainingPercent?: number | null;
-  resetAt: number | null;
-  resetInSec: number | null;
-  label: string;
-  modelName?: string | null;
-  status?: number | null;
-  startTime?: number | null;
-  endTime?: number | null;
-}
-
-export interface AiUsageSnapshot {
-  provider: string;
-  region: string;
-  fetchedAt: number;
-  endpoint: string | null;
-  windows: Record<string, AiUsageWindow | null>;
-  credits?: unknown;
-  weeklyBoostPermille?: number | null;
-  level?: string | null;
-  usageSummary?: Record<string, unknown> | null;
-  toolUsageDetails?: Array<Record<string, unknown>>;
-  [key: string]: unknown;
-}
-
-export interface AiUsageHistory {
-  days: Array<{ date: string; percent: number; used?: number | null }>;
-}
-
-export interface AiUsageCachedResponse {
-  ok: boolean;
-  providers?: Record<string, AiUsageSnapshot | null>;
-  histories?: Record<string, AiUsageHistory>;
-  reason?: string;
-  error?: string;
-}
-
-export interface AiUsageFetchOptions {
-  provider?: AiUsageProvider;
-  region?: "cn" | "global";
-}
-
-export interface AiUsageFetchSuccess {
-  ok: true;
-  provider: string;
-  snapshot?: AiUsageSnapshot;
-  reason?: string;
-  error?: string;
-  status?: number;
-}
-
-export interface AiUsageFetchFailure {
-  ok: false;
-  provider?: string;
-  reason?: string;
-  error?: string;
-  status?: number;
-}
-
-export type AiUsageFetchResponse = AiUsageFetchSuccess | AiUsageFetchFailure;
-
-export interface AiUsageAlertPrefs {
-  enabled: boolean;
-  absMinPct: number;
-  spikeRatio: number;
-  reAlertStepPct: number;
-  lastNotified: Record<string, { date: string; percent: number }>;
-  /** providerId → 上次「登录态失效」提醒时间戳 (去重; 见 ai-usage/auth-watch.ts) */
-  authWarned?: Record<string, number>;
-}
-
-export interface AiUsageAlertPrefsResponse {
-  ok: boolean;
-  prefs?: AiUsageAlertPrefs;
-  reason?: string;
-  error?: string;
-}
-
-export interface AiUsageUpdatedPayload {
-  provider: string;
-  snapshot: AiUsageSnapshot;
-  history: AiUsageHistory;
-}
-
-export interface AiUsageApiContract {
-  aiUsageGetCached(): Promise<AiUsageCachedResponse>;
-  aiUsageFetch(opts: AiUsageFetchOptions): Promise<AiUsageFetchResponse>;
-  aiUsageAlertPrefsGet(): Promise<AiUsageAlertPrefsResponse>;
-  aiUsageAlertPrefsSet(
-    patch: Partial<AiUsageAlertPrefs>,
-  ): Promise<AiUsageAlertPrefsResponse>;
-  onAiUsageUpdated(cb: Callback<AiUsageUpdatedPayload>): Unsubscribe;
-}
 
 export interface TrayPrefsContract {
   version: number;
@@ -1806,65 +1702,6 @@ export interface IthomeApiContract {
   ithomeShareCard(id: string): Promise<any>;
 }
 
-export interface AiLeaderboardOptions {
-  category?: string;
-  dimension?: string;
-  vendor?: string;
-  sortDir?: "asc" | "desc";
-  search?: string;
-  force?: boolean;
-  sources?: Record<string, boolean>;
-}
-
-export interface AiLeaderboardItem {
-  id: string;
-  name: string;
-  vendor?: string;
-  [key: string]: any;
-}
-
-export interface AiLeaderboardResponse {
-  ok: boolean;
-  category?: string;
-  dimension?: string;
-  vendor?: string;
-  items: AiLeaderboardItem[];
-  sources: Record<string, string>;
-  sourceCoverage: Record<string, number>;
-  attribution: any[];
-  count: number;
-  stale: boolean;
-  fromCache: boolean;
-  isSample: boolean;
-  fetchedAt: string | null;
-  lastUpdated: string | null;
-  rateBudget?: Record<string, any>;
-  errors: Array<Record<string, any>>;
-  reason?: string;
-  error?: string;
-}
-
-export interface AiRateBudget {
-  used: number;
-  limit: number;
-  remaining: number;
-  dayResetsAt: string | null;
-  lastAcquireAt: number | null;
-}
-
-export interface AiLeaderboardExportResponse {
-  ok: boolean;
-  cancelled?: boolean;
-  path?: string;
-  error?: string;
-}
-
-export interface AiLeaderboardApiContract {
-  getLeaderboard(opts: AiLeaderboardOptions): Promise<AiLeaderboardResponse>;
-  refreshLeaderboard(opts: AiLeaderboardOptions): Promise<AiLeaderboardResponse>;
-  rateBudget(): Promise<AiRateBudget>;
-  exportLeaderboardCsv(payload: { csv: string; filenameSuggestion?: string }): Promise<AiLeaderboardExportResponse>;
-}
 
 export type DetectResultsExportFormat = "json" | "csv";
 
@@ -1909,264 +1746,8 @@ export interface WechatHotApiContract {
   onWechatHotUpdated(cb: Callback<WechatHotPayload>): Unsubscribe;
 }
 
-export interface MovieItem {
-  id: string;
-  title: string;
-  enTitle?: string;
-  rating?: number;
-  ratingLabel?: string;
-  poster?: string;
-  wish?: number;
-  showInfo?: string;
-  releaseDate?: string;
-  comingTitle?: string;
-  showState?: string;
-  genres?: string[];
-  durationMin?: number;
-  summary?: string;
-  director?: string;
-  trailerUrl?: string;
-  backdrop?: string;
-  source: string;
-  isSample?: boolean;
-}
-
-export interface MoviesPayload {
-  ok?: true;
-  nowPlaying: MovieItem[];
-  coming: MovieItem[];
-  fetchedAt: number;
-  source: string;
-  cityId?: number;
-  degraded?: boolean;
-  comingNote?: string;
-}
-
-export interface MoviesTmdbKeyInfo {
-  ok: true;
-  key: string;
-  source: "vault" | "settings" | "env" | "";
-}
-
-export interface MovieWatchlistItem {
-  movieId: string;
-  cityId: number;
-  title: string;
-  poster?: string;
-  releaseDate?: string;
-  createdAt: number;
-  reminderId?: string;
-}
-
-export interface MovieWatchlistResponse {
-  ok: boolean;
-  watched?: boolean;
-  items?: MovieWatchlistItem[];
-  reason?: string;
-}
-
-export interface MoviesApiContract {
-  moviesLoad(): Promise<MoviesPayload | null>;
-  moviesRefresh(cityId?: number): Promise<MoviesPayload>;
-  moviesDetail(movieId: string): Promise<MovieItem | IpcFailure>;
-  moviesTmdbKeyGet(): Promise<MoviesTmdbKeyInfo>;
-  moviesTmdbKeySet(key: string): Promise<{ ok: true }>;
-  moviesWatchlistList(): Promise<MovieWatchlistResponse>;
-  moviesWatchlistToggle(input: Omit<MovieWatchlistItem, "createdAt" | "reminderId">): Promise<MovieWatchlistResponse>;
-  moviesCinemas(input: MoviesCinemasInput): Promise<MoviesCinemasResponse | IpcFailure>;
-  moviesCinemaShows(input: MoviesCinemaShowsInput): Promise<MoviesCinemaShowsResponse | IpcFailure>;
-  moviesCinemaFilters(input: MoviesCinemaFiltersInput): Promise<MoviesCinemaFiltersResponse | IpcFailure>;
-  onMoviesUpdated(cb: Callback<MoviesPayload>): Unsubscribe;
-}
-
-export interface MoviesCinemasInput {
-  movieId: string;
-  cityId: number;
-  day: string;
-  districtId?: number;
-  areaId?: number;
-  offset?: number;
-}
-
-export interface MovieCinemaItem {
-  id: string;
-  name: string;
-  address?: string;
-  distance?: string;
-  sellPrice?: string;
-  hallTypes?: string[];
-  maoyanUrl?: string;
-}
-
-export interface MoviesCinemasResponse {
-  ok: true;
-  movieId: string;
-  cityId: number;
-  day: string;
-  districtId?: number;
-  areaId?: number;
-  cinemas: MovieCinemaItem[];
-  hasMore: boolean;
-  total: number;
-  source: string;
-}
-
-export interface MoviesCinemaFiltersInput {
-  cityId: number;
-}
-
-export interface MovieCinemaArea {
-  id: number;
-  name: string;
-  count?: number;
-}
-
-export interface MovieCinemaDistrict {
-  id: number;
-  name: string;
-  count?: number;
-  areas?: MovieCinemaArea[];
-}
-
-export interface MoviesCinemaFiltersResponse {
-  ok: true;
-  cityId: number;
-  districts: MovieCinemaDistrict[];
-  source: string;
-}
-
-export interface MoviesCinemaShowsInput {
-  movieId: string;
-  cinemaId: string;
-  cityId: number;
-  day?: string;
-}
-
-export interface MovieShowSlot {
-  time: string;
-  hall?: string;
-  lang?: string;
-  type?: string;
-  price?: string;
-  seqNo?: string;
-}
-
-export interface MovieShowDay {
-  date?: string;
-  label?: string;
-  slots: MovieShowSlot[];
-}
-
-export interface MoviesCinemaShowsResponse {
-  ok: true;
-  movieId: string;
-  cinemaId: string;
-  cinemaName?: string;
-  cityId: number;
-  days: MovieShowDay[];
-  source: string;
-}
-
 // ─── 演出票监控（票牛 + 摩天轮国际站） ────────────────
 
-export type ConcertPlatformId = "piaoniu" | "motianlun" | "moretickets";
-
-export interface ConcertSession {
-  id: string;
-  name: string;
-  time?: string;
-  minPrice?: string;
-  originalPrice?: string;
-  currencySymbol?: string;
-  /** 归一枚举：ONSALE / SOLDOUT / UPCOMING / ENDED */
-  status: string;
-  hasTicket: boolean;
-  ticketsNumber?: number;
-  /** 票牛：刷新时嵌入的票档明细（盯档差分用） */
-  tiers?: Array<{
-    id: string;
-    name: string;
-    lowPrice?: string;
-    originPrice?: string;
-    ticketsNum?: number;
-    hasTicket: boolean;
-    qtyPrices?: Array<{ qty: number; salePrice: string }>;
-  }>;
-}
-
-/** 单个 watch 的最新快照；error 字段 = 本轮抓取失败但保留了旧数据 */
-export interface ConcertSnapshot {
-  platform: ConcertPlatformId;
-  key: string;
-  title: string;
-  city?: string;
-  venue?: string;
-  posterUrl?: string;
-  detailUrl: string;
-  sessions: ConcertSession[];
-  fetchedAt: number;
-  source: string;
-  error?: string;
-}
-
-export interface ConcertWatchItem {
-  /** piaoniu:{activityId} | motianlun:{showId} | moretickets:{tourId}/{showId} */
-  id: string;
-  platform: ConcertPlatformId;
-  activityId?: string;
-  tourId?: string;
-  showId?: string;
-  sessionId?: string;
-  ticketCount?: number;
-  url: string;
-  createdAt: number;
-  /** 票牛 / 摩天轮国内：用户钉选盯价的票档 id */
-  watchedTierIds?: string[];
-  /** 钉选档购票张数（1–10，默认 1） */
-  watchedTierQty?: Record<string, number>;
-}
-
-export interface ConcertsPayload {
-  watches: ConcertWatchItem[];
-  snapshots: Record<string, ConcertSnapshot>;
-  fetchedAt: number;
-  source: string;
-}
-
-export interface ConcertTiersResponse {
-  ok: true;
-  eventId: string;
-  tiers: Array<{
-    id: string;
-    name: string;
-    lowPrice?: string;
-    originPrice?: string;
-    ticketsNum?: number;
-    hasTicket: boolean;
-  }>;
-}
-
-export interface ConcertAddResponse {
-  ok: boolean;
-  added?: boolean;
-  item?: ConcertWatchItem;
-  payload?: ConcertsPayload;
-  reason?: string;
-}
-
-export interface ConcertsApiContract {
-  concertsLoad(): Promise<ConcertsPayload | null>;
-  concertsRefresh(): Promise<ConcertsPayload>;
-  concertsAdd(input: { url: string }): Promise<ConcertAddResponse>;
-  concertsRemove(id: string): Promise<{ ok: boolean; reason?: string; payload?: ConcertsPayload }>;
-  concertsTiers(input: { eventId: string | number }): Promise<ConcertTiersResponse | IpcFailure>;
-  concertsSetWatchedTiers(input: {
-    watchId: string;
-    tierIds: string[];
-    tierQty?: Record<string, number>;
-  }): Promise<{ ok: boolean; item?: ConcertWatchItem; payload?: ConcertsPayload; reason?: string }>;
-  onConcertsUpdated(cb: Callback<ConcertsPayload>): Unsubscribe;
-}
 
 
 export interface RecentActivityEntry {
@@ -2455,10 +2036,6 @@ export interface IpcChannelMap {
   "finance:aggregate": { args: [args: FinanceAggregateOptions]; result: FinanceAiResponse };
   "theme:get": { args: []; result: ThemeStateResponse };
   "theme:set": { args: [mode: ThemeMode]; result: ThemeStateResponse };
-  "ai-usage:get-cached": { args: []; result: AiUsageCachedResponse };
-  "ai-usage:fetch": { args: [opts: AiUsageFetchOptions]; result: AiUsageFetchResponse };
-  "ai-usage:alert-prefs:get": { args: []; result: AiUsageAlertPrefsResponse };
-  "ai-usage:alert-prefs:set": { args: [patch: Partial<AiUsageAlertPrefs>]; result: AiUsageAlertPrefsResponse };
   "self-update:get-state": { args: []; result: SelfUpdateGetStateResponse };
   "self-update:check": { args: []; result: SelfUpdateActionResponse };
   "self-update:install": { args: []; result: SelfUpdateActionResponse };
@@ -2594,34 +2171,11 @@ export interface IpcChannelMap {
   "ithome:toggle-favorite": { args: [payload: IthomeArticleIdPayload]; result: IthomeFavoriteResponse };
   "ithome:mark-read": { args: [id: string]; result: { ok: boolean; reason?: string } };
   "ithome:share-card": { args: [payload: { id: string }]; result: any };
-  "leaderboard:get": { args: [opts: AiLeaderboardOptions]; result: AiLeaderboardResponse };
-  "leaderboard:refresh": { args: [opts: AiLeaderboardOptions]; result: AiLeaderboardResponse };
-  "leaderboard:rate-budget": { args: []; result: AiRateBudget };
-  "leaderboard:export-csv": { args: [payload: { csv: string; filenameSuggestion?: string }]; result: AiLeaderboardExportResponse };
   "detect-results:export": { args: [opts: DetectResultsExportOptions]; result: DetectResultsExportResponse };
   "wechat-hot:load": { args: []; result: WechatHotPayload };
   "wechat-hot:refresh": { args: []; result: WechatHotPayload | IpcFailure };
   "wechat-hot:load-read": { args: []; result: Record<string, number> };
   "wechat-hot:mark-read": { args: [title: string]; result: WechatHotReadResponse };
-  "movies:load": { args: []; result: MoviesPayload | null };
-  "movies:refresh": { args: [cityId?: number]; result: MoviesPayload };
-  "movies:detail": { args: [movieId: string]; result: MovieItem | IpcFailure };
-  "movies:tmdb-key-get": { args: []; result: { ok: true; key: string; source: "vault" | "settings" | "env" | "" } };
-  "movies:tmdb-key-set": { args: [key: string]; result: { ok: true } | { ok: false; reason: string } };
-  "movies:watchlist-list": { args: []; result: MovieWatchlistResponse };
-  "movies:watchlist-toggle": { args: [input: Omit<MovieWatchlistItem, "createdAt" | "reminderId">]; result: MovieWatchlistResponse };
-  "movies:cinemas": { args: [input: MoviesCinemasInput]; result: MoviesCinemasResponse | IpcFailure };
-  "movies:cinema-shows": { args: [input: MoviesCinemaShowsInput]; result: MoviesCinemaShowsResponse | IpcFailure };
-  "movies:cinema-filters": { args: [input: MoviesCinemaFiltersInput]; result: MoviesCinemaFiltersResponse | IpcFailure };
-  "concerts:load": { args: []; result: ConcertsPayload | null };
-  "concerts:refresh": { args: []; result: ConcertsPayload };
-  "concerts:add": { args: [input: { url: string }]; result: ConcertAddResponse };
-  "concerts:remove": { args: [id: string]; result: { ok: boolean; reason?: string; payload?: ConcertsPayload } };
-  "concerts:tiers": { args: [input: { eventId: string | number }]; result: ConcertTiersResponse | IpcFailure };
-  "concerts:setWatchedTiers": {
-    args: [input: { watchId: string; tierIds: string[]; tierQty?: Record<string, number> }];
-    result: { ok: boolean; item?: ConcertWatchItem; payload?: ConcertsPayload; reason?: string };
-  };
   "recent:list": { args: []; result: RecentListResponse };
   "recent:push": { args: [entry: Omit<RecentActivityEntry, "ts"> & { ts?: number }]; result: RecentPushResponse };
   "tray:get-prefs": { args: []; result: TrayPrefsResponse };

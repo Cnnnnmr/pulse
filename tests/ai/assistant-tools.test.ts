@@ -46,8 +46,6 @@ vi.mock("../../src/ai/assistant-memory.ts", () => ({
 vi.mock("../../src/ai/assistant-interpret-tools.ts", () => ({
   runInterpretFinance: vi.fn(() => null),
   runSummarizeIthome: vi.fn(() => null),
-  runQueryMovies: vi.fn(() => null),
-  runQueryConcerts: vi.fn(() => null),
 }));
 
 import {
@@ -83,8 +81,6 @@ beforeEach(() => {
   for (const fn of [
     interpretTools.runInterpretFinance,
     interpretTools.runSummarizeIthome,
-    interpretTools.runQueryMovies,
-    interpretTools.runQueryConcerts,
   ]) {
     vi.mocked(fn).mockReset();
     vi.mocked(fn).mockReturnValue(null as never);
@@ -210,9 +206,9 @@ describe("search", () => {
  */
 
 describe("工具可测性清单（防回归）", () => {
-  it("策略表的主进程工具数保持 15 (v3.4 删 5 个投资类主进程工具)", () => {
-    // 33 = 15 main + 18 renderer (v3.4 删 6 个投资类工具)
-    expect(MAIN_PROCESS_TOOLS.size).toBe(15);
+  it("策略表的主进程工具数保持 11 (v3.5 再删 leaderboard/ai-usage)", () => {
+    // 26 = 11 main + 15 renderer (v3.5 再删 leaderboard/ai-usage/movies/concerts)
+    expect(MAIN_PROCESS_TOOLS.size).toBe(11);
   });
 
   it("无副作用依赖的工具都能返回结果（非 null）", async () => {
@@ -366,32 +362,6 @@ describe("AI 解读类工具 — 透传 interpret-tools", () => {
     );
   });
 
-  it("query_movies 透传 params", async () => {
-    vi.mocked(interpretTools.runQueryMovies).mockReturnValue({
-      tool: "query_movies",
-      ok: true,
-      summary: "正在热映",
-    } as never);
-
-    const r = await executeMainTool({
-      tool: "query_movies",
-      params: { city: "上海" },
-    });
-    expect(r!.summary).toBe("正在热映");
-    expect(interpretTools.runQueryMovies).toHaveBeenCalledWith({ city: "上海" });
-  });
-
-  it("query_concerts 无参调用", async () => {
-    vi.mocked(interpretTools.runQueryConcerts).mockReturnValue({
-      tool: "query_concerts",
-      ok: true,
-      summary: "近期演出",
-    } as never);
-
-    const r = await executeMainTool({ tool: "query_concerts", params: {} });
-    expect(r!.summary).toBe("近期演出");
-    expect(interpretTools.runQueryConcerts).toHaveBeenCalledWith();
-  });
 });
 
 describe("listMonitoredApps", () => {

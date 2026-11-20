@@ -16,17 +16,13 @@ const ALL_ACTIONS: QuickAction[] = [
   { id: "digest", label: DIGEST_UI_TITLE, message: DIGEST_QUERY_PROMPT },
   { id: "check", label: "检查更新", action: { tool: "trigger_check", params: {} } },
   { id: "search", label: "全局搜索", action: { tool: "open_search", params: {} } },
-  { id: "concerts", label: "演出票价", message: "我监控的演出票价怎样？" },
-  { id: "refresh-concerts", label: "刷新演出", action: { tool: "refresh_concerts", params: {} } },
 ];
 
 const NAV_PRIORITY: Record<string, string[]> = {
   versions: ["updates", "check", "search"],
-  home: ["digest", "updates", "concerts"],
+  home: ["digest", "updates"],
   news: ["digest", "search", "updates"],
-  concerts: ["concerts", "refresh-concerts", "updates"],
   github: ["updates", "search", "digest"],
-  movies: ["digest", "search", "updates"],
   "ai-leaderboard": ["search", "digest", "updates"],
   "ai-usage": ["digest", "updates", "search"],
 };

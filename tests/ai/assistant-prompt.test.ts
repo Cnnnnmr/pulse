@@ -23,9 +23,6 @@ describe("assistant-prompt", () => {
     expect(p).toContain("pulse://nav/versions");
     expect(p).toContain("打开应用列表");
     expect(p).toContain("Function Calling");
-    expect(p).toContain("investTab=funds");
-    expect(p).not.toContain("35. open_stock_diagnosis");
-    expect(p).not.toContain("10. query_leaderboard");
   });
 
   it("buildAssistantSystemPrompt XML mode keeps tool list", () => {
@@ -34,7 +31,7 @@ describe("assistant-prompt", () => {
     });
     expect(p).toContain("<action>");
     expect(p).toContain("query_apps");
-    expect(p).toContain("open_movie_detail");
+    expect(p).toContain("open_finance_article");
   });
 
   it("parseAssistantActions extracts JSON from action tags", () => {

@@ -18,12 +18,9 @@ const {
 } = require("./register-reminders-recent.ts");
 import { registerAiHandlers } from "./register-ai";
 import { registerGithubHandlers } from "./register-github";
-import { registerAiUsageHandlers } from "./register-ai-usage";
 import { registerIthomeHandlers } from "./register-ithome";
 import { registerIthomeShareHandlers } from "./register-ithome-share";
 import { registerWechatHotHandlers } from "./register-wechat-hot";
-import { registerMoviesHandlers } from "./register-movies";
-import { registerConcertsHandlers } from "./register-concerts";
 import { registerAiPromptsHandlers } from "./register-ai-prompts";
 import { registerUpgradeAdviceHandlers } from "./register-upgrade-advice";
 import { registerUpgradeDiagnosticsHandlers } from "./register-upgrade-diagnostics";
@@ -42,7 +39,6 @@ const {
   registerVersionsOverviewHandlers,
 } = require("./register-versions-overview.ts");
 import { registerThemeHandlers } from "./register-theme";
-import { registerLeaderboardHandlers } from "./register-leaderboard";
 import { registerFinanceHandlers } from "./register-finance";
 import { registerVaultHandlers } from "./register-vault";
 
@@ -58,12 +54,9 @@ export function registerIpcHandlers(deps: Record<string, unknown>) {
   registerRemindersRecentHandlers(ctx);
   registerAiHandlers(ctx);
   registerGithubHandlers(ctx); // v2.80 GitHub 优秀项目收录
-  registerAiUsageHandlers(ctx);
   registerIthomeHandlers(ctx);
   registerIthomeShareHandlers(ctx);
   registerWechatHotHandlers(ctx); // ← 新增
-  registerMoviesHandlers(ctx); // 电影模块：热映/即将上映/详情
-  registerConcertsHandlers(ctx); // 演出票监控：票牛 + 摩天轮场次票价
   registerAiPromptsHandlers(ctx); // A7: AI prompt 模板化
   registerUpgradeAdviceHandlers(ctx); // A2: 升级建议
   registerUpgradeDiagnosticsHandlers(ctx); // v3.0 alpha: 升级路径诊断
@@ -82,12 +75,6 @@ export function registerIpcHandlers(deps: Record<string, unknown>) {
   }); // P52: 自更新 IPC (controller 由 bootstrap 注入, 未注入则不注册任何 handler)
   registerVersionsOverviewHandlers(ctx); // Task 15: overview 5 数据源 + command palette
   registerThemeHandlers(ctx); // P10: 主进程 ↔ renderer 主题桥接 (托盘切换 + system 同步)
-  registerLeaderboardHandlers({
-    ...ctx,
-    dialog: require("electron").dialog,
-    BrowserWindow: require("electron").BrowserWindow,
-    electronApp: require("electron").app,
-  }); // AI 榜单排名 (Arena + Artificial Analysis + 兜底链 + CSV 导出)
   registerFinanceHandlers(ctx); // 财经新闻 + 行情（P0）
   registerVaultHandlers(ctx); // 密钥存储 (v2.83 底层保留)：GitHub token 等 key 加密存取
 }

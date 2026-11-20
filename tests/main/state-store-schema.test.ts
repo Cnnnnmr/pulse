@@ -114,7 +114,6 @@ describe('state-store-schema', () => {
   it('validates persisted domain fields that are part of the state-store preserve set', () => {
     const valid = {
       v: 1, ts: 0, apps: {},
-      ai_usage_alert_prefs: {},
       tray_menu_prefs: {},
       startup_samples: [],
       watchlist: [],
@@ -131,7 +130,6 @@ describe('state-store-schema', () => {
     expect(isStateValid(valid)).toBe(true);
 
     const invalidCases = [
-      ['ai_usage_alert_prefs', []],
       ['startup_samples', {}],
       ['watchlist', {}],
       ['last_seen_release', []],
