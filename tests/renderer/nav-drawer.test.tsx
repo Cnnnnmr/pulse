@@ -99,13 +99,12 @@ describe("NavDrawer — section 过滤", () => {
     expect(items.length).toBe(2);
   });
 
-  it("section=system → 渲染 4 个独立页面入口 (v3.2: +CLI 包)", () => {
+  it("section=system → 渲染 3 个独立页面入口 (v3.6: 删 CLI 包)", () => {
     const { container } = render(<NavDrawer section="system" />);
     const items = container.querySelectorAll(".nav-drawer-item");
-    expect(items.length).toBe(4);
+    expect(items.length).toBe(3);
     expect(Array.from(items).map((item) => item.getAttribute("data-nav"))).toEqual([
       "library",
-      "cli",
       "diagnostics",
       "settings",
     ]);

@@ -382,6 +382,48 @@
           "platform": "win32"
         }
       ]
+    },
+    {
+      "name": "Grok Bot",
+      "bundle": "Grok Bot.app",
+      "win_bundle": "Grok Bot",
+      "download_url": "https://downloads.cursor.com/grokbot/stable/darwin-arm64/1.2.3/Grok_Bot_1.2.3.dmg",
+      "detectors": [
+        {
+          "type": "cursor_redirect",
+          "url": "https://api2.cursor.sh/updates/download/golden/darwin-{arch_short}/sand/0.1.3",
+          "platform": "darwin"
+        }
+      ]
+    },
+    {
+      "name": "magpie",
+      "bundle": "magpie.app",
+      "win_bundle": "magpie",
+      "detectors": [
+        {
+          "type": "electron_yml",
+          "url": "https://antigravity-hub-auto-updater-974169037036.us-central1.run.app/manifest/latest-arm64-mac.yml",
+          "platform": "darwin"
+        },
+        {
+          "type": "electron_yml",
+          "url": "https://antigravity-hub-auto-updater-974169037036.us-central1.run.app/manifest/latest-x64-mac.yml",
+          "platform": "darwin"
+        }
+      ]
+    },
+    {
+      "name": "DeepSeek Harness",
+      "bundle": "DeepSeek Harness.app",
+      "win_bundle": "DeepSeek Harness",
+      "detectors": []
+    },
+    {
+      "name": "Agent2API",
+      "bundle": "Agent2API.app",
+      "win_bundle": "Agent2API",
+      "detectors": []
     }
   ]
 }

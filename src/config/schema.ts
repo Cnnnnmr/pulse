@@ -169,7 +169,9 @@ export function sanitizeConfig(input: any) {
         isNonEmptyString(d.type) &&
         VALID_DETECTOR_TYPES.has(d.type),
     );
-    if (cleanDets.length === 0) continue;
+    // v3.6: detectors 为空 → 保留 app (仅显示本地版本, 不做在线检测).
+    // 用户明确想监控的 app 可能没有公开更新源; 空数组在 detector-chain
+    // 里自然跳过检测循环, 状态回落 unknown, 不会崩.
     // Phase 9: sanitize 也保留 version_sources. 不认识/不合法的 type 静默丢弃.
     const validVS = new Set([
       "installed_json",

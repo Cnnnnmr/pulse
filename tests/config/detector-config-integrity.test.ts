@@ -21,6 +21,13 @@ import { sanitizeConfig, VALID_DETECTOR_TYPES } from "../../src/config/schema.ts
 
 const CANONICAL_PLATFORMS = ["darwin", "win32"];
 
+/** v3.6: 用户明确要监控但当前没有公开更新源的 app — 仅显示本地版本.
+ *  sanitizeConfig 保留它们 (detectors: []), 检测链自然回落 unknown.
+ *  有 feed 后把 app 从这里移出并补 detectors 即可. */
+const APPS_WITHOUT_FEED = new Set(["DeepSeek Harness", "Agent2API"]);
+/** v3.6: mac-only 应用 (win32 上不发行) — win32 无源不算 gap. */
+const MAC_ONLY_APPS = new Set(["Grok Bot", "magpie"]);
+
 const raw = JSON.parse(fs.readFileSync(path.resolve("config.json"), "utf8"));
 const clean = sanitizeConfig(raw);
 
@@ -33,6 +40,7 @@ describe("config.json ↔ detector 接线完整性", () => {
     for (const app of raw.apps) {
       const cleanApp = clean.apps.find((a: any) => a.name === app.name);
       if (!cleanApp) {
+        if (APPS_WITHOUT_FEED.has(app.name)) continue; // v3.6 豁免
         problems.push(`${app.name}: 整个 app 被 sanitize 丢弃`);
         continue;
       }
@@ -85,7 +93,9 @@ describe("config.json ↔ detector 接线完整性", () => {
   it("每个 app 在 darwin 与 win32 上各至少有一个有效源", () => {
     const gaps: string[] = [];
     for (const app of raw.apps) {
+      if (APPS_WITHOUT_FEED.has(app.name)) continue; // v3.6 豁免
       for (const platform of CANONICAL_PLATFORMS) {
+        if (platform === "win32" && MAC_ONLY_APPS.has(app.name)) continue;
         const effective = app.detectors.filter(
           (d: any) => !d.platform || d.platform === platform,
         );

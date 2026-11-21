@@ -352,18 +352,22 @@ describe('validateConfig', () => {
 });
 
 describe('sanitizeConfig', () => {
-  it('丢无效 app，保留有效 app', () => {
+  it('丢无效 app，保留有效 app 与空-detector app (v3.6 local-only)', () => {
     const out = sanitizeConfig({
       check_on_launch: 'truthy',   // 不是 boolean → 默认 true
       apps: [
         { name: 'A', bundle: 'A.app', detectors: [{ type: 'api_json' }] },
         { name: '', bundle: '', detectors: [{ type: 'api_json' }] },  // 无效
-        { name: 'B', bundle: 'B.app', detectors: [{ type: 'nope' }] },  // detector 无效
+        { name: 'B', bundle: 'B.app', detectors: [{ type: 'nope' }] },  // detector type 全无效 → 空数组 → local-only 保留
+        { name: 'C', bundle: 'C.app', detectors: [] },                   // 显式空 → local-only 保留
       ],
     });
     expect(out.check_on_launch).toBe(true);
-    expect(out.apps).toHaveLength(1);
+    // A 有效; B 的 nope 全被滤掉 → detectors 空 → 仍保留 (local-only); C 显式空保留
+    expect(out.apps.map((a: any) => a.name)).toEqual(['A', 'B', 'C']);
     expect(out.apps[0].name).toBe('A');
+    expect(out.apps[1].detectors).toEqual([]);
+    expect(out.apps[2].detectors).toEqual([]);
   });
 
   it('null input → 返默认值', () => {
