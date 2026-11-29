@@ -20,12 +20,17 @@ import {
 
 describe("provider 配置一致性", () => {
   const models = DEFAULT_MODELS as Record<string, string>;
+  const fastModels = FAST_MODELS as Record<string, string>;
   const supported = SUPPORTED_PROVIDERS as readonly string[];
 
-  it("准入名单与路由表的 provider 集合完全一致", () => {
-    expect([...SUPPORTED_PROVIDERS].sort()).toEqual(
-      Object.keys(PROVIDER_ENDPOINTS).sort(),
-    );
+  it("准入名单每个 provider 都有路由端点 (supported ⊆ endpoints)", () => {
+    const missing = supported.filter((p) => !(PROVIDER_ENDPOINTS as any)[p]);
+    expect(missing).toEqual([]);
+  });
+
+  it("路由表不包含已下线 provider（防陈旧条目）", () => {
+    expect(Object.keys(PROVIDER_ENDPOINTS)).not.toContain("minimax");
+    expect(Object.keys(PROVIDER_ENDPOINTS)).not.toContain("ollama");
   });
 
   it("每个受支持的 provider 都有默认主模型", () => {
@@ -34,13 +39,17 @@ describe("provider 配置一致性", () => {
   });
 
   it("每个受支持的 provider 都有默认快模型", () => {
-    const missing = supported.filter((p) => !FAST_MODELS[p]);
+    const missing = supported.filter((p) => !fastModels[p]);
     expect(missing).toEqual([]);
   });
 
-  it("默认模型表不含非受支持 provider（防陈旧条目）", () => {
-    const extra = Object.keys(models).filter((p) => !supported.includes(p));
-    expect(extra).toEqual([]);
+  it("默认模型表不含已下线 provider（防陈旧条目）", () => {
+    expect(Object.keys(models)).not.toContain("minimax");
+    expect(Object.keys(models)).not.toContain("ollama");
+  });
+
+  it("v3.7: 准入名单只保留 deepseek + glm (openai/anthropic 仅协议层保留)", () => {
+    expect([...SUPPORTED_PROVIDERS].sort()).toEqual(["deepseek", "glm"]);
   });
 
   it("每个 provider 的端点都有 protocol 字段（双协议路由依赖）", () => {
@@ -63,7 +72,6 @@ describe("resolveMaxOutputTokens —— 思考型模型的输出预算", () => {
   });
 
   it("已有思考型型号不受影响", () => {
-    expect(resolveMaxOutputTokens("MiniMax-M3")).toBe(16384);
     expect(resolveMaxOutputTokens("deepseek-reasoner")).toBe(16384);
   });
 

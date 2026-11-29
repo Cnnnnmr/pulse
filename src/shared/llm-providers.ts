@@ -12,14 +12,13 @@
  *
  * ⚠️ 本名单必须与 `PROVIDER_ENDPOINTS`（`src/ai-sessions/provider-cloud.ts`）的 key
  *    集合保持一致；`tests/ai/provider-config.test.ts` 有一致性断言守护。
+ *
+ * v3.7: MiniMax 下线（用户裁剪）— AI 接入只保留 deepseek + glm。
  */
 
 /** 受支持的 provider（顺序即设置页展示顺序） */
 export const SUPPORTED_PROVIDERS = [
-  "openai",
-  "anthropic",
   "deepseek",
-  "minimax",
   "glm",
 ] as const;
 

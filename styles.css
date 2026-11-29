@@ -3132,6 +3132,23 @@ body.platform-win .toast-error { background: rgba(255, 107, 107, 0.14); }
 .settings-row__hint--warn {
   color: #b45309;
 }
+.settings-row__hint--ok {
+  color: var(--accent-green, #16a34a);
+}
+/* v3.7: AI 设置 — 模型输入 + 拉取模型列表按钮同一行 */
+.ai-model-fetch-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.ai-model-fetch-row .settings-input {
+  flex: 1;
+  min-width: 0;
+}
+.ai-model-fetch-row .settings-btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
 .settings-row__hint code {
   font-family: var(--font-mono);
   font-size: 10px;

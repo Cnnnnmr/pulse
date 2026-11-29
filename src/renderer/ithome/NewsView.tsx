@@ -5,7 +5,7 @@
  * 队列只负责选择，不再承载可变高度的 inline AI 摘要。
  */
 
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 
 import {
   ithomeArticles,
@@ -30,8 +30,11 @@ import {
 } from "./news-utils.ts";
 import { NewsArticleRow } from "./NewsArticleRow.tsx";
 import { NewsReader } from "./NewsReader.tsx";
+import { NewsDayDigestPanel } from "./NewsDayDigestPanel.tsx";
+import { NewsTtsBar } from "./NewsTtsBar.tsx";
+import { ttsState, stopTts, setTtsAdvanceHandler } from "./tts.ts";
 import { markIthomeRead } from "./store.ts";
-import { PinIcon, IconRefresh, IconNews } from "../components/icons.tsx";
+import { PinIcon, IconRefresh, IconNews, IconSparkles } from "../components/icons.tsx";
 
 function articleSearchText(article: any, summary: any) {
   return [
@@ -55,6 +58,19 @@ function articleSearchText(article: any, summary: any) {
 export function NewsView({ search = "", onRefresh }: { search?: string; onRefresh?: () => void }) {
   const externalPick = ithomeSelectedArticleId.value;
   const [selectedArticleId, setSelectedArticleId] = useState("");
+  const [digestOpen, setDigestOpen] = useState(false);
+  // TTS 队列推进 handler 走 ref — effects 必须在 early return 之前声明 (rules-of-hooks)
+  const ttsAdvanceRef = useRef<() => boolean>(() => false);
+
+  // v3.7 TTS: 注册队列推进 + 卸载停止朗读 (ref 闭包在渲染后段赋值, 无过期问题)
+  useEffect(() => {
+    setTtsAdvanceHandler(() => ttsAdvanceRef.current());
+    return () => setTtsAdvanceHandler(null);
+  }, []);
+
+  useEffect(() => {
+    return () => stopTts();
+  }, []);
   const loaded = ithomeNewsLoaded.value;
   const loading = ithomeNewsLoading.value;
   const error = ithomeNewsError.value;
@@ -191,6 +207,15 @@ export function NewsView({ search = "", onRefresh }: { search?: string; onRefres
 
   const selectedArticle = articles.find((article) => article.id === selectedArticleId);
 
+  // 队列推进: 读完当前 -> 选下一条 (ref 每次渲染刷新, handler 无过期闭包)
+  ttsAdvanceRef.current = () => {
+    const curId = ttsState.value.articleId;
+    const idx = articles.findIndex((a) => a.id === curId);
+    if (idx < 0 || idx >= articles.length - 1) return false;
+    handleSelectArticle(articles[idx + 1]);
+    return true;
+  };
+
   return (
     <div class="ithome-workspace">
       <section class="ithome-list-column" aria-label="新闻队列">
@@ -200,6 +225,14 @@ export function NewsView({ search = "", onRefresh }: { search?: string; onRefres
             {q ? articles.length : displayCount} 篇
             {summaryCount > 0 && ` · ${summaryCount} 篇已分析`}
           </span>
+          <button
+            type="button"
+            class={`ithome-digest-entry-btn${digestOpen ? " is-active" : ""}`}
+            onClick={() => setDigestOpen((v) => !v)}
+            title="AI 聚合当天全部新闻为一份日报"
+          >
+            <IconSparkles size={14} /> 今日汇总
+          </button>
         </header>
         <ul class="ithome-article-list">
           {articles.map((a) => (
@@ -214,6 +247,12 @@ export function NewsView({ search = "", onRefresh }: { search?: string; onRefres
         </ul>
       </section>
       <section class="ithome-reader-column" aria-label="文章阅读区">
+        {digestOpen && (
+          <NewsDayDigestPanel
+            dateKey={dateKey}
+            onCollapse={() => setDigestOpen(false)}
+          />
+        )}
         {selectedArticle ? (
           <NewsReader article={selectedArticle} />
         ) : (
@@ -223,6 +262,7 @@ export function NewsView({ search = "", onRefresh }: { search?: string; onRefres
             <span>正文和 AI 分析会在这里保持同一阅读上下文</span>
           </div>
         )}
+        <NewsTtsBar />
       </section>
     </div>
   );

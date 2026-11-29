@@ -219,6 +219,8 @@ function _finalizeNews(cur: any, articles: any, dayStats: any, now: number): any
         summaries,
         favorites,
         dayStats: prunedDayStats,
+        // v3.7: day digest 缓存与文章同生命周期保留 (按 dateKey 键控)
+        dayDigests: cur.dayDigests || {},
     };
 }
 

@@ -9,6 +9,7 @@ import * as ithomeNewsStore from "../ithome/news-store";
 const _ns: any = ithomeNewsStore;
 import { summarizeArticle } from "../ithome/article-ai";
 import { fetchAndAttachBody } from "../ithome/article-page-fetcher";
+import { generateDayDigest } from "../ithome/day-digest";
 
 export function registerIthomeHandlers(ctx: any) {
   const { safeHandle, getConfig } = ctx;
@@ -78,6 +79,14 @@ export function registerIthomeHandlers(ctx: any) {
       _evt: unknown,
       payload: IpcChannelMap["ithome:summarize-article"]["args"][0],
     ) => summarizeArticle(payload || {}),
+  );
+
+  safeHandle(
+    "ithome:day-digest",
+    async (
+      _evt: unknown,
+      payload: IpcChannelMap["ithome:day-digest"]["args"][0],
+    ) => generateDayDigest(payload || {}),
   );
 
   safeHandle(

@@ -16,10 +16,12 @@ export type IthomeNewsSnapshot = {
   summaries: Record<string, any>;
   favorites: Record<string, any>;
   dayStats: Record<string, any>;
+  /** v3.7: 按日期缓存的「一天新闻汇总分析」(day-digest) — key 为 dateKey */
+  dayDigests: Record<string, any>;
 };
 
 function emptyNews(): IthomeNewsSnapshot {
-  return { ts: 0, articles: {}, summaries: {}, favorites: {}, dayStats: {} };
+  return { ts: 0, articles: {}, summaries: {}, favorites: {}, dayStats: {}, dayDigests: {} };
 }
 
 export function normalizeNews(raw: any): IthomeNewsSnapshot {
@@ -32,6 +34,7 @@ export function normalizeNews(raw: any): IthomeNewsSnapshot {
     summaries: asRecord(raw.summaries),
     favorites: asRecord(raw.favorites),
     dayStats: asRecord(raw.dayStats),
+    dayDigests: asRecord(raw.dayDigests),
   };
 }
 

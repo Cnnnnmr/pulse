@@ -49,6 +49,12 @@ export const ithomeUnreadBadge = computed(
   () => Object.keys(ithomeNewIds.value).length
 );
 export const ithomeSharingIds = signal<Record<string, any>>({});
+/** v3.7: 一天新闻汇总分析 — dateKey → digest entry { text, articleCount, generatedAt } */
+export const ithomeDayDigests = signal<Record<string, any>>({});
+/** 正在生成日报的 dateKey (busy 标记) */
+export const ithomeDayDigestBusy = signal<string | null>(null);
+/** 日报生成/加载错误, 按 dateKey */
+export const ithomeDayDigestError = signal<Record<string, string>>({});
 
 function _applyPayload(data: any, trackNew = false) {
   if (!data) return;
@@ -228,6 +234,66 @@ export async function summarizeIthomeArticle(
     if (article) trackIthomeSummary(article);
   }
   return r;
+}
+
+/**
+ * v3.7: 一天新闻汇总分析 — 生成/读取指定日期的新闻日报。
+ * 结果缓存进 ithomeDayDigests signal; 后端按 contentHash 缓存, force 时重算。
+ */
+export async function fetchIthomeDayDigest(dateKey: string, force = false) {
+  if (!dateKey) return { ok: false, reason: "invalid_args" };
+  const digestApi = requireApiMethod("ithomeDayDigest");
+  if (!digestApi) {
+    return { ok: false, reason: "ipc_unavailable" };
+  }
+  if (ithomeDayDigestBusy.value) {
+    return { ok: false, reason: "busy" };
+  }
+  ithomeDayDigestBusy.value = dateKey;
+  const nextErrors = { ...ithomeDayDigestError.value };
+  delete nextErrors[dateKey];
+  ithomeDayDigestError.value = nextErrors;
+  try {
+    const r = await digestApi({ dateKey, force });
+    if (r && r.ok && r.text) {
+      ithomeDayDigests.value = {
+        ...ithomeDayDigests.value,
+        [dateKey]: {
+          dateKey,
+          text: r.text,
+          articleCount: r.articleCount || 0,
+          generatedAt: r.generatedAt || Date.now(),
+          cached: Boolean(r.cached),
+        },
+      };
+      return r;
+    }
+    const reason = (r && r.reason) || (r && r.error) || "digest_failed";
+    const reasonMap: Record<string, string> = {
+      no_articles: "当天没有可汇总的新闻",
+      config_missing: "未配置 AI，请先在设置里配置 Provider 与 API Key",
+      api_key_missing: "未配置 API Key，请先在设置里保存 API Key",
+      unsupported_provider: "当前 AI Provider 不受支持，请检查 AI 设置",
+      model_missing: "未配置模型，请检查 AI 设置",
+      budget_exceeded: "今日 token 预算已用尽",
+      circuit_open: "AI 服务熔断中，请稍后重试",
+      llm_failed: "AI 生成失败，请稍后重试",
+      busy: "已有汇总任务进行中，请稍候",
+    };
+    ithomeDayDigestError.value = {
+      ...ithomeDayDigestError.value,
+      [dateKey]: reasonMap[reason] || reason,
+    };
+    return r || { ok: false, reason: "digest_failed" };
+  } catch (err: any) {
+    ithomeDayDigestError.value = {
+      ...ithomeDayDigestError.value,
+      [dateKey]: (err && err.message) || "digest_threw",
+    };
+    return { ok: false, reason: "threw" };
+  } finally {
+    ithomeDayDigestBusy.value = null;
+  }
 }
 
 export async function fetchIthomeArticleBody(id: string) {

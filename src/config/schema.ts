@@ -321,7 +321,7 @@ export function sanitizeConfig(input: any) {
  * spec §3.2 / §4.4:
  *   {
  *     enabled: bool,
- *     provider: 'ollama' | 'openai' | 'anthropic' | 'deepseek' | 'minimax',
+ *     provider: 'deepseek' | 'glm' (v3.7 起设置页 provider; openai/anthropic/minimax 为历史残留值, 读侧兼容)
  *     ollama: { host: string, model: string },
  *     cloud: { providerId, model, apiKeyRef? }  // B6 才用
  *   }

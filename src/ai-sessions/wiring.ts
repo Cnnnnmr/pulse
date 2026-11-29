@@ -5,8 +5,8 @@
  * TaskSummaryEngine, 暴露给 main/index.js + ipc.js 用.
  *
  * cfg.provider 路由 (只支持云 provider):
- * - 'deepseek' | 'minimax' → CloudSummarizer (apiKey: storage.loadApiKey(providerId))
- * - 其它 (老 state.json 残留 'ollama' / 'openai' / 'anthropic') → fallback 到 'minimax'
+ * - 'deepseek' | 'glm' → CloudSummarizer (apiKey: storage.loadApiKey(providerId))
+ * - 其它 (老 state.json 残留 'ollama' / 'openai' / 'anthropic' / 'minimax') → fallback 到 'deepseek'
  * - apiKey 拿不到 / model 缺失 → stub summarizer (summarize 永远 throw, 提示去配置)
  *
  * 抽出来便于单测. 单元测: tests/ai-sessions/wiring.test.js
@@ -28,8 +28,8 @@ import * as storageMod from "./storage";
 // 7a-6 才 ESM-ify. 这里 require() 拿整体当 any, 等 7a-6 改 named import.
 const { HttpClient } = require("../main/http-client.js") as any;
 const stateStore: any = require("../main/state-store.js");
-// 只保留云 provider (minimax / deepseek).
-export const SUPPORTED_PROVIDERS = ['deepseek', 'minimax'];
+// v3.7: MiniMax 下线, 只保留云 provider (deepseek / glm).
+export const SUPPORTED_PROVIDERS = ['deepseek', 'glm'];
 
 /**
  * 合并 cfg (config.json sanitize 后) + runtimeOverride (state.json ai_sessions_config).
@@ -40,7 +40,7 @@ export const SUPPORTED_PROVIDERS = ['deepseek', 'minimax'];
  * @returns {object}
  */
 export function mergeAISessionsConfig(cfg: any, override: any) {
-  const base = cfg || { enabled: false, provider: 'minimax', cloud: null };
+  const base = cfg || { enabled: false, provider: 'deepseek', cloud: null };
   if (!override || typeof override !== 'object') return base;
   const out = { ...base };
   if ('enabled' in override && typeof override.enabled === 'boolean') out.enabled = override.enabled;
@@ -116,7 +116,7 @@ export function buildTaskSummaryEngine(opts: any = {}) {
   const cfg = mergeAISessionsConfig(opts.config, opts.runtimeOverride);
   const storage = makeStateStoreStorage(opts.statePath);
   const httpClient = opts.httpClient || new HttpClient({ timeout: 120_000, maxRetries: 1 });
-  const providerId = SUPPORTED_PROVIDERS.includes(cfg.provider) ? cfg.provider : 'minimax';
+  const providerId = SUPPORTED_PROVIDERS.includes(cfg.provider) ? cfg.provider : 'deepseek';
 
   let summarizer;
   {

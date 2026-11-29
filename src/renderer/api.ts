@@ -161,6 +161,7 @@ export function createApi(overrides: Record<string, any> = {}): RendererApi {
     clearAiKey: pick(overrides, "clearAiKey"),
     hasAiKey: pick(overrides, "hasAiKey"),
     aiHealthcheck: pick(overrides, "aiHealthcheck"),
+    aiListModels: pick(overrides, "aiListModels"),
     getAiSessionsConfig: pick(overrides, "getAiSessionsConfig"),
     saveAiSessionsConfig: pick(overrides, "saveAiSessionsConfig"),
     onAiSessionsConfigUpdated: pick(overrides, "onAiSessionsConfigUpdated"),

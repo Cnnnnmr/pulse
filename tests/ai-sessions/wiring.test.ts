@@ -4,8 +4,8 @@
  * 重做版 buildTaskSummaryEngine 测试.
  *
  * 覆盖:
- *   - 默认 cfg → fallback minimax
- *   - cfg.provider=deepseek/minimax 走 CloudSummarizer
+ *   - 默认 cfg → fallback deepseek
+ *   - cfg.provider=deepseek/glm 走 CloudSummarizer
  *   - apiKey 拿不到 → stub summarizer
  *   - model 缺失 → stub summarizer
  *   - runtimeOverride 优先于 cfg
@@ -25,8 +25,8 @@ function makeFakeCloud() {
 }
 
 describe('SUPPORTED_PROVIDERS — only cloud', () => {
-  it('只含 deepseek + minimax', () => {
-    expect(SUPPORTED_PROVIDERS).toEqual(['deepseek', 'minimax']);
+  it('只含 deepseek + glm', () => {
+    expect(SUPPORTED_PROVIDERS).toEqual(['deepseek', 'glm']);
   });
 
   it('ollama / openai / anthropic 不再支持', () => {
@@ -37,7 +37,7 @@ describe('SUPPORTED_PROVIDERS — only cloud', () => {
 });
 
 describe('buildTaskSummaryEngine — cloud 路由', () => {
-  for (const providerId of ['deepseek', 'minimax']) {
+  for (const providerId of ['deepseek', 'glm']) {
     it(`${providerId} + 有 apiKey + 有 model → CloudSummarizer + apiKey 注入`, () => {
       const fake = makeFakeCloud();
       const w = buildTaskSummaryEngine({
@@ -69,41 +69,41 @@ describe('buildTaskSummaryEngine — cloud 路由', () => {
     await expect(w.summarizer.impl.summarize({})).rejects.toThrow(/no api key/);
   });
 
-  it('minimax + 没 model → stub summarizer', async () => {
+  it('glm + 没 model → stub summarizer', async () => {
     const w = buildTaskSummaryEngine({
-      config: { enabled: true, provider: 'minimax', cloud: { providerId: 'minimax' } },
-      resolveApiKey: vi.fn(() => 'sk-minimax'),
+      config: { enabled: true, provider: 'glm', cloud: { providerId: 'glm' } },
+      resolveApiKey: vi.fn(() => 'sk-glm'),
     });
-    expect(w.providerId).toBe('minimax');
+    expect(w.providerId).toBe('glm');
     const h = await w.summarizer.impl.healthcheck({});
     expect(h.ok).toBe(false);
     expect(h.error).toMatch(/model not configured/);
   });
 
-  it('cfg.provider 不支持 (e.g. "ollama" 老 state 残留, "openai", "gemini") → fallback minimax', () => {
-    for (const p of ['ollama', 'openai', 'gemini', undefined]) {
+  it('cfg.provider 不支持 ("ollama" 老 state 残留, "minimax" 已下线, "gemini") → fallback deepseek', () => {
+    for (const p of ['ollama', 'minimax', 'gemini', undefined]) {
       const fake = makeFakeCloud();
       const w = buildTaskSummaryEngine({
         config: { enabled: true, provider: p },
         summarizerImpl: fake,
       });
-      expect(w.providerId).toBe('minimax');
-      expect(w.summarizer.provider).toBe('minimax');
+      expect(w.providerId).toBe('deepseek');
+      expect(w.summarizer.provider).toBe('deepseek');
     }
   });
 });
 
 describe('buildTaskSummaryEngine — runtimeOverride (Settings)', () => {
-  it('runtimeOverride.enabled=true + provider=minimax → 走 minimax 路由', () => {
+  it('runtimeOverride.enabled=true + provider=glm → 走 glm 路由', () => {
     const fake = makeFakeCloud();
     const w = buildTaskSummaryEngine({
       config: { enabled: false, provider: 'deepseek' },
-      runtimeOverride: { enabled: true, provider: 'minimax', cloud: { providerId: 'minimax', model: 'm-1' } },
+      runtimeOverride: { enabled: true, provider: 'glm', cloud: { providerId: 'glm', model: 'm-1' } },
       summarizerImpl: fake,
       resolveApiKey: vi.fn(() => 'sk-m'),
     });
-    expect(w.providerId).toBe('minimax');
-    expect(w.summarizer.provider).toBe('minimax');
+    expect(w.providerId).toBe('glm');
+    expect(w.summarizer.provider).toBe('glm');
     expect(w.summarizer.config.apiKey).toBe('sk-m');
   });
 
@@ -118,7 +118,7 @@ describe('buildTaskSummaryEngine — runtimeOverride (Settings)', () => {
     expect(w.summarizer.model).toBe('override-model');
   });
 
-  it('runtimeOverride=null + cfg 也没 → fallback minimax + stub', () => {
+  it('runtimeOverride=null + cfg 也没 → fallback deepseek + stub', () => {
     const fake = makeFakeCloud();
     const w = buildTaskSummaryEngine({
       config: null,
@@ -126,8 +126,8 @@ describe('buildTaskSummaryEngine — runtimeOverride (Settings)', () => {
       summarizerImpl: fake,
       resolveApiKey: vi.fn(() => null),
     });
-    expect(w.providerId).toBe('minimax');
-    expect(w.summarizer.provider).toBe('minimax');
+    expect(w.providerId).toBe('deepseek');
+    expect(w.summarizer.provider).toBe('deepseek');
     expect(w.summarizer.model).toBe('stub');
   });
 });
@@ -153,11 +153,11 @@ describe('buildTaskSummaryEngine — return shape', () => {
     expect(w.detectors.map((d) => d.appName)).toEqual(['cursor', 'codex', 'minimax-code']);
   });
 
-  it('extraDetectors 注入替代默认 codex/minimax', () => {
+  it('extraDetectors 注入替代默认 codex/minimax-code', () => {
     const fake = makeFakeCloud();
     const stubImpl = { isInstalled: () => false, listSessions: async () => [], readSession: async () => ({}) };
     const w = buildTaskSummaryEngine({
-      config: { enabled: true, provider: 'minimax', cloud: { providerId: 'minimax', model: 'm' } },
+      config: { enabled: true, provider: 'glm', cloud: { providerId: 'glm', model: 'm' } },
       summarizerImpl: fake,
       resolveApiKey: vi.fn(() => 'sk'),
       extraDetectors: [{ appName: 'fake-app', impl: stubImpl }],
@@ -168,7 +168,7 @@ describe('buildTaskSummaryEngine — return shape', () => {
   it('storage 是 state-store wrapper: loadTaskSummaries / saveTaskSummary 可调', () => {
     const fake = makeFakeCloud();
     const w = buildTaskSummaryEngine({
-      config: { enabled: true, provider: 'minimax', cloud: { providerId: 'minimax', model: 'm' } },
+      config: { enabled: true, provider: 'glm', cloud: { providerId: 'glm', model: 'm' } },
       summarizerImpl: fake,
       resolveApiKey: vi.fn(() => 'sk'),
       statePath: '/tmp/nonexistent-state.json',
@@ -197,8 +197,8 @@ describe('mergeAISessionsConfig', () => {
   it('override.provider 覆盖 cfg.provider', () => {
     expect(mergeAISessionsConfig(
       { enabled: true, provider: 'deepseek' },
-      { provider: 'minimax' },
-    ).provider).toBe('minimax');
+      { provider: 'glm' },
+    ).provider).toBe('glm');
   });
 
   it('override.cloud 部分覆盖 (e.g. 加 baseUrl)', () => {
@@ -227,11 +227,11 @@ describe('mergeAISessionsConfig', () => {
     expect(mergeAISessionsConfig(cfg, 123)).toEqual(cfg);
   });
 
-  it('cfg 缺省 → 用 fallback defaults (provider=minimax)', () => {
+  it('cfg 缺省 → 用 fallback defaults (provider=deepseek)', () => {
     const out = mergeAISessionsConfig(null, null);
     expect(out).toEqual({
       enabled: false,
-      provider: 'minimax',
+      provider: 'deepseek',
       cloud: null,
     });
   });

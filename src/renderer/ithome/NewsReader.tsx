@@ -8,6 +8,7 @@ import {
 import { formatArticleTime } from "./news-utils.ts";
 import { IconExternalLink, IconRefresh, PinIcon } from "../components/icons.tsx";
 import { NewsAnalysisPanel } from "./NewsAnalysisPanel.tsx";
+import { ttsState, speakArticle, pauseTts, resumeTts } from "./tts.ts";
 
 const MIN_USEFUL_BODY_CHARS = 200;
 
@@ -83,6 +84,33 @@ export function NewsReader({ article }: { article: any }) {
   }
 
   const paragraphs = splitParagraphs(body);
+  const readingTextReady = !bodyLoading && paragraphs.length > 0;
+  const st = ttsState.value;
+  const speakingThis = st.articleId === article?.id && st.status !== "idle";
+  const active = speakingThis || st.status === "awaiting-next";
+
+  // v3.7 连续阅读/切文章自动续读: TTS 处于活跃态且文章变了, 正文就绪后自动读下一篇
+  useEffect(() => {
+    if (!readingTextReady || !article?.id) return;
+    const cur = ttsState.value;
+    if (
+      (cur.status === "awaiting-next" || cur.status === "speaking" || cur.status === "paused") &&
+      cur.articleId !== article.id
+    ) {
+      speakArticle(article.id, article.title || "IT 新闻", paragraphs);
+    }
+  }, [article?.id, readingTextReady, article?.title, paragraphs]);
+
+  function handleTtsToggle() {
+    const cur = ttsState.value;
+    if (speakingThis && cur.status === "speaking") {
+      pauseTts();
+    } else if (speakingThis && cur.status === "paused") {
+      resumeTts();
+    } else {
+      speakArticle(article.id, article.title || "IT 新闻", paragraphs);
+    }
+  }
 
   return (
     <article class="ithome-reader">
@@ -104,6 +132,14 @@ export function NewsReader({ article }: { article: any }) {
           </button>
           <button type="button" class="ithome-reader-action" onClick={openOriginal}>
             <IconExternalLink size={14} /> 打开原文
+          </button>
+          <button
+            type="button"
+            class={`ithome-reader-action${active ? " is-speaking" : ""}`}
+            onClick={handleTtsToggle}
+            title="语音朗读本文 (连续阅读可在播放条开启)"
+          >
+            {speakingThis && st.status === "paused" ? "继续朗读" : speakingThis ? "暂停朗读" : "朗读"}
           </button>
         </div>
       </header>

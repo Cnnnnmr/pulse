@@ -2,6 +2,24 @@
 
 ---
 
+## v3.7.0 (IT 新闻语音朗读 + 一天新闻汇总分析 + AI 接入收敛) — 2026-11-29
+
+- **IT 新闻语音朗读**：阅读区新增「朗读」按钮 + 播放条（暂停/继续/停止 + 连续阅读 + 语速 0.8x–1.5x）。
+  Web Speech API 本地合成（自动挑选 zh-CN 声音），正文按段落切块顺序播报；
+  开启连续阅读后读完全文自动切队列下一条续读，手动切文章也会跟随朗读，切换日期/离开页面自动停止
+- **一天新闻汇总分析**：IT 新闻列表头部新增「今日汇总」入口 — AI 把当天全部新闻聚合为日报
+  （今日总览 / 重点事件 / 趋势观察 / 值得跟踪），走共享 AI 配置与 token 预算；
+  按 dateKey 缓存于 `ithome_news.dayDigests`，内容变化自动失效重算，支持强制重新生成
+- **AI 接入收敛 (minimax 下线)**：设置页 Provider 只保留 **DeepSeek + GLM (智谱)**；
+  准入名单 (`SUPPORTED_PROVIDERS`)、端点路由、默认模型、key 探测同步收口；
+  openai/anthropic 仅作为协议层保留（不再暴露于设置页）；
+  历史配置读到 minimax 时运行时自动回落 deepseek；MiniMax Code 本地会话监控不受影响
+- **模型列表拉取**：DeepSeek / GLM 均支持「拉取模型列表」— 设置页 Model 输入框旁一键
+  `GET /models`，结果进 datalist 下拉补全（GLM 该端点不稳定时保留手输兜底）
+- **验证基线**：typecheck 5 tsconfig 0 errors；lint 0/0；vitest 389 文件 3381 pass / 4 skip / 0 fail
+
+---
+
 ## v3.6.0 (CLI 包监控下线 + 应用列表新增 4 个本地 AI 应用) — 2026-11-21
 
 - **CLI 包监控下线 (v3.2 功能退役)**：npm/pip/brew 全局包版本监控的页面、IPC (`cli-packages:*`)、数据层整体移除；导航「系统」组剩「应用列表 / 诊断 / 设置」3 项；state.json 的 `cli_packages` 进 `RETIRED_KEYS`

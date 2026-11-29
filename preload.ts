@@ -45,6 +45,7 @@ import type {
   FinanceApiContract,
   IthomeApiContract,
   IthomeArticleIdPayload,
+  IthomeDayDigestPayload,
   IthomeSummarizePayload,
   RecentApiContract,
   RecentUpdatedPayload,
@@ -188,6 +189,8 @@ export const api = {
     invokeChannel("ai-sessions:has-key", providerId),
   aiHealthcheck: (opts: IpcChannelMap["ai-sessions:healthcheck"]["args"][0]) =>
     invokeChannel("ai-sessions:healthcheck", opts),
+  aiListModels: (opts: IpcChannelMap["ai-sessions:list-models"]["args"][0]) =>
+    invokeChannel("ai-sessions:list-models", opts),
   getAiSessionsConfig: () => invokeChannel("ai-sessions:get-config"),
   saveAiSessionsConfig: (
     cfg: IpcChannelMap["ai-sessions:save-config"]["args"][0],
@@ -397,6 +400,8 @@ export const api = {
     invokeChannel("ithome:mark-read", id),
   ithomeShareCard: (id: string) =>
     invokeChannel("ithome:share-card", { id }),
+  ithomeDayDigest: (payload: IthomeDayDigestPayload) =>
+    invokeChannel("ithome:day-digest", payload),
 
   // For share-card off-screen page to receive share-data event
   onShareData: (cb: Callback) => {

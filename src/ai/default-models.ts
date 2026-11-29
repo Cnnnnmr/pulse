@@ -16,7 +16,6 @@ export const DEFAULT_MODELS = {
   openai: "gpt-4o",
   anthropic: "claude-sonnet-4-5",
   deepseek: "deepseek-chat",
-  minimax: "MiniMax-M3",
   // 2026-08 z.ai 国际站目录: GLM-5 代旗舰 (1M 上下文)
   glm: "glm-5.2",
 };
@@ -26,7 +25,6 @@ export const FAST_MODELS: Record<string, string> = {
   openai: "gpt-4o-mini",
   anthropic: "claude-haiku-4-5",
   deepseek: "deepseek-chat",
-  minimax: "MiniMax-M2.1",
   glm: "glm-5-turbo",
 };
 
@@ -35,10 +33,9 @@ export const DEFAULT_MAX_OUTPUT_TOKENS = 8192;
 
 /**
  * P1-6: 思考型/推理型模型的推理 token 计入 max_tokens, 需更大输出预算.
- * (此前统一 8192 会让 MiniMax-M3 / deepseek-reasoner 在正文前就被截断)
+ * (此前统一 8192 会让 deepseek-reasoner 在正文前就被截断)
  */
 export const THINKING_MODEL_MAX_TOKENS: Record<string, number> = {
-  "MiniMax-M3": 16384,
   "deepseek-reasoner": 16384,
   o1: 16384,
   "o1-mini": 16384,

@@ -7,7 +7,6 @@ import type { AiSessionsConfig } from "../../shared/ipc-contracts.ts";
 /** ponytail: 前缀启发式，未知模型一律放行 */
 const MODEL_PREFIX_BY_PROVIDER: Record<string, RegExp[]> = {
   deepseek: [/^deepseek/i],
-  minimax: [/^minimax/i, /^abab/i],
   glm: [/^glm/i],
   openai: [/^gpt-/i, /^o\d/i],
   anthropic: [/^claude/i],

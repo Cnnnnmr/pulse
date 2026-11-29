@@ -4,7 +4,7 @@
  * Phase B6b (AI Sessions Daily Digest): CloudSummarizer 测试.
  *跟 plan B6b 对齐 (~15 cases).
  *
- *覆盖4 provider: openai / anthropic / deepseek / minimax.
+ * v3.7: minimax 下线 — 覆盖 openai / anthropic (协议层保留) + deepseek / glm (设置页 provider).
  * mock httpClient (不真打 cloud API).
  */
 
@@ -24,7 +24,7 @@ function makeHttpClient(overrides = {}) {
  };
 }
 
-const CLOUD_PROVIDERS = ['openai', 'anthropic', 'deepseek', 'minimax'];
+const CLOUD_PROVIDERS = ['openai', 'anthropic', 'deepseek', 'glm'];
 
 function makeCfg(providerId, apiKey = 'sk-test-key') {
  return { providerId, model: `${providerId}-test-model`, apiKey };
@@ -85,7 +85,7 @@ describe('CloudSummarizer —路由 + URL', () => {
 });
 
 describe('CloudSummarizer — auth headers', () => {
- it('OpenAI兼容 (openai/deepseek/minimax): Authorization Bearer', async () => {
+ it('OpenAI兼容 (openai/deepseek/glm): Authorization Bearer', async () => {
  const http = makeHttpClient();
  const s = new CloudSummarizer();
  await s.healthcheck({ provider: 'openai', model: 'm', config: makeCfg('openai', 'sk-openai'), httpClient: http });
@@ -233,7 +233,7 @@ describe('CloudSummarizer — summarize错误处理', () => {
  const s = new CloudSummarizer();
  await expect(s.summarize({
  messages: [{ role: 'user', content: 'hi' }],
- provider: 'minimax', model: 'm', config: makeCfg('minimax'), httpClient: http,
+ provider: 'glm', model: 'm', config: makeCfg('glm'), httpClient: http,
  })).rejects.toThrow(/cloud_summarize.*network/);
  });
 

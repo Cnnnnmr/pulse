@@ -258,6 +258,55 @@ export function registerAiHandlers(ctx: any) {
     },
   );
 
+  // v3.7: 拉取 provider 最新模型列表 (GET /models, OpenAI 兼容)
+  safeHandle(
+    "ai-sessions:list-models",
+    async (
+      _event: unknown,
+      opts: IpcChannelMap["ai-sessions:list-models"]["args"][0],
+    ) => {
+    const providerId =
+      opts && typeof opts.providerId === "string"
+        ? opts.providerId
+        : "deepseek";
+
+    if (!(PROVIDER_ENDPOINTS as any)[providerId]) {
+      return { ok: false, error: "unsupported_providerId" };
+    }
+
+    const apiKey =
+      opts && typeof opts.apiKey === "string" && opts.apiKey.length > 0
+        ? opts.apiKey
+        : (() => {
+            try {
+              return aiStorage.loadApiKey(providerId);
+            } catch {
+              return null;
+            }
+          })();
+    if (!apiKey) return { ok: false, error: "api_key_missing" };
+
+    const httpClient = new HttpClient({ timeout: 15_000, maxRetries: 0 });
+    const tmp = new CloudSummarizer();
+    try {
+      return await tmp.listModels({
+        provider: providerId,
+        httpClient,
+        config: {
+          providerId,
+          apiKey,
+          baseUrl:
+            opts && typeof opts.baseUrl === "string" && opts.baseUrl.length > 0
+              ? opts.baseUrl
+              : undefined,
+        },
+      });
+    } catch (err: any) {
+      return { ok: false, error: err instanceof Error ? err.message : String(err) };
+    }
+    },
+  );
+
   safeHandle("ai-sessions:get-config", async () => {
     const cfg = stateStore.loadAISessionsConfig();
     return { ok: true, config: cfg };
@@ -283,7 +332,7 @@ export function registerAiHandlers(ctx: any) {
     try {
       const baseCfg = (globalThis as any).__pulse_aiSessionsBaseCfg || {
         enabled: false,
-        provider: "minimax",
+        provider: "deepseek",
         cloud: null,
       };
       const { buildTaskSummaryEngine } = require("../../ai-sessions/wiring.js");

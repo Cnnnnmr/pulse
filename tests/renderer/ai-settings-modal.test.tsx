@@ -4,7 +4,7 @@
  * Phase B7g (Drawer-Integrated Config): AISettingsModal 已不挂载,改成测 <AIConfigForm />.
  * (AIConfigForm来自 AISettingsModal.jsx,被 drawer + (legacy) modal 共用)
  *
- * Phase B7e: 只 deepseek + minimax (cloud provider, ollama取消)
+ * v3.7: minimax 下线 — provider 只 deepseek + glm
  * Phase B7f: 没有 enabled toggle — enabled 从 cfg派生 (有 provider 即 enabled)
  *
  *走 happy-dom跟邻居 modal 测试一致.
@@ -33,7 +33,7 @@ vi.spyOn(store, 'saveAISessionsConfig').mockImplementation(async (cfg) => {
 vi.spyOn(store, 'probeAIKeyStatuses').mockImplementation(async () => {
  store.aiKeyStatus.value = {
  deepseek: { hasKey: true, available: true },
- minimax: { hasKey: false, available: true },
+
  };
 });
 vi.spyOn(store, 'openAISettings').mockImplementation((open) => {
@@ -56,15 +56,15 @@ beforeEach(() => {
 
 // ── <AIConfigForm /> — shared form (drawer + legacy modal 都用) ───────
 
-describe('<AIConfigForm /> — Phase B7e: 只 deepseek + minimax', () => {
- it('渲染 provider-card (deepseek + minimax + glm), 没有 ollama/openai/anthropic', () => {
+describe('<AIConfigForm /> — provider 列表 (v3.7: 只 deepseek + glm)', () => {
+ it('渲染 provider-card (deepseek + glm), 没有 minimax/ollama/openai/anthropic', () => {
  const onSaved = vi.fn();
  const { container } = render(<AIConfigForm onSaved={onSaved} />);
  const cards = container.querySelectorAll('.settings-list--radiogroup .settings-list__row');
- expect(cards.length).toBe(3);
+ expect(cards.length).toBe(2);
  const labels = Array.from(cards).map((c) => c.querySelector('.settings-list__row-name').textContent);
  expect(labels.some((text) => text.includes('DeepSeek'))).toBe(true);
- expect(labels.some((text) => text.includes('MiniMax'))).toBe(true);
+ expect(labels.some((text) => text.includes('MiniMax'))).toBe(false);
  expect(labels.some((text) => text.includes('GLM'))).toBe(true);
  expect(labels.some((text) => text.includes('Ollama'))).toBe(false);
  expect(labels.some((text) => text.includes('OpenAI'))).toBe(false);
@@ -78,30 +78,34 @@ describe('<AIConfigForm /> — Phase B7e: 只 deepseek + minimax', () => {
  expect(selected.querySelector('.settings-list__row-name').textContent).toBe('DeepSeek');
  });
 
- it('点 MiniMax card →切换 provider, model input跟 minimax走', () => {
+ it('点 GLM card →切换 provider, model input跟 glm走, 且有拉取模型列表按钮', () => {
  const { container } = render(<AIConfigForm />);
  const cards = container.querySelectorAll('.settings-list--radiogroup .settings-list__row');
- const minimaxCard = Array.from(cards).find((c) =>
- c.querySelector('.settings-list__row-name').textContent.includes('MiniMax'));
+ const glmCard = Array.from(cards).find((c) =>
+ c.querySelector('.settings-list__row-name').textContent.includes('GLM'));
  // P16.2: 点内部 button (radio role 行为) 触发 onClick, li 重新渲染加 is-selected.
- const minimaxBtn = minimaxCard.querySelector('.settings-list__row-btn');
- fireEvent.click(minimaxBtn);
- expect(minimaxCard.classList.contains('is-selected')).toBe(true);
- expect(minimaxCard.querySelector('.settings-list__row-name').textContent).toBe('MiniMax');
- const inputs = container.querySelectorAll('input[type="text"]');
- //第一个是 model,第二个是 baseUrl
- expect(inputs[0].value).toBe('MiniMax-M3');
+ const glmBtn = glmCard.querySelector('.settings-list__row-btn');
+ fireEvent.click(glmBtn);
+ expect(glmCard.classList.contains('is-selected')).toBe(true);
+ expect(glmCard.querySelector('.settings-list__row-name').textContent).toBe('GLM (智谱)');
+ const inputs = Array.from(container.querySelectorAll('input[type="text"]'));
+ const modelInput = inputs.find((i) => i.getAttribute('list') === 'ai-model-options');
+ expect(modelInput.value).toBe('glm-4.6');
+ // v3.7: 拉取模型列表按钮 + datalist 存在
+ const fetchBtn = Array.from(container.querySelectorAll('button')).find((b) => b.textContent.includes('拉取模型列表'));
+ expect(fetchBtn).toBeTruthy();
+ expect(container.querySelector('#ai-model-options')).toBeTruthy();
  });
 
  it('从 state.json读 cfg 时,恢复上次选的 provider', () => {
  store.aiSessionsConfig.value = {
- provider: 'minimax',
- cloud: { providerId: 'minimax', model: 'm1', baseUrl: 'https://x' },
+ provider: 'glm',
+ cloud: { providerId: 'glm', model: 'm1', baseUrl: 'https://x' },
  };
  const { container } = render(<AIConfigForm />);
  const cards = container.querySelectorAll('.settings-list--radiogroup .settings-list__row');
  const selected = Array.from(cards).find((c) => c.classList.contains('is-selected'));
- expect(selected.querySelector('.settings-list__row-name').textContent).toBe('MiniMax');
+ expect(selected.querySelector('.settings-list__row-name').textContent).toBe('GLM (智谱)');
  });
 
  it('助手模型候选 textarea 使用上下布局，避免标签被压成竖排', () => {

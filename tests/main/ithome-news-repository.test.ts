@@ -24,6 +24,7 @@ describe("ithome news repository", () => {
       summaries: {},
       favorites: {},
       dayStats: {},
+      dayDigests: {},
     });
   });
 
@@ -42,6 +43,7 @@ describe("ithome news repository", () => {
       summaries: { a: { text: "摘要" } },
       favorites: {},
       dayStats: { today: { count: 1 } },
+      dayDigests: {},
     });
   });
 

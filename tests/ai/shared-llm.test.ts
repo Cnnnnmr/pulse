@@ -15,14 +15,15 @@ import {
 } from "../../src/ai/default-models.ts";
 
 describe("shared-llm", () => {
-  it("导出支持的 provider 列表", () => {
-    expect(SUPPORTED_PROVIDERS).toContain("minimax");
+  it("导出支持的 provider 列表 (v3.7: minimax 下线, 只留 deepseek/glm)", () => {
     expect(SUPPORTED_PROVIDERS).toContain("deepseek");
+    expect(SUPPORTED_PROVIDERS).toContain("glm");
+    expect(SUPPORTED_PROVIDERS).not.toContain("minimax");
   });
 
-  it("缺省模型表含 deepseek / minimax", () => {
+  it("缺省模型表含 deepseek / glm", () => {
     expect(DEFAULT_MODELS.deepseek).toBe("deepseek-chat");
-    expect(DEFAULT_MODELS.minimax).toBe("MiniMax-M3");
+    expect(DEFAULT_MODELS.glm).toBe("glm-5.2");
   });
 
   it("空 messages 返回 empty_messages", async () => {
@@ -45,8 +46,8 @@ describe("shared-llm", () => {
   });
 
   it("resolveMaxOutputTokens 思考型加大, 其余默认", () => {
-    expect(resolveMaxOutputTokens("MiniMax-M3")).toBe(16384);
     expect(resolveMaxOutputTokens("deepseek-reasoner")).toBe(16384);
+    expect(resolveMaxOutputTokens("glm-5.2")).toBe(16384);
     expect(resolveMaxOutputTokens("gpt-4o")).toBe(DEFAULT_MAX_OUTPUT_TOKENS);
     expect(resolveMaxOutputTokens()).toBe(DEFAULT_MAX_OUTPUT_TOKENS);
     expect(resolveMaxOutputTokens(undefined, 4096)).toBe(4096);

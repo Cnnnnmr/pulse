@@ -23,7 +23,7 @@ export function initAiTasksWiring(deps: any) {
     const cfgBase =
       stateOverride && typeof stateOverride === "object"
         ? stateOverride
-        : { enabled: false, provider: "minimax", cloud: null };
+        : { enabled: false, provider: "deepseek", cloud: null };
 
     const wiring = buildTaskSummaryEngine({
       config: cfgBase,

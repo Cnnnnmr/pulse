@@ -36,19 +36,17 @@ import {
 } from '../assistant/assistant-model-presets.ts';
 
 // Phase B7g: 默认 model + base URL 用2026官网最新.
-// - DeepSeek: deepseek-chat = DeepSeek-V3.1 (128K context, 默认非思考模式).
+// - DeepSeek: deepseek-chat = DeepSeek-V3.1 (128K上下文, 默认非思考模式).
 // 想用思考模式可手动改成 deepseek-reasoner.
-// - MiniMax: MiniMax-M3 (用户指定2026 最新). base URL = api.minimaxi.com/v1.
 // - GLM: 智谱 z.ai, 用于"AI 用量"页监控 GLM 编程套餐配额.
+// v3.7: MiniMax 下线 — 设置页只暴露 deepseek + glm, 支持拉取最新模型列表.
 export const PROVIDERS = [
- { id: 'deepseek', label: 'DeepSeek', defaultModel: 'deepseek-chat', hint: 'DeepSeek-V3.1 ·128K上下文' },
- { id: 'minimax', label: 'MiniMax', defaultModel: 'MiniMax-M3', hint: 'MiniMax 最新 M3 · 中文优化' },
+ { id: 'deepseek', label: 'DeepSeek', defaultModel: 'deepseek-chat', hint: 'DeepSeek-V3.1 · 128K上下文 · 官方 /models 列表' },
  { id: 'glm', label: 'GLM (智谱)', defaultModel: 'glm-4.6', hint: 'z.ai · 编程套餐用量监控' },
 ];
 
 export const DEFAULT_BASE_URL = {
  deepseek: 'https://api.deepseek.com',
- minimax: 'https://api.minimaxi.com/v1',
  glm: 'https://api.z.ai/api/paas/v4',
 };
 
@@ -141,6 +139,10 @@ export function AIConfigForm({ onSaved, onCancel, compact = false }: { onSaved?:
  );
  const [keyInput, setKeyInput] = useState('');
  const [saveStatus, setSaveStatus] = useState<SaveStatus>(null);
+ // v3.7: 拉取 provider 最新模型列表 (GET /models) — datalist 补全, 手输始终可用
+ const [modelOptions, setModelOptions] = useState<string[]>([]);
+ const [modelsBusy, setModelsBusy] = useState(false);
+ const [modelsError, setModelsError] = useState('');
  // 长期记忆管理 (assistant-threads 同源的 state.json 持久层)
  const [memoryItems, setMemoryItems] = useState<Array<{ id: string; text: string; createdAt: number }>>([]);
  const [memoryBusy, setMemoryBusy] = useState(false);
@@ -189,6 +191,8 @@ export function AIConfigForm({ onSaved, onCancel, compact = false }: { onSaved?:
  setCloudProviderId(pid);
  setCloudModel(cfg.cloud.model || findProvider(pid).defaultModel);
  setCloudBaseUrl(cfg.cloud.baseUrl || BASE_URL[pid] || '');
+ setModelOptions([]);
+ setModelsError('');
  }
  if (typeof cfg.assistantFastModel === 'string') {
  setAssistantFastModel(cfg.assistantFastModel);
@@ -252,6 +256,31 @@ export function AIConfigForm({ onSaved, onCancel, compact = false }: { onSaved?:
  };
  const r = await runAIHealthcheck(opts);
  setSaveStatus(r.ok ? 'test-ok' : { error: r.error || 'threw' });
+ }
+
+ // v3.7: 拉取 provider 最新模型列表 — 成功后填 datalist, 手输始终可用
+ async function handleFetchModels() {
+ setModelsBusy(true);
+ setModelsError('');
+ try {
+ const r = await api.aiListModels({
+ providerId: cloudProviderId,
+ apiKey: keyInput || undefined,
+ baseUrl: cloudBaseUrl || BASE_URL[cloudProviderId],
+ });
+ const models = r && r.ok && Array.isArray(r.models) ? r.models : [];
+ if (models.length > 0) {
+ setModelOptions(models);
+ } else {
+ setModelOptions([]);
+ setModelsError((r && r.error) || 'empty_model_list');
+ }
+ } catch (err: any) {
+ setModelOptions([]);
+ setModelsError((err && err.message) || 'threw');
+ } finally {
+ setModelsBusy(false);
+ }
  }
 
  async function handleSaveConfig() {
@@ -321,6 +350,8 @@ export function AIConfigForm({ onSaved, onCancel, compact = false }: { onSaved?:
  setCloudProviderId(p.id);
  setCloudModel(p.defaultModel);
  setCloudBaseUrl(BASE_URL[p.id] || '');
+ setModelOptions([]);
+ setModelsError('');
  }}
  >
  <span class="settings-list__row-main">
@@ -350,15 +381,42 @@ export function AIConfigForm({ onSaved, onCancel, compact = false }: { onSaved?:
  <div class="settings-row">
  <div class="settings-row__label-block">
  <label class="settings-row__label">Model</label>
- <span class="settings-row__hint">建议先用默认模型，确认可用后再细调。</span>
+ <span class="settings-row__hint">建议先用默认模型，确认可用后再细调。也可拉取最新模型列表后从下拉补全选择。</span>
  </div>
+ <div class="ai-model-fetch-row">
  <input
  class="settings-input"
  type="text"
+ list="ai-model-options"
  value={cloudModel}
  onInput={(e) => setCloudModel(e.currentTarget.value)}
  placeholder={prov.defaultModel}
  />
+ <datalist id="ai-model-options">
+ {modelOptions.map((m) => (
+ <option key={m} value={m} />
+ ))}
+ </datalist>
+ <button
+ type="button"
+ class="settings-btn"
+ onClick={() => void handleFetchModels()}
+ disabled={modelsBusy}
+ title="从 provider 官方接口拉取最新模型列表"
+ >
+ {modelsBusy ? '拉取中…' : '拉取模型列表'}
+ </button>
+ </div>
+ {modelOptions.length > 0 && (
+ <span class="settings-row__hint settings-row__hint--ok">
+ 已拉取 {modelOptions.length} 个模型，在上方输入框下拉选择即可。
+ </span>
+ )}
+ {modelsError && (
+ <span class="settings-row__hint settings-row__hint--warn">
+ 拉取失败：{modelsError}。可保留手输或稍后重试。
+ </span>
+ )}
  </div>
  <div class="settings-row">
  <div class="settings-row__label-block">

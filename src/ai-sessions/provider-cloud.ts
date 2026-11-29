@@ -43,19 +43,26 @@ export const DEFAULT_TIMEOUT_MS =120_000; //跟 ollama 一致
 //   - DeepSeek: deepseek-chat = DeepSeek-V3.1 (128K context, 默认非思考模式).
 //     也支持 deepseek-reasoner = 思考模式 (用户可手动改 model 字段切换).
 //     Base URL 不变 (api.deepseek.com).
-//   - MiniMax: 用 M2.7 (mini-site 最新, OpenAI 兼容).
-//     Base URL 改成新版 minimaxi.com (旧 minimax.chat 也仍兼容, 但官方推荐新域名).
-//     path 仍是 /v1/chat/completions (OpenAI 兼容格式; /v1/text/chatcompletion_v2 是
-//     MiniMax 私有格式, 不走 OpenAI 解析路径, 这里不接).
+// v3.7 (2026-11): MiniMax 下线 — AI 接入收敛到 deepseek + glm (设置页可见集合).
+//   openai / anthropic 端点保留供协议层单测与历史配置读取, 不在设置页暴露.
 export const PROVIDER_ENDPOINTS = {
   openai: { baseUrl: 'https://api.openai.com', protocol: 'openai', path: '/v1/chat/completions' },
   anthropic: { baseUrl: 'https://api.anthropic.com', protocol: 'anthropic', path: '/v1/messages' },
   // DeepSeek: 官方推荐 deepseek-chat (= V3.1 非思考), 备 deepseek-reasoner
   deepseek: { baseUrl: 'https://api.deepseek.com', protocol: 'openai', path: '/v1/chat/completions' },
-  // MiniMax: M3 (用户指定 2026 最新); minimaxi.com/v1 — _joinUrl 会剥 path /v1 避免重复.
-  minimax: { baseUrl: 'https://api.minimaxi.com/v1', protocol: 'openai', path: '/v1/chat/completions' },
   // GLM (智谱 z.ai): OpenAI 兼容协议; base /api/paas/v4, chat 走 /chat/completions.
   glm: { baseUrl: 'https://api.z.ai/api/paas/v4', protocol: 'openai', path: '/chat/completions' },
+};
+
+/**
+ * v3.7: 模型列表端点 (GET) — 拼在 baseUrl 后.
+ * - DeepSeek: https://api.deepseek.com/models (官方文档 "Lists Models").
+ * - GLM (z.ai): OpenAI 兼容约定 https://api.z.ai/api/paas/v4/models.
+ * 未配置时 openai 协议默认走 '/models' (相对 baseUrl).
+ */
+export const PROVIDER_MODELS_PATHS: Record<string, string> = {
+  deepseek: '/models',
+  glm: '/models',
 };
 
 export const ANTHROPIC_VERSION = '2023-06-01';
@@ -63,7 +70,7 @@ export const ANTHROPIC_VERSION = '2023-06-01';
 function _resolveProvider(providerId: any) {
  const cfg = (PROVIDER_ENDPOINTS as any)[providerId];
  if (!cfg) {
- throw new TypeError(`CloudSummarizer: unsupported providerId '${providerId}'. Allowed: openai|anthropic|deepseek|minimax`);
+ throw new TypeError(`CloudSummarizer: unsupported providerId '${providerId}'. Allowed: deepseek|glm (openai/anthropic 仅协议层保留, 不在设置页暴露)`);
  }
  return cfg;
 }
@@ -178,6 +185,65 @@ export class CloudSummarizer {
  return { ok: false, error: `auth_${r.status}`, latencyMs, status: r.status };
  }
  return { ok: false, error: `http_status_${r.status}`, latencyMs, status: r.status };
+ }
+
+ /**
+ * v3.7: 拉取 provider 最新模型列表 (GET {base}/models, OpenAI 兼容).
+ *
+ * @param {object} opts
+ * @param {string} opts.provider 'deepseek' | 'glm' | ...
+ * @param {object} opts.config { providerId, apiKey, baseUrl? }  — model 非必需
+ * @param {object} opts.httpClient
+ * @returns {Promise<{ok: boolean, models?: string[], error?: string, status?: number}>}
+ *
+ * 失败语义与 healthcheck 一致: 用户配错时 graceful 返 ok:false 而不是 throw.
+ * 响应解析: OpenAI 兼容 { data: [{id}, ...] }; 拿不到 data 数组时尝试
+ * data 是字符串数组 / body 本身是数组两种宽容形态.
+ */
+ async listModels({ config, httpClient }: any = {}) {
+ if (!httpClient) return { ok: false, error: 'httpClient not provided' };
+ const providerId = config && config.providerId;
+ if (!providerId) return { ok: false, error: 'config.providerId required' };
+ const apiKey = _tryResolveApiKey(config);
+ if (!apiKey) return { ok: false, error: 'config.apiKey required' };
+ let ep;
+ try { ep = _resolveProvider(providerId); } catch (err: any) { return { ok: false, error: err.message }; }
+ const baseUrl = _resolveBaseUrl(providerId, config);
+ const modelsPath = (PROVIDER_MODELS_PATHS as any)[providerId] || '/models';
+ const url = _joinUrl(baseUrl, modelsPath);
+
+ let r;
+ try {
+ const headers: Record<string, string> = ep.protocol === 'anthropic'
+ ? { 'x-api-key': apiKey, 'anthropic-version': ANTHROPIC_VERSION }
+ : { 'Authorization': `Bearer ${apiKey}` };
+ r = await httpClient.get(url, { headers, timeout: 15_000 });
+ } catch (err: any) {
+ return { ok: false, error: (err && err.message) || 'unknown' };
+ }
+
+ if (r.error) return { ok: false, error: r.error, status: r.status };
+ if (r.status === 401 || r.status === 403) {
+ return { ok: false, error: `auth_${r.status}`, status: r.status };
+ }
+ if (r.status <200 || r.status >=300) {
+ return { ok: false, error: `http_status_${r.status}`, status: r.status };
+ }
+ let parsed;
+ try {
+ parsed = JSON.parse(r.body);
+ } catch (err: any) {
+ return { ok: false, error: `response_not_json: ${err.message}`, status: r.status };
+ }
+ const rawList = parsed && Array.isArray(parsed.data)
+ ? parsed.data
+ : Array.isArray(parsed) ? parsed : null;
+ if (!rawList) return { ok: false, error: 'missing_data_array', status: r.status };
+ const models = rawList
+ .map((item: any) => (typeof item === 'string' ? item : item && item.id))
+ .filter((id: any) => typeof id === 'string' && id.length > 0)
+ .sort((a: string, b: string) => a.localeCompare(b));
+ return { ok: true, models, status: r.status };
  }
 
  /**

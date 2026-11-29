@@ -551,6 +551,20 @@ export interface AiHealthcheckResponse {
   [key: string]: unknown;
 }
 
+/** v3.7: 拉取 provider 最新模型列表 (GET /models) */
+export interface AiListModelsOptions {
+  providerId?: string;
+  apiKey?: string;
+  baseUrl?: string;
+}
+
+export interface AiListModelsResponse extends Omit<IpcFailure, "ok"> {
+  ok: boolean;
+  models?: string[];
+  error?: string;
+  status?: number;
+}
+
 export interface AiSessionsConfigResponse {
   ok: boolean;
   config?: AiSessionsConfig | null;
@@ -707,6 +721,7 @@ export interface AiSessionsApiContract {
   clearAiKey(providerId: string): Promise<AiKeyClearResponse>;
   hasAiKey(providerId: string): Promise<AiKeyStatusResponse>;
   aiHealthcheck(opts: AiHealthcheckOptions): Promise<AiHealthcheckResponse>;
+  aiListModels(opts: AiListModelsOptions): Promise<AiListModelsResponse>;
   getAiSessionsConfig(): Promise<AiSessionsConfigResponse>;
   saveAiSessionsConfig(
     config: AiSessionsConfig | null,
@@ -1645,6 +1660,20 @@ export interface IthomeSummaryResponse extends Omit<IpcFailure, "ok"> {
   completeness?: string;
 }
 
+export interface IthomeDayDigestPayload {
+  dateKey: string;
+  force?: number | boolean;
+}
+
+export interface IthomeDayDigestResponse extends Omit<IpcFailure, "ok"> {
+  ok: boolean;
+  dateKey?: string;
+  text?: string;
+  articleCount?: number;
+  generatedAt?: number;
+  cached?: boolean;
+}
+
 export interface IthomeFavoriteResponse extends Omit<IpcFailure, "ok"> {
   ok: boolean;
   id?: string;
@@ -1660,6 +1689,7 @@ export interface IthomeApiContract {
   ithomeToggleFavorite(payload: IthomeArticleIdPayload): Promise<IthomeFavoriteResponse>;
   ithomeMarkRead(id: string): Promise<{ ok: boolean; reason?: string }>;
   ithomeShareCard(id: string): Promise<any>;
+  ithomeDayDigest(payload: IthomeDayDigestPayload): Promise<IthomeDayDigestResponse>;
 }
 
 
@@ -2009,6 +2039,7 @@ export interface IpcChannelMap {
   "ai-sessions:clear-key": { args: [providerId: string]; result: AiKeyClearResponse };
   "ai-sessions:has-key": { args: [providerId: string]; result: AiKeyStatusResponse };
   "ai-sessions:healthcheck": { args: [opts: AiHealthcheckOptions]; result: AiHealthcheckResponse };
+  "ai-sessions:list-models": { args: [opts: AiListModelsOptions]; result: AiListModelsResponse };
   "ai-sessions:get-config": { args: []; result: AiSessionsConfigResponse };
   "ai-sessions:save-config": { args: [config: AiSessionsConfig | null]; result: AiSessionsConfigResponse };
   "ai:get-shared-config": { args: []; result: AiSharedConfigResponse };
@@ -2119,6 +2150,7 @@ export interface IpcChannelMap {
   "ithome:toggle-favorite": { args: [payload: IthomeArticleIdPayload]; result: IthomeFavoriteResponse };
   "ithome:mark-read": { args: [id: string]; result: { ok: boolean; reason?: string } };
   "ithome:share-card": { args: [payload: { id: string }]; result: any };
+  "ithome:day-digest": { args: [payload: IthomeDayDigestPayload]; result: IthomeDayDigestResponse };
   "detect-results:export": { args: [opts: DetectResultsExportOptions]; result: DetectResultsExportResponse };
   "wechat-hot:load": { args: []; result: WechatHotPayload };
   "wechat-hot:refresh": { args: []; result: WechatHotPayload | IpcFailure };

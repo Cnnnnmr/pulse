@@ -42,7 +42,7 @@ function writeAiPrompts(prompts) {
 }
 
 describe("prompt-registry (A7)", () => {
-  it("PROMPT_KEYS 含 8 个 prompt (v3.4 删 2 个选股 prompt)", () => {
+  it("PROMPT_KEYS 含 9 个 prompt (v3.7 加 ithome_day_digest)", () => {
     expect(PROMPT_KEYS).toEqual(
       expect.arrayContaining([
         "ithome_summary",
@@ -53,9 +53,10 @@ describe("prompt-registry (A7)", () => {
         "daily_digest_summary",
         "finance_news_interpret",
         "finance_news_aggregate",
+        "ithome_day_digest",
       ]),
     );
-    expect(PROMPT_KEYS).toHaveLength(8);
+    expect(PROMPT_KEYS).toHaveLength(9);
   });
 
   it("DEFAULT_PROMPTS 每个 prompt 有 system + rules", () => {
