@@ -90,7 +90,7 @@ describe('<AIConfigForm /> — provider 列表 (v3.7: 只 deepseek + glm)', () =
  expect(glmCard.querySelector('.settings-list__row-name').textContent).toBe('GLM (智谱)');
  const inputs = Array.from(container.querySelectorAll('input[type="text"]'));
  const modelInput = inputs.find((i) => i.getAttribute('list') === 'ai-model-options');
- expect(modelInput.value).toBe('glm-4.6');
+ expect(modelInput.value).toBe('glm-5.2');
  // v3.7: 拉取模型列表按钮 + datalist 存在
  const fetchBtn = Array.from(container.querySelectorAll('button')).find((b) => b.textContent.includes('拉取模型列表'));
  expect(fetchBtn).toBeTruthy();

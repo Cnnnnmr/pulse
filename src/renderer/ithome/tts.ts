@@ -66,6 +66,17 @@ export const ttsState = signal<TtsState>({
   chunkCount: 0,
 });
 
+/** v3.7.1: 助手 read_ithome_aloud 的自动朗读请求 — NewsReader 消费 (正文就绪后开播) */
+export const ttsAutoplayRequest = signal<{ id: string; ts: number } | null>(null);
+
+/** 助手「读给我听」入口: 记录请求, 由 NewsReader 在正文就绪时真正开播 */
+export function requestTtsAutoplay(articleId: string) {
+  const id = String(articleId || "").trim();
+  if (!id) return false;
+  ttsAutoplayRequest.value = { id, ts: Date.now() };
+  return true;
+}
+
 function getSynth(): SpeechSynthesis | null {
   if (typeof window === "undefined") return null;
   return window.speechSynthesis || null;

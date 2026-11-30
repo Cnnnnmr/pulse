@@ -8,7 +8,7 @@ import {
 import { formatArticleTime } from "./news-utils.ts";
 import { IconExternalLink, IconRefresh, PinIcon } from "../components/icons.tsx";
 import { NewsAnalysisPanel } from "./NewsAnalysisPanel.tsx";
-import { ttsState, speakArticle, pauseTts, resumeTts } from "./tts.ts";
+import { ttsState, speakArticle, pauseTts, resumeTts, ttsAutoplayRequest } from "./tts.ts";
 
 const MIN_USEFUL_BODY_CHARS = 200;
 
@@ -99,6 +99,14 @@ export function NewsReader({ article }: { article: any }) {
     ) {
       speakArticle(article.id, article.title || "IT 新闻", paragraphs);
     }
+  }, [article?.id, readingTextReady, article?.title, paragraphs]);
+
+  // v3.7.1: 助手 read_ithome_aloud — 选中文章 + 正文就绪后自动开播, 播一次即清
+  useEffect(() => {
+    const req = ttsAutoplayRequest.value;
+    if (!req || !readingTextReady || !article?.id || req.id !== article.id) return;
+    ttsAutoplayRequest.value = null;
+    speakArticle(article.id, article.title || "IT 新闻", paragraphs);
   }, [article?.id, readingTextReady, article?.title, paragraphs]);
 
   function handleTtsToggle() {

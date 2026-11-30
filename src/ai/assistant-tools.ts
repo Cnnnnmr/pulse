@@ -18,6 +18,7 @@ import {
 import * as remindersMod from "../main/reminders";
 import {
   runInterpretFinance,
+  runQueryIthomeDigest,
   runSummarizeIthome,
 } from "./assistant-interpret-tools";
 import { addMemory, removeMemory, listMemory } from "./assistant-memory";
@@ -333,6 +334,8 @@ export async function executeMainTool(
       return runInterpretFinance(action.params, deps.pageData);
     case "summarize_ithome":
       return runSummarizeIthome(action.params, deps.pageData);
+    case "query_ithome_digest":
+      return runQueryIthomeDigest(action.params);
     case "remember_fact": {
       const fact =
         typeof action.params.fact === "string" ? action.params.fact.trim() : "";

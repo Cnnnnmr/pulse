@@ -2,6 +2,16 @@
 
 ---
 
+## v3.7.1 (助手优化批次: 默认模型对齐 + 2 个新工具 + 路由降噪) — 2026-11-30
+
+- **GLM 默认模型对齐**：设置页 Provider 卡片 defaultModel 改引 `DEFAULT_MODELS`（单一来源）——此前 UI 硬编码 glm-4.6 与后端 glm-5.2 漂移，点卡片自动填旧模型
+- **助手新工具 `query_ithome_digest`**：「今天科技圈有什么重点/IT 日报」直接读当天 AI 日报（走 day-digest 同一份 contentHash 缓存，缺日期自动生成；策略 allow + main 执行域）
+- **助手新工具 `read_ithome_aloud`**：「把这篇读给我听」→ 跳新闻页选中文章 + TTS 自动开播（renderer 执行域；ttsAutoplayRequest 信号由 NewsReader 正文就绪后消费）
+- **fast 路由降噪**：`TOOL_INTENT_RE` 移除已下线模块死关键词（电影/演出/榜单等 8 个）——无工具可用的提问不再白走 FC 全链路；「今日汇总」新增为意图词
+- **验证基线**：typecheck 5 tsconfig 0 errors；lint 0/0；vitest 389 文件 3382 pass / 4 skip / 0 fail
+
+---
+
 ## v3.7.0 (IT 新闻语音朗读 + 一天新闻汇总分析 + AI 接入收敛) — 2026-11-29
 
 - **IT 新闻语音朗读**：阅读区新增「朗读」按钮 + 播放条（暂停/继续/停止 + 连续阅读 + 语速 0.8x–1.5x）。

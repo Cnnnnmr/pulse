@@ -158,3 +158,38 @@ export async function runSummarizeIthome(
   };
   });
 }
+
+/**
+ * v3.7.1: query_ithome_digest — IT 新闻 AI 日报（今日汇总）.
+ * 走 day-digest 管线 (缓存优先, contentHash 失效才重新生成 — 与新闻页同一份缓存).
+ */
+export async function runQueryIthomeDigest(
+  params: Record<string, unknown>,
+): Promise<ToolResult> {
+  const bounds: any = require("../main/ithome/date-bounds.ts");
+  const rawKey = typeof params.dateKey === "string" ? params.dateKey.trim() : "";
+  const dateKey = /^\d{4}-\d{2}-\d{2}$/.test(rawKey)
+    ? rawKey
+    : bounds.todayShanghaiDateKey();
+  const { generateDayDigest } = require("../main/ithome/day-digest.ts");
+  const res = await generateDayDigest({ dateKey, force: params.force === true });
+  if (!res?.ok) {
+    const extra =
+      res?.reason === "no_articles"
+        ? `（${dateKey} 当天没有已拉取的新闻，可在新闻页选择日期后点「拉取资讯」）`
+        : undefined;
+    return fail("query_ithome_digest", res?.reason || "llm_failed", extra);
+  }
+  return {
+    tool: "query_ithome_digest",
+    ok: true,
+    summary: `${res.text}\n（${dateKey} · 覆盖 ${res.articleCount} 篇${res.cached ? " · 缓存" : ""}）`,
+    items: [
+      {
+        label: "打开新闻页查看",
+        meta: dateKey,
+        action: { tool: "navigate", params: { nav: "news", subTab: "ithome" } },
+      },
+    ],
+  };
+}

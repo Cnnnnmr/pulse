@@ -145,6 +145,24 @@ export const ASSISTANT_TOOL_DEFS: Array<{
     }),
   },
   {
+    name: "query_ithome_digest",
+    description:
+      "查询 IT 新闻 AI 日报（今日汇总：总览/重点事件/趋势观察/值得跟踪，聚合当天全部新闻）。用户问「今天科技圈有什么重点/今天新闻汇总/IT 日报」时用；单篇文章总结用 summarize_ithome",
+    parameters: obj({
+      dateKey: { type: "string", description: "日期 YYYY-MM-DD，缺省今天（上海时区）" },
+      force: { type: "boolean", description: "忽略缓存重新生成" },
+    }),
+  },
+  {
+    name: "read_ithome_aloud",
+    description:
+      "语音朗读一篇 IT 新闻（TTS 播放条播报标题+正文）。用户说「把这篇读给我听/朗读这篇新闻」时用；省略参数朗读当前打开的文章",
+    parameters: obj({
+      title: { type: "string", description: "标题关键词（省略则朗读当前文章）" },
+      id: { type: "string", description: "文章 id" },
+    }),
+  },
+  {
     name: "open_finance_article",
     description: "打开财经新闻文章详情",
     parameters: obj({

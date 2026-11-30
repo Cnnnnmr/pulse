@@ -6,8 +6,10 @@ import { textContentOf } from "./multimodal";
 import { DEFAULT_MODELS, FAST_MODELS } from "./default-models";
 import { wantsUiTool } from "../shared/pulse-infer-registry";
 
+// v3.7.1: 移除已下线模块的死关键词 (电影/热映/上映/演出/场次/片名/榜单/排行 —
+// v3.5 删了这些模块, 留着会让无工具可用的提问白走 FC 全链路, 直接轻量路径作答更省).
 const TOOL_INTENT_RE =
-  /查|搜|搜索|更新|升级|早报|日报|digest|榜单|排行|提醒|日程|检查|安装|打开|导航|跳转|用量|token|诊断|github|电影|热映|上映|演出|导出|设置|模块|解读|摘要|总结|分析|有哪些|列出|帮我找|帮我搜|待更新|release|详情|场次|文章|片名/i;
+  /查|搜|搜索|更新|升级|早报|日报|digest|提醒|日程|检查|安装|打开|导航|跳转|用量|token|诊断|github|导出|设置|模块|解读|摘要|总结|分析|有哪些|列出|帮我找|帮我搜|待更新|release|详情|文章|今日汇总/i;
 
 const SIMPLE_GREETING_RE =
   /^(你好|您好|hi|hello|hey|谢谢|感谢|辛苦了|再见|拜拜|ok|okay|嗯|哦)[\s!！。.?？~～]*$/i;

@@ -46,6 +46,7 @@ vi.mock("../../src/ai/assistant-memory.ts", () => ({
 vi.mock("../../src/ai/assistant-interpret-tools.ts", () => ({
   runInterpretFinance: vi.fn(() => null),
   runSummarizeIthome: vi.fn(() => null),
+  runQueryIthomeDigest: vi.fn(() => null),
 }));
 
 import {
@@ -54,7 +55,7 @@ import {
   splitActions,
   toolResultsToCards,
 } from "../../src/ai/assistant-tools.ts";
-import { MAIN_PROCESS_TOOLS } from "../../src/ai/assistant-prompt.ts";
+import { MAIN_PROCESS_TOOLS, RENDERER_TOOLS } from "../../src/ai/assistant-prompt.ts";
 import { NAV_REGISTRY } from "../../src/shared/nav-keys.ts";
 import * as stateStore from "../../src/main/state-store.ts";
 import * as interpretTools from "../../src/ai/assistant-interpret-tools.ts";
@@ -81,6 +82,7 @@ beforeEach(() => {
   for (const fn of [
     interpretTools.runInterpretFinance,
     interpretTools.runSummarizeIthome,
+    interpretTools.runQueryIthomeDigest,
   ]) {
     vi.mocked(fn).mockReset();
     vi.mocked(fn).mockReturnValue(null as never);
@@ -206,9 +208,10 @@ describe("search", () => {
  */
 
 describe("工具可测性清单（防回归）", () => {
-  it("策略表的主进程工具数保持 11 (v3.5 再删 leaderboard/ai-usage)", () => {
-    // 26 = 11 main + 15 renderer (v3.5 再删 leaderboard/ai-usage/movies/concerts)
-    expect(MAIN_PROCESS_TOOLS.size).toBe(11);
+  it("策略表的主进程工具数保持 12 (v3.7.1 加 query_ithome_digest)", () => {
+    // 26 = 12 main + 14 renderer (v3.7.1: main +query_ithome_digest, renderer +read_ithome_aloud)
+    expect(MAIN_PROCESS_TOOLS.size).toBe(12);
+    expect(RENDERER_TOOLS.size).toBe(14);
   });
 
   it("无副作用依赖的工具都能返回结果（非 null）", async () => {
@@ -360,6 +363,23 @@ describe("AI 解读类工具 — 透传 interpret-tools", () => {
       { id: 7 },
       { ithome: {} },
     );
+  });
+
+  it("query_ithome_digest 透传 params (不传 pageData)", async () => {
+    vi.mocked(interpretTools.runQueryIthomeDigest).mockReturnValue({
+      tool: "query_ithome_digest",
+      ok: true,
+      summary: "日报内容",
+    } as never);
+
+    const r = await executeMainTool(
+      { tool: "query_ithome_digest", params: { dateKey: "2026-11-30" } },
+      { pageData: { ithome: {} } },
+    );
+    expect(r!.summary).toBe("日报内容");
+    expect(interpretTools.runQueryIthomeDigest).toHaveBeenCalledWith({
+      dateKey: "2026-11-30",
+    });
   });
 
 });

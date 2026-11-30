@@ -34,15 +34,17 @@ import {
   parseModelPresetsText,
   partitionModelPresetsByProvider,
 } from '../assistant/assistant-model-presets.ts';
+import { DEFAULT_MODELS } from '../../ai/default-models.ts';
 
 // Phase B7g: 默认 model + base URL 用2026官网最新.
-// - DeepSeek: deepseek-chat = DeepSeek-V3.1 (128K上下文, 默认非思考模式).
-// 想用思考模式可手动改成 deepseek-reasoner.
+// - DeepSeek: deepseek-chat (DEFAULT_MODELS 单一来源, 与 shared-llm fallback 一致).
 // - GLM: 智谱 z.ai, 用于"AI 用量"页监控 GLM 编程套餐配额.
 // v3.7: MiniMax 下线 — 设置页只暴露 deepseek + glm, 支持拉取最新模型列表.
+// v3.7.1: defaultModel 引用 DEFAULT_MODELS (此前 glm 硬编码 glm-4.6, 与后端
+//         DEFAULT_MODELS.glm=glm-5.2 漂移 — 用户点卡片自动填了个旧模型).
 export const PROVIDERS = [
- { id: 'deepseek', label: 'DeepSeek', defaultModel: 'deepseek-chat', hint: 'DeepSeek-V3.1 · 128K上下文 · 官方 /models 列表' },
- { id: 'glm', label: 'GLM (智谱)', defaultModel: 'glm-4.6', hint: 'z.ai · 编程套餐用量监控' },
+ { id: 'deepseek', label: 'DeepSeek', defaultModel: DEFAULT_MODELS.deepseek, hint: 'DeepSeek-V3.1 · 128K上下文 · 官方 /models 列表' },
+ { id: 'glm', label: 'GLM (智谱)', defaultModel: DEFAULT_MODELS.glm, hint: 'z.ai · 编程套餐用量监控' },
 ];
 
 export const DEFAULT_BASE_URL = {

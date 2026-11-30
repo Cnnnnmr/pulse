@@ -22,7 +22,8 @@ import {
 } from "./reminder-parse.ts";
 import { setNewsSubTab } from "../news/newsStore.ts";
 import { openFinanceArticle } from "../finance/financeStore.ts";
-import { openIthomeArticle } from "../ithome/store.ts";
+import { openIthomeArticle, resolveIthomeArticleId } from "../ithome/store.ts";
+import { requestTtsAutoplay } from "../ithome/tts.ts";
 import { api } from "../api.ts";
 import { normalizeNavKey } from "../../shared/nav-normalize.ts";
 import { NAV_REGISTRY } from "../../shared/nav-keys.ts";
@@ -182,6 +183,21 @@ const handleOpenIthomeArticle: RendererActionHandler = (params) => {
   showToast(`已打开 IT 资讯${title ? `：${title}` : ""}`, "info", 2200);
 };
 
+// v3.7.1: 助手「读给我听」— 跳到新闻页选中文章, 正文就绪后自动开播 (NewsReader 消费请求)
+const handleReadIthomeAloud: RendererActionHandler = (params) => {
+  setActiveNav("news");
+  setNewsSubTab("ithome");
+  const articleId = strParam(params, "id");
+  const title = titleOrQuery(params);
+  const resolvedId = articleId || resolveIthomeArticleId(title || "");
+  if (!resolvedId) {
+    showToast(`未找到要朗读的 IT 资讯：${title || articleId || "?"}`, "error", 3000);
+    return;
+  }
+  openIthomeArticle({ id: resolvedId });
+  requestTtsAutoplay(resolvedId);
+};
+
 /** tool name → handler（pulse_open 在 execute 前 normalize，不在此注册） */
 export const RENDERER_ACTION_HANDLERS: Record<string, RendererActionHandler> = {
   navigate: handleNavigate,
@@ -196,6 +212,7 @@ export const RENDERER_ACTION_HANDLERS: Record<string, RendererActionHandler> = {
   create_reminder: handleCreateReminder,
   open_finance_article: handleOpenFinanceArticle,
   open_ithome_article: handleOpenIthomeArticle,
+  read_ithome_aloud: handleReadIthomeAloud,
 };
 
 export const CONFIRM_MESSAGE_BUILDERS: Record<string, ConfirmMessageBuilder> = {
