@@ -33,6 +33,7 @@ import type {
   AiChatApiContract,
   AiTasksApiContract,
   ConfigPortabilityApiContract,
+  CodexAccountsApiContract,
   DigestApiContract,
   DiagnosticsApiContract,
   UpgradeDiagnosticsApiContract,
@@ -93,6 +94,7 @@ export type RendererApi =
   BulkUpgradeApiContract &
   NavigationPersistenceApiContract &
   ConfigPortabilityApiContract &
+  CodexAccountsApiContract &
   DiagnosticsApiContract &
   FinanceApiContract &
   WechatHotApiContract &
@@ -259,6 +261,7 @@ export function createApi(overrides: Record<string, any> = {}): RendererApi {
     tokenBudgetGet: pick(overrides, "tokenBudgetGet"),
     tokenBudgetSet: pick(overrides, "tokenBudgetSet"),
     configExport: pick(overrides, "configExport"),
+    codexAccounts: pick(overrides, "codexAccounts"),
     configImportLoad: pick(overrides, "configImportLoad"),
     configImportApply: pick(overrides, "configImportApply"),
     onAiPromptsUpdated: pick(overrides, "onAiPromptsUpdated"),

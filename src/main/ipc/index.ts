@@ -40,6 +40,7 @@ const {
 import { registerThemeHandlers } from "./register-theme";
 import { registerFinanceHandlers } from "./register-finance";
 import { registerVaultHandlers } from "./register-vault";
+import { registerCodexAccountHandlers } from "./register-codex-accounts";
 
 /**
  * @param {object} deps — 同原 registerIpcHandlers
@@ -47,6 +48,7 @@ import { registerVaultHandlers } from "./register-vault";
 export function registerIpcHandlers(deps: Record<string, unknown>) {
   const ctx = createIpcContext(deps);
   registerCoreHandlers(ctx);
+  registerCodexAccountHandlers(ctx);
   registerAppInfoHandlers(ctx);
   registerTrayConfigHandlers(ctx); // Phase v1: tray 菜单配置
   registerOpenUrlHandlers(ctx);

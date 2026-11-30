@@ -384,6 +384,7 @@ const NAV_ICON: Record<string, IconComponent> = {
   diagnostics: IconWrench,
   settings: IconSettings,
   github: IconLayers,
+  'codex-accounts': IconUsers,
 };
 
 export function NavIcon({ navKey, size = 18 }: { navKey: string; size?: number }) {

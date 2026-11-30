@@ -105,14 +105,14 @@ describe("sidenav-prefs", () => {
   it("listVisible: 按 order 排, 排除 hidden", () => {
     const p = {
       version: 2,
-      order: ["news", "versions", "github"],
+      order: ["news", "versions", "github", "codex-accounts"],
       hidden: ["github"],
       favorites: [],
     };
     // 注: listVisible 不做 legacy alias/filter, 直接用 prefs.order/hidden.
-    // order filter hidden → ["news", "versions"]
+    // order filter hidden → ["news", "versions", "codex-accounts"]
     expect(new Set(listVisible(p))).toEqual(
-      new Set(["news", "versions"]),
+      new Set(["news", "versions", "codex-accounts"]),
     );
   });
 
@@ -126,15 +126,15 @@ describe("sidenav-prefs", () => {
   it("listVisible: prefs.order 短于 NAV_KEYS_LIST → 兜底追加漏掉的 known key (regression: 升级后已隐藏误报)", () => {
     const p = {
       version: 2,
-      order: ["news", "versions"], // 老版本 order, 缺 github
+      order: ["news", "versions"], // 老版本 order, 缺 github / codex-accounts
       hidden: [],
       favorites: [],
     };
     const visible = listVisible(p);
     expect(visible).toHaveLength(NAV_KEYS_LIST.length);
     expect(new Set(visible)).toEqual(new Set(NAV_KEYS_LIST));
-    // 兜底项必须在末尾 (registry 顺序: github)
-    expect(visible).toEqual(["news", "versions", "github"]);
+    // 兜底项必须在末尾 (registry 顺序: github, codex-accounts)
+    expect(visible).toEqual(["news", "versions", "github", "codex-accounts"]);
   });
 
   it("listHidden: NAV_KEYS 中 prefs.hidden 标记的项 (按 NAV_KEYS 默认顺序)", () => {
@@ -220,16 +220,16 @@ describe("sidenav-prefs: reorderItems", () => {
   beforeEach(() => localStorage.clear());
 
   it("reorderItems: from → to 'before'", () => {
-    // v3.5 默认顺序 [news, github, versions].
+    // 默认顺序 [news, github, versions, codex-accounts].
     const p0 = resetPrefs();
     const p1 = reorderItems(p0, "news", "github", "before");
-    expect(p1.order).toEqual(["news", "github", "versions"]);
+    expect(p1.order).toEqual(["news", "github", "versions", "codex-accounts"]);
   });
 
   it("reorderItems: from → to 'after'", () => {
     const p0 = resetPrefs();
     const p1 = reorderItems(p0, "news", "github", "after");
-    expect(p1.order).toEqual(["github", "news", "versions"]);
+    expect(p1.order).toEqual(["github", "news", "versions", "codex-accounts"]);
   });
 
   it("reorderItems: from === to → noop (同一 ref)", () => {
@@ -263,8 +263,8 @@ describe("sidenav-prefs: reorderItems", () => {
     expect(p0.order).toEqual(before);
   });
 
-  it("DEFAULTS_FOR_TESTS: 3 个 nav key (v3.5 移除后剩 news/github/versions)", () => {
-    expect(DEFAULTS_FOR_TESTS.order).toHaveLength(3);
+  it("DEFAULTS_FOR_TESTS: 4 个 nav key (news/github/versions + Codex 账号)", () => {
+    expect(DEFAULTS_FOR_TESTS.order).toHaveLength(4);
     expect(DEFAULTS_FOR_TESTS.hidden).toEqual([]);
   });
 });

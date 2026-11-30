@@ -171,10 +171,11 @@ describe("Dashboard — Tiles 按 section 分组", () => {
     expect(labels).toEqual(["资讯", "系统"]);
   });
 
-  it("tiles 数 = NAV_REGISTRY 数 (3 个非 home module, v3.5 移除后剩 news/github/versions)", () => {
+  it("展示四个模块磁贴，包括 Codex 账号", () => {
     const { container } = render(<Dashboard />);
     const tiles = container.querySelectorAll(".dashboard-tile");
-    expect(tiles.length).toBe(3);
+    expect(tiles.length).toBe(4);
+    expect(container.textContent).toContain("Codex 账号");
   });
 });
 

@@ -14,6 +14,8 @@ const LOADERS = {
   news: () => import('../news/NewsLayout.tsx').then((m) => m.NewsLayout),
   github: () =>
     import('../github/GithubLayout.tsx').then((m) => m.GithubLayout),
+  'codex-accounts': () =>
+    import('./CodexAccountsPage.tsx').then((m) => m.CodexAccountsPage),
 };
 
 export function LazyNavPanel({

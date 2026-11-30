@@ -41,6 +41,7 @@ import type {
   DiagnosticsApiContract,
   ErrorAppendedPayload,
   ConfigPortabilityApiContract,
+  CodexAccountsApiContract,
   CoreEventsApiContract,
   FinanceApiContract,
   IthomeApiContract,
@@ -243,6 +244,8 @@ export const api = {
     invokeChannel("token-budget:set", payload),
   configExport: (pulseVersion: string = "") =>
     invokeChannel("config:export", pulseVersion),
+  codexAccounts: (action: IpcChannelMap["codex-accounts:manage"]["args"][0]) =>
+    invokeChannel("codex-accounts:manage", action),
   configImportLoad: () => invokeChannel("config:import-load"),
   configImportApply: (
     payload: IpcChannelMap["config:import-apply"]["args"][0],
@@ -547,6 +550,7 @@ export const api = {
   CoreEventsApiContract &
   ConfigStateApiContract &
   ConfigPortabilityApiContract &
+  CodexAccountsApiContract &
   DiagnosticsApiContract &
   FinanceApiContract &
   IthomeApiContract &

@@ -24,6 +24,7 @@ export type NavKey =
   | 'home'
   | 'news'
   | 'versions'
+  | 'codex-accounts'
   | 'github';
 
 export type NavSectionId = 'news' | 'system';
@@ -39,6 +40,7 @@ export interface NavRegistryEntry {
     | 'news'
     | 'refresh'
     | 'layers'
+    | 'users'
     | 'star';
   /** 归属分组 */
   section: NavSectionId;
@@ -92,6 +94,15 @@ export const NAV_REGISTRY: NavRegistryEntry[] = [
     section: 'system',
     subtitle: 'App 版本监控',
     prefsSegment: 'updates',
+  },
+  {
+    key: 'codex-accounts',
+    label: 'Codex 账号',
+    tooltip: '管理本机 Codex 登录凭证',
+    accent: 'teal',
+    icon: 'users',
+    section: 'system',
+    subtitle: '导入、导出与切换账号',
   },
 ];
 

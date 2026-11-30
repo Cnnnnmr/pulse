@@ -87,7 +87,7 @@ export function NavDrawer({ section, onEnter, onLeave }: NavDrawerProps) {
 
   // 本 section 下的可见项 (保持全局相对顺序).
   const sectionItems = section === "system"
-    ? SYSTEM_VIEW_ITEMS
+    ? [...SYSTEM_VIEW_ITEMS, ...NAV_REGISTRY.filter((item) => item.section === "system" && item.key !== "versions")]
     : visibleKeys
       .filter((key) => NAV_REGISTRY_BY_KEY[key]?.section === section)
       .map((key) => NAV_ITEMS.find((it) => it.key === key))
@@ -158,7 +158,7 @@ export function NavDrawer({ section, onEnter, onLeave }: NavDrawerProps) {
         ) : (
           <ul class="nav-drawer-list">
             {sectionItems.map((item) => {
-              const isActive = section === "system"
+              const isActive = section === "system" && SYSTEM_VIEW_KEYS.has(item.key)
                 ? current === "versions" && route === item.key
                 : current === item.key;
               const badge = getBadge(item.key, navCtx) || 0;

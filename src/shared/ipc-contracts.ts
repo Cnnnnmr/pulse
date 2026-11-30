@@ -1465,6 +1465,44 @@ export type ConfigImportApplyResponse =
   | ConfigImportApplySuccess
   | ConfigImportApplyFailure;
 
+export interface CodexQuotaWindow {
+  kind?: "individual";
+  limitAmount?: string;
+  usedAmount?: string;
+  durationMins: number | null;
+  remainingPercent: number | null;
+  resetsAt: number | null;
+}
+
+export interface CodexAccountQuota {
+  checkedAt: number;
+  windows: CodexQuotaWindow[];
+}
+
+export interface CodexAccount {
+  name: string;
+  email: string | null;
+  plan: string | null;
+  refreshedAt: number | null;
+  expiresAt: number | null;
+  subscriptionUntil: number | null;
+  active: boolean;
+  quota?: CodexAccountQuota;
+}
+
+export type CodexAccountAction =
+  | { kind: "list" | "import" | "refresh-quota" }
+  | { kind: "export"; name?: string }
+  | { kind: "switch" | "delete"; name: string };
+
+export type CodexAccountResult =
+  | { ok: true; accounts: CodexAccount[]; current: CodexAccount | null; message?: string }
+  | { ok: false; error: string };
+
+export interface CodexAccountsApiContract {
+  codexAccounts(action: CodexAccountAction): Promise<CodexAccountResult>;
+}
+
 export interface ConfigPortabilityApiContract {
   configExport(pulseVersion?: string): Promise<ConfigExportResponse | null>;
   configImportLoad(): Promise<ConfigImportLoadResponse | null>;
@@ -2161,6 +2199,7 @@ export interface IpcChannelMap {
   "tray:get-prefs": { args: []; result: TrayPrefsResponse };
   "tray:save-prefs": { args: [prefs: TrayPrefsContract]; result: TrayPrefsResponse };
   "config:export": { args: [pulseVersion?: string]; result: ConfigExportResponse | null };
+  "codex-accounts:manage": { args: [action: CodexAccountAction]; result: CodexAccountResult };
   "config:import-load": { args: []; result: ConfigImportLoadResponse | null };
   "config:import-apply": { args: [payload: ConfigImportApplyPayload]; result: ConfigImportApplyResponse };
   "error:fetch-entries": { args: [opts: ErrorQueryOptions]; result: ErrorEntriesResponse };
