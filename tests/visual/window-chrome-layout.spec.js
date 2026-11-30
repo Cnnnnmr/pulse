@@ -72,8 +72,8 @@ test("macOS chrome bridges into the horizontal navigation toolbar", async ({ pag
   expect(metrics.railBackground).not.toBe("rgba(0, 0, 0, 0)");
   expect(metrics.railBorderRight).toBe("0px");
   expect(metrics.railSurfaceDisplay).toBe("none");
+  // v3.5 起图标栏只剩 news/system 两个分组, 横向排序只断言这一对
   expect(metrics.sectionLefts[1]).toBeGreaterThan(metrics.sectionLefts[0]);
-  expect(metrics.sectionLefts[2]).toBeGreaterThan(metrics.sectionLefts[1]);
   expect(metrics.hasVersionsSubtabs).toBe(false);
 
   await page.locator(".icon-rail-section").first().hover({ force: true });
