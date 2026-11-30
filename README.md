@@ -31,7 +31,7 @@ Pulse 常驻系统托盘，把分散在不同应用和网站里的日常信息�
 
 ## 下载与安装
 
-从 [GitHub Releases](https://github.com/Cnnnnnn/pulse/releases/latest) 下载最新安装包。
+从 [GitHub Releases](https://github.com/Cnnnnmr/pulse/releases/latest) 下载最新安装包。
 
 ### macOS
 
