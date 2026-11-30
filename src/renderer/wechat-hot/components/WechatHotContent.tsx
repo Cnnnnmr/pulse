@@ -19,6 +19,7 @@ import {
   markWechatHotRead,
 } from "../store.ts";
 import { WechatHotList } from "./WechatHotList.tsx";
+import "../wechat-hot.css";
 
 function titleMatches(item: any, q: any) {
   return typeof item?.title === "string" && item.title.toLowerCase().includes(q);

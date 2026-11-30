@@ -8,7 +8,9 @@
 - **助手新工具 `query_ithome_digest`**：「今天科技圈有什么重点/IT 日报」直接读当天 AI 日报（走 day-digest 同一份 contentHash 缓存，缺日期自动生成；策略 allow + main 执行域）
 - **助手新工具 `read_ithome_aloud`**：「把这篇读给我听」→ 跳新闻页选中文章 + TTS 自动开播（renderer 执行域；ttsAutoplayRequest 信号由 NewsReader 正文就绪后消费）
 - **fast 路由降噪**：`TOOL_INTENT_RE` 移除已下线模块死关键词（电影/演出/榜单等 8 个）——无工具可用的提问不再白走 FC 全链路；「今日汇总」新增为意图词
-- **验证基线**：typecheck 5 tsconfig 0 errors；lint 0/0；vitest 389 文件 3382 pass / 4 skip / 0 fail
+- **安装包瘦身**：移除未引用的 `@msgpack/msgpack` / `react-virtuoso`，渲染依赖归入 devDependencies；electron-builder 仅保留 en/zh_CN/zh_TW 语言包并排除 sourcemap。arm64 DMG 124.8MB → 111.9MB，app.asar 9.4MB → 4.2MB；同时清理 5.3k 行死 CSS
+- **启动与首屏轻量化**：助手/Digest/Watchlist/Reminders/Recent 五个浮层改为首次打开才加载；助手 FAB 与抽屉 CSS 拆开；worker pool 改为首次检测才创建；新闻与微博样式移入对应 lazy chunk。首屏 eager JS+CSS 503KB → 426KB，`renderer-dist/index.js` 367KB → 167KB，`styles.css` 219KB → 199KB
+- **验证基线**：typecheck 5 tsconfig 0 errors；lint 0/0；vitest 390 文件 3384 pass / 4 skip / 0 fail
 
 ---
 

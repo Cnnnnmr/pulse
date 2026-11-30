@@ -9,7 +9,7 @@ import {
 } from "./assistant-store.ts";
 import { chatFabBadge, chatFabHint } from "./assistant-proactive.ts";
 import { IconSparkles } from "../components/icons.tsx";
-import "./global-chat.css";
+import "./global-chat-fab.css";
 
 export function GlobalChatFab() {
   const open = globalChatOpen.value;

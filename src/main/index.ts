@@ -100,6 +100,47 @@ function errMsg(err: unknown): string {
 
 let isQuitting = false;
 let pool: any = null;
+
+type WorkerPoolFacade = {
+  enqueue: (_task: any) => Promise<any>;
+  cancelJob: (_jobId: string) => any;
+  stop: () => void;
+};
+
+function ensurePool(): any {
+  if (pool) return pool;
+  try {
+    initWorkerPool();
+    return pool;
+  } catch (err) {
+    mainLog.error(`worker pool init failed: ${errMsg(err)}`);
+    throw err;
+  }
+}
+
+const poolFacade: WorkerPoolFacade = {
+  enqueue(task: any) {
+    try {
+      return ensurePool().enqueue(task);
+    } catch (err) {
+      return Promise.reject(err);
+    }
+  },
+  cancelJob(jobId: string) {
+    if (!pool || typeof pool.cancelJob !== "function") {
+      return { jobId, queued: 0, running: 0 };
+    }
+    return pool.cancelJob(jobId);
+  },
+  stop() {
+    if (!pool) return;
+    try {
+      pool.stop();
+    } catch {
+      /* noop */
+    }
+  },
+};
 let trayMgr: any = null;
 let winMgr: any = null;
 let runtimeConfigRef: { current: any } = { current: null };
@@ -257,10 +298,8 @@ function acquireSingleInstanceLock() {
 
 /**
  * Bootstrap 子阶段: 启动 worker pool + onProgress/onLog 钩子.
- * @returns {{ ms: number }}
  */
 function initWorkerPool() {
-  const tPool = Date.now();
   const workerScript = path.join(
     __dirname,
     "..",
@@ -268,7 +307,7 @@ function initWorkerPool() {
     "detect-worker.js",
   );
   const poolSize = computePoolSize();
-  pool = new WorkerPool({
+  const nextPool = new WorkerPool({
     size: poolSize,
     workerScript,
     workerOpts: { workerData: { arch: ARCH, platform: process.platform } },
@@ -285,9 +324,18 @@ function initWorkerPool() {
       detectLog._write(level || "INFO", "", m);
     },
   });
-  pool.start();
-  mainLog.info(`worker pool started: size=${pool.size}`);
-  return { ms: Date.now() - tPool };
+  try {
+    nextPool.start();
+  } catch (err) {
+    try {
+      nextPool.stop();
+    } catch {
+      /* noop */
+    }
+    throw err;
+  }
+  pool = nextPool;
+  mainLog.info(`worker pool started: size=${nextPool.size}`);
 }
 
 /**
@@ -421,7 +469,7 @@ function registerAllIpc(selfUpdateHandle: any) {
 
   registerIpcHandlers({
     getConfig: () => runtimeConfigRef.current,
-    pool,
+    pool: poolFacade,
     getWindow,
     getCachedState: () => stateStore.load(),
     onCheckComplete: (results: any, staleNames: any) => {
@@ -560,7 +608,7 @@ function startSchedulers() {
   wireRecentActivityListener({ recentActivity, sendToRenderer });
   startAutoCheckTimer({
     runtimeConfigRef,
-    pool,
+    pool: poolFacade,
     getWindow,
     trayMgr,
     stateStore,
@@ -647,9 +695,7 @@ async function bootstrap() {
     /* noop */
   }
 
-  // 4) worker pool
-  const poolOut = initWorkerPool();
-  timings.pool = poolOut.ms;
+  // 4) worker pool: lazy — 首次 enqueue 时由 poolFacade 初始化
 
   // 5) window
   const windowOut = createMainWindow(runtimeConfig);
@@ -756,13 +802,7 @@ if (app && typeof app.whenReady === "function") {
 
   app.on("before-quit", () => {
     isQuitting = true;
-    if (pool) {
-      try {
-        pool.stop();
-      } catch {
-        /* noop */
-      }
-    }
+    poolFacade.stop();
     if (trayMgr) {
       try {
         trayMgr.dispose();

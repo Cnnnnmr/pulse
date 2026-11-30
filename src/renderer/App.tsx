@@ -19,18 +19,31 @@ import { api } from './api.ts';
 import { BulkUpgradeModal } from './components/BulkUpgradeModal.tsx';
 import { Toast } from './components/Toast.tsx';
 import { StateRecoveredBanner } from './components/StateRecoveredBanner.tsx';
-import { DigestDrawer } from './digest/DigestDrawer.tsx';
-import { WatchlistModal } from './components/WatchlistModal.tsx';
 import { ReleaseNotesWizard } from './components/ReleaseNotesWizard.tsx';
 import { ConfirmDialog } from './components/ConfirmDialog.tsx';
 import { AppShell } from './components/AppShell.tsx';
-import { RemindersModal } from './reminders/RemindersModal.tsx';
-import { RecentActivityModal } from './recent/RecentActivityModal.tsx';
 import { TrayMenuConfigModal } from './components/TrayMenuConfigModal.tsx';
 import { GlobalChatFab } from './assistant/GlobalChatFab.tsx';
-import { GlobalChatDrawer } from './assistant/GlobalChatDrawer.tsx';
+import { LazyMount } from './components/LazyMount.tsx';
+import { globalChatOpen } from './assistant/assistant-store.ts';
+import { digestDrawerOpen } from './digest/digest-store.ts';
+import { watchlistModalOpen } from './watchlist/watchlist-store.ts';
+import { remindersOpen } from './reminders/remindersStore.ts';
+import { recentOpen } from './recent/recentStore.ts';
 
 const isWin = (typeof window !== 'undefined' && window.platformInfo && window.platformInfo.platform) === 'win32';
+
+// 稳定 loader: 模块顶层常量, 避免每次 render 新建函数导致 LazyMount effect 重跑
+const loadGlobalChatDrawer = () =>
+  import('./assistant/GlobalChatDrawer.tsx').then((m) => m.GlobalChatDrawer);
+const loadDigestDrawer = () =>
+  import('./digest/DigestDrawer.tsx').then((m) => m.DigestDrawer);
+const loadWatchlistModal = () =>
+  import('./components/WatchlistModal.tsx').then((m) => m.WatchlistModal);
+const loadRemindersModal = () =>
+  import('./reminders/RemindersModal.tsx').then((m) => m.RemindersModal);
+const loadRecentActivityModal = () =>
+  import('./recent/RecentActivityModal.tsx').then((m) => m.RecentActivityModal);
 
 export function App() {
   const session = checkSession.value;
@@ -88,16 +101,16 @@ export function App() {
       </footer>
       <BulkUpgradeModal />
       {/* P15: AI 配置统一在 SettingsPage 'ai-config' tab, 不再用 Modal 弹窗 */}
-      <RemindersModal />
-      <RecentActivityModal />
+      <LazyMount signal={remindersOpen} load={loadRemindersModal} />
+      <LazyMount signal={recentOpen} load={loadRecentActivityModal} />
       <TrayMenuConfigModal />
       <ConfirmDialog />
       <Toast />
       <StateRecoveredBanner />
-      <DigestDrawer />
+      <LazyMount signal={digestDrawerOpen} load={loadDigestDrawer} />
       <GlobalChatFab />
-      <GlobalChatDrawer />
-      <WatchlistModal />
+      <LazyMount signal={globalChatOpen} load={loadGlobalChatDrawer} />
+      <LazyMount signal={watchlistModalOpen} load={loadWatchlistModal} />
       <ReleaseNotesWizard />
     </div>
   );
