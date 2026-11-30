@@ -85,8 +85,10 @@ jobs:
 
       # ESLint: error 清零 (2026-09-20) → warning 也清零 (2026-11-20, v3.4 收尾 328→0)。
       # max-warnings=0 双向守门: error 与 warning 回归都直接阻断 CI。
+      # 注意: pnpm 会把脚本名后的 `--` 原样传给脚本 (npm 会吞掉), 写成
+      # `-- --max-warnings=0` 会让 eslint 把它当成文件名而报错, 所以这里不加 `--`。
       - name: Lint JS
-        run: pnpm run lint -- --max-warnings=0
+        run: pnpm run lint --max-warnings=0
 
       - name: Build renderer bundle
         run: npm run build:renderer
