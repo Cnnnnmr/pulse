@@ -229,6 +229,7 @@
           "url": "https://zcode.z.ai/en/changelog",
           "section_pattern": "<div class=\"flex flex-col gap-6 border-b border-neutral-800 pb-16\">",
           "version_pattern": "<span class=\"w-fit rounded-full[^\"]*font-mono[^\"]*\">([0-9.]+)</span>",
+      "timeout": 8000,
           "enrich_only": true
         },
         {
@@ -402,13 +403,8 @@
       "win_bundle": "magpie",
       "detectors": [
         {
-          "type": "electron_yml",
-          "url": "https://antigravity-hub-auto-updater-974169037036.us-central1.run.app/manifest/latest-arm64-mac.yml",
-          "platform": "darwin"
-        },
-        {
-          "type": "electron_yml",
-          "url": "https://antigravity-hub-auto-updater-974169037036.us-central1.run.app/manifest/latest-x64-mac.yml",
+          "type": "github_release",
+          "url": "https://api.github.com/repos/yetone/magpie/releases/latest",
           "platform": "darwin"
         }
       ]
@@ -417,13 +413,40 @@
       "name": "DeepSeek Harness",
       "bundle": "DeepSeek Harness.app",
       "win_bundle": "DeepSeek Harness",
-      "detectors": []
+      "detectors": [
+        {
+          "type": "electron_yml",
+          "url": "https://download.deepseek.com/dsh-desk/feeds/mac-{arch}/nightly-mac.yml",
+          "platform": "darwin"
+        },
+        {
+          "type": "electron_yml",
+          "url": "https://download.deepseek.com/dsh-desk/feeds/win-x64/nightly.yml",
+          "platform": "win32"
+        }
+      ]
     },
     {
       "name": "Agent2API",
       "bundle": "Agent2API.app",
       "win_bundle": "Agent2API",
-      "detectors": []
+      "detectors": [
+        {
+          "type": "github_release",
+          "url": "https://api.github.com/repos/Agent2Builder/agent2api-releases/releases/latest"
+        }
+      ]
+    },
+    {
+      "name": "T3 Code",
+      "bundle": "T3 Code (Beta).app",
+      "win_bundle": "T3 Code",
+      "detectors": [
+        {
+          "type": "github_release",
+          "url": "https://api.github.com/repos/pingdotgg/t3code/releases/latest"
+        }
+      ]
     }
   ]
 }

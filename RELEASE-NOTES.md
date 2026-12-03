@@ -37,7 +37,7 @@
 - **CLI 包监控下线 (v3.2 功能退役)**：npm/pip/brew 全局包版本监控的页面、IPC (`cli-packages:*`)、数据层整体移除；导航「系统」组剩「应用列表 / 诊断 / 设置」3 项；state.json 的 `cli_packages` 进 `RETIRED_KEYS`
 - **应用列表 +4**：Grok Bot / magpie / DeepSeek Harness / Agent2API
   - Grok Bot：`cursor_redirect` 检测器（Anysphere 同款更新 API，实测 302 → Grok_Bot_1.2.3.dmg）
-  - magpie：双架构 `electron_yml`（arm64/x64 feed 均实测 200）
+  - magpie：`github_release`（官方 GitHub Releases latest，避免误用 Antigravity 的 CDN feed）
   - DeepSeek Harness / Agent2API：暂无公开更新源，以 `detectors: []` local-only 模式入列（仅显示本地版本）；`sanitizeConfig` 放行空-detector app，检测链自然回落 unknown
   - 完整性守门新增豁免清单：`APPS_WITHOUT_FEED`（无源豁免）与 `MAC_ONLY_APPS`（win32 gap 豁免）
 - **验证基线**：typecheck 0 errors；lint 0/0；vitest 387 文件 3362 pass / 4 skip / 0 fail
