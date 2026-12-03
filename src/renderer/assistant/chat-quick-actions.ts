@@ -23,8 +23,7 @@ const NAV_PRIORITY: Record<string, string[]> = {
   home: ["digest", "updates"],
   news: ["digest", "search", "updates"],
   github: ["updates", "search", "digest"],
-  "ai-leaderboard": ["search", "digest", "updates"],
-  "ai-usage": ["digest", "updates", "search"],
+  "codex-accounts": ["updates", "digest", "search"],
 };
 
 export function getQuickActionsForNav(

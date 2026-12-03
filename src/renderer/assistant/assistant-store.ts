@@ -85,6 +85,7 @@ export const chatStreaming = signal(false);
 export const chatStatus = signal<string | null>(null);
 export const chatError = signal<string | null>(null);
 export const chatRetryText = signal<string | null>(null);
+export const chatErrorNeedsSettings = signal(false);
 export const chatBudgetHint = signal<string | null>(null);
 /** #10 熔断状态提示 (provider 熔断 open/half-open 时非空) */
 export const chatBreakerNote = signal<string | null>(null);
@@ -515,6 +516,7 @@ export function truncateChatFromUserMessage(index: number): string | null {
   if (!text) return null;
   chatMessages.value = msgs.slice(0, index);
   chatError.value = null;
+  chatErrorNeedsSettings.value = false;
   persistActiveThread();
   return text;
 }
@@ -552,6 +554,7 @@ export function deleteMessageAt(index: number) {
   if (index < 0 || index >= msgs.length) return;
   chatMessages.value = msgs.filter((_, i) => i !== index);
   chatError.value = null;
+  chatErrorNeedsSettings.value = false;
   persistActiveThread();
 }
 
@@ -676,6 +679,7 @@ export function duplicateChatThread(sourceId?: string) {
   chatProactiveHint.value = buildProactiveHint();
   chatError.value = null;
   chatRetryText.value = null;
+  chatErrorNeedsSettings.value = false;
   chatSessionsOpen.value = false;
   saveThreads(chatThreads.value, t.id);
 }
@@ -762,6 +766,7 @@ export function clearChatHistory() {
   chatMessages.value = [];
   chatError.value = null;
   chatRetryText.value = null;
+  chatErrorNeedsSettings.value = false;
   persistActiveThread();
 }
 
@@ -837,6 +842,7 @@ export async function retryLastMessage() {
   const text = chatRetryText.value;
   if (!text || chatLoading.value) return;
   chatError.value = null;
+  chatErrorNeedsSettings.value = false;
   await sendChatMessage(text, { skipUserAppend: true });
 }
 
@@ -858,6 +864,7 @@ export async function regenerateLastResponse() {
   chatMessages.value = chatMessages.value.slice(0, idx + 1);
   chatError.value = null;
   chatRetryText.value = userText;
+  chatErrorNeedsSettings.value = false;
   persistActiveThread();
   await sendChatMessage(userText, { skipUserAppend: true });
 }
@@ -952,6 +959,7 @@ export async function sendChatMessage(
   chatStatus.value = "思考中…";
   chatError.value = null;
   chatRetryText.value = trimmed;
+  chatErrorNeedsSettings.value = false;
 
   const assistantIndex = nextHistory.length;
   const assistantTs = Date.now();
@@ -1066,6 +1074,12 @@ export async function sendChatMessage(
         return;
       }
       chatError.value = reasonToMessage(reason);
+      chatErrorNeedsSettings.value = [
+        "api_key_missing",
+        "config_missing",
+        "unsupported_provider",
+        "model_missing",
+      ].includes(reason);
       chatMessages.value = nextHistory;
       persistActiveThread();
       return;
@@ -1092,6 +1106,7 @@ export async function sendChatMessage(
     ]);
     persistActiveThread();
     chatRetryText.value = null;
+    chatErrorNeedsSettings.value = false;
     void refreshChatBudgetHint();
     void refreshAiRuntimeStatus();
 

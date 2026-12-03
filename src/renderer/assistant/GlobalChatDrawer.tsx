@@ -17,6 +17,7 @@ import {
   chatStatus,
   chatError,
   chatRetryText,
+  chatErrorNeedsSettings,
   chatBudgetHint,
   chatBreakerNote,
   chatUiTraceSummary,
@@ -66,6 +67,11 @@ import { ChatToolCards } from "./ChatToolCards.tsx";
 import { CollapsibleMessageContent } from "./CollapsibleMessageContent.tsx";
 import "./global-chat.css";
 import { ChatSystemMessage } from "./ChatSystemMessage.tsx";
+
+const IS_DEV =
+  typeof process !== "undefined" &&
+  process.env &&
+  process.env.NODE_ENV !== "production";
 import { listAssistantModelPresets, isModelLikelyForProvider, resolveAssistantProviderId, formatThreadModelLabel } from "./assistant-model-presets.ts";
 import { ChatMessageActions } from "./ChatMessageActions.tsx";
 import { ChatSessionsPanel } from "./ChatSessionsPanel.tsx";
@@ -153,6 +159,7 @@ export function GlobalChatDrawer() {
   const status = chatStatus.value;
   const error = chatError.value;
   const retryText = chatRetryText.value;
+  const errorNeedsSettings = chatErrorNeedsSettings.value;
   const budgetHint = chatBudgetHint.value;
   const breakerNote = chatBreakerNote.value;
   const uiTraceSummary = chatUiTraceSummary.value;
@@ -205,7 +212,11 @@ export function GlobalChatDrawer() {
   const [activeMatchPos, setActiveMatchPos] = useState(0);
   const [roleFilter, setRoleFilter] = useState<MessageRoleFilter>("all");
   const [messageToolsOpen, setMessageToolsOpen] = useState(false);
-  const [surface, setSurface] = useState<"queue" | "chat">("queue");
+  const [surface, setSurface] = useState<"queue" | "chat">(
+    getAssistantQueueGroups().some((group) => group.items.length > 0)
+      ? "queue"
+      : "chat",
+  );
 
   const roleFilterCount = countMessagesForRoleFilter(messages, roleFilter);
 
@@ -763,7 +774,7 @@ export function GlobalChatDrawer() {
                 >
                   插入上下文
                 </button>
-                {uiTraceSummary && (
+                {IS_DEV && uiTraceSummary && (
                   <span
                     class="global-chat-ui-trace-actions"
                     title={uiTraceTitle}
@@ -1142,6 +1153,18 @@ export function GlobalChatDrawer() {
       {error && (
         <div class="global-chat-error" role="alert">
           <span>{error}</span>
+          {errorNeedsSettings && (
+            <button
+              type="button"
+              class="global-chat-error__retry"
+              onClick={() => {
+                setActiveNav("versions");
+                navigateTo("settings", "ai");
+              }}
+            >
+              去设置
+            </button>
+          )}
           {retryText && (
             <button
               type="button"

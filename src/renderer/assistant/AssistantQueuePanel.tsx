@@ -139,7 +139,7 @@ export function AssistantQueuePanel() {
         <div class="assistant-queue-panel__empty">
           <IconCheck size={24} />
           <strong>所有提醒都处理好了</strong>
-          <span>新的应用、票价和 release 会出现在这里</span>
+          <span>新的应用更新和 release 会出现在这里</span>
         </div>
       ) : (
         <div class="assistant-queue-panel__split">
