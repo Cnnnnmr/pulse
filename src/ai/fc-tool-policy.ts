@@ -48,7 +48,9 @@ function resolveAllowedToolNames(
     for (const n of ASSISTANT_UI_TOOLS) {
       if (!pageAllowed || pageAllowed.has(n)) uiNames.add(n);
     }
-    return uiNames;
+    // 当前页面没有可用 UI 工具时不能发 required + tools=[]，provider 会直接拒绝。
+    if (uiNames.size > 0) return uiNames;
+    return new Set<string>(ASSISTANT_GLOBAL_CORE_TOOLS);
   }
 
   // 未知页面只发核心工具，不再全量发送 — 省 token 且降幻觉

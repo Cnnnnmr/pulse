@@ -6,7 +6,7 @@
 import { chatCompletion, resolveSharedAiConfig } from "./shared-llm";
 import { chatCompletionStream } from "./chat-stream";
 import { chatWithTools } from "./chat-with-tools";
-import { normalizeMultimodalHistory } from "./multimodal";
+import { normalizeMultimodalHistory, providerSupportsImage } from "./multimodal";
 import { PROVIDER_ENDPOINTS } from "../ai-sessions/provider-cloud";
 import {
   buildAssistantSystemPrompt,
@@ -463,10 +463,13 @@ export async function runAssistantAgent(
   // P3-13 多模态: 最近 N 条带图 user 消息按 provider 协议转 content 数组,
   // 更早的图片轮次降为纯文本 (协议从 PROVIDER_ENDPOINTS 查; N 与单轮图数见 multimodal 默认值)
   const resolvedCfg = resolveSharedAiConfig();
-  const protocol = resolvedCfg.ok
-    ? ((PROVIDER_ENDPOINTS as Record<string, any>)[resolvedCfg.providerId as string]
-        ?.protocol as "openai" | "anthropic" | undefined) || null
-    : null;
+  const supportsImage =
+    resolvedCfg.ok && providerSupportsImage(resolvedCfg.providerId as string);
+  const protocol: "openai" | "anthropic" | null =
+    supportsImage && resolvedCfg.ok
+      ? ((PROVIDER_ENDPOINTS as Record<string, any>)[resolvedCfg.providerId as string]
+          ?.protocol as "openai" | "anthropic" | undefined) || null
+      : null;
   const normalized = normalizeMultimodalHistory(messages as any, protocol, {
     maxImageRounds: deps.maxImageRounds,
     maxImagesPerRound: deps.maxImagesPerRound,

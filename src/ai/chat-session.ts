@@ -12,6 +12,10 @@ type ChatSession = {
 let activeSession: ChatSession | null = null;
 
 export function beginChatSession() {
+  if (activeSession && !activeSession.aborted) {
+    activeSession.aborted = true;
+    activeSession.abortReq?.();
+  }
   const session: ChatSession = {
     id: Date.now(),
     aborted: false,

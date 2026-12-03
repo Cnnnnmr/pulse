@@ -36,3 +36,14 @@ describe("fc-tool-policy", () => {
     expect(resolveFcToolPolicy(ctx).forceUiTool).toBe(true);
   });
 });
+
+it("codex-accounts UI intent still sends usable core tools", () => {
+  const ctx = { userText: "打开 Codex 账号页" };
+  const policy = resolveFcToolPolicy(ctx, { activeNav: "codex-accounts" });
+  const req = buildOpenAiFcRequest([{ role: "user", content: "打开账号页" }], ctx, {
+    model: "test",
+    pageCtx: { activeNav: "codex-accounts" },
+  });
+  expect(req.tools.length).toBeGreaterThan(0);
+  expect(req.tools.map((t) => t.function.name)).toContain("pulse_open");
+});
