@@ -94,6 +94,7 @@ export class TaskSummaryEngine {
       : [];
     const now = typeof opts.now === 'number' ? opts.now : Date.now();
     const onTaskDone = typeof opts.onTaskDone === 'function' ? opts.onTaskDone : () => {};
+    const signal = opts.signal instanceof AbortSignal ? opts.signal : undefined;
     if (keys.length === 0) {
       return { ok: false, dateKey, results: [], failures: [{ taskKey: null, message: 'no_tasks_selected' }] };
     }
@@ -112,6 +113,12 @@ export class TaskSummaryEngine {
         onTaskDone({ taskKey, ok: false, error: 'task_not_found' });
         continue;
       }
+      if (signal?.aborted) {
+        const message = 'aborted';
+        failures.push({ taskKey, message });
+        onTaskDone({ taskKey, ok: false, error: message });
+        continue;
+      }
       const t0 = Date.now();
       try {
         const rawText = await this.summarizer.summarize([session], {
@@ -119,6 +126,7 @@ export class TaskSummaryEngine {
           locale,
           perSession: true,
           perSessionIndex: i,
+          signal,
         });
         const parsed = _parsePerSessionBlock(rawText, i);
         const fields = _extractSummaryFields(parsed.summary);

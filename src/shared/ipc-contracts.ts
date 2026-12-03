@@ -620,6 +620,8 @@ export interface AiChatSystemItem {
 export interface AiChatImageAttachment {
   /** data:image/png;base64,... (截图/图片原始 dataURL) */
   dataUrl: string;
+  /** 持久化后只保留占位标记，不保存图片数据。 */
+  expired?: boolean;
 }
 
 export interface AiChatMessage {
@@ -1482,6 +1484,7 @@ export interface CodexAccountQuota {
 export interface CodexAccount {
   name: string;
   email: string | null;
+  accountId: string | null;
   plan: string | null;
   refreshedAt: number | null;
   expiresAt: number | null;

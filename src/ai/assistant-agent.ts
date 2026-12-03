@@ -455,7 +455,11 @@ export async function runAssistantAgent(
   deps: AgentDeps = {},
 ): Promise<AgentResult> {
   // P3-14: 读用户长期记忆, 注入 system prompt 上下文
-  const memory = ctx?.memory ?? formatMemoryForPrompt();
+  const currentUserText = [...messages]
+    .reverse()
+    .find((m) => m?.role === "user" && typeof m.content === "string" && m.content.trim())
+    ?.content as string | undefined;
+  const memory = ctx?.memory ?? formatMemoryForPrompt(undefined, currentUserText);
   if (memory) {
     ctx = ctx ? { ...ctx, memory } : { memory };
   }

@@ -1054,14 +1054,20 @@ export function GlobalChatDrawer(props: { inline?: boolean }) {
                 </div>
                 {m.attachments && m.attachments.length > 0 && (
                   <div class="global-chat-msg__attachments">
-                    {m.attachments.map((img: any, k: number) => (
-                      <img
-                        key={k}
-                        src={img.dataUrl}
-                        alt="附加截图"
-                        class="global-chat-msg__image"
-                      />
-                    ))}
+                    {m.attachments.some((img: any) => img.expired) ? (
+                      <span class="global-chat-msg__attachment-expired">
+                        截图已过期，仅本次对话可见；请重新上传。
+                      </span>
+                    ) : (
+                      m.attachments.map((img: any, k: number) => (
+                        <img
+                          key={k}
+                          src={img.dataUrl}
+                          alt="附加截图"
+                          class="global-chat-msg__image"
+                        />
+                      ))
+                    )}
                   </div>
                 )}
                 {m.content ? (

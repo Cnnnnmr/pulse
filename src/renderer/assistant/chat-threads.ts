@@ -189,7 +189,7 @@ export function saveThreads(threads: ChatThread[], activeId: string | null) {
               ...t,
               messages: t.messages.map((m: any) =>
                 m.attachments?.length
-                  ? { ...m, attachments: undefined }
+                  ? { ...m, attachments: [{ dataUrl: "", expired: true }] }
                   : m,
               ),
             }

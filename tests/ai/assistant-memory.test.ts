@@ -6,6 +6,7 @@ import {
   clearMemory,
   formatMemoryForPrompt,
   MAX_MEMORY_ITEMS,
+  MAX_MEMORY_INJECT_CHARS,
 } from "../../src/ai/assistant-memory";
 
 // mock store (内存版)
@@ -106,9 +107,49 @@ describe("assistant-memory", () => {
     expect(out).toContain("记忆-" + (total - 1));
     expect(out).toContain("记忆-" + MAX_MEMORY_INJECT);
     expect(out).not.toContain("记忆-0\n");
-    expect(out).toContain(`另有 7 条更早记忆未展示`);
+    expect(out).toContain(`另有 7 条记忆未展示`);
     // 注入条数 = MAX_MEMORY_INJECT
     const injected = out.split("\n").filter((l) => l.startsWith("- 记忆-"));
     expect(injected).toHaveLength(MAX_MEMORY_INJECT);
+  });
+
+  it("formatMemoryForPrompt 有当前文本时按相关性优先", () => {
+    const store = makeStore([
+      { id: "old", text: "用户喜欢深色模式", createdAt: 3 },
+      { id: "new", text: "用户正在学习 TypeScript", createdAt: 2 },
+      { id: "top", text: "用户偏好自动驾驶", createdAt: 1 },
+    ]);
+    const out = formatMemoryForPrompt(store as any, "TypeScript 怎么写？");
+    const lines = out.split("\n").filter((line) => line.startsWith("- "));
+    expect(lines[0]).toContain("TypeScript");
+    expect(out).toContain("不要把");
+  });
+
+  it("formatMemoryForPrompt 无当前文本时退化为最近优先", () => {
+    const store = makeStore([
+      { id: "old", text: "记忆-old", createdAt: 1 },
+      { id: "new", text: "记忆-new", createdAt: 2 },
+    ]);
+    const out = formatMemoryForPrompt(store as any);
+    const lines = out.split("\n").filter((line) => line.startsWith("- "));
+    expect(lines[0]).toContain("记忆-new");
+  });
+
+  it("formatMemoryForPrompt 受总字符上限约束", () => {
+    const store = makeStore(
+      Array.from({ length: 20 }, (_, index) => ({
+        id: `m-${index}`,
+        text: "偏好-" + String(index).padStart(2, "0") + "-x".repeat(300),
+        createdAt: index + 1,
+      })),
+    );
+    const out = formatMemoryForPrompt(store as any, "偏好");
+    const lines = out
+      .split("\n")
+      .filter((line) => line.startsWith("- "))
+      .map((line) => line.slice(2));
+    expect(lines.reduce((sum, text) => sum + text.length, 0)).toBeLessThanOrEqual(
+      MAX_MEMORY_INJECT_CHARS,
+    );
   });
 });
