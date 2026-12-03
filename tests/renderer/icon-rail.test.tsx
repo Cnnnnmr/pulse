@@ -47,10 +47,18 @@ describe("IconRail — 渲染", () => {
     cleanup();
   });
 
-  it("4 个 .icon-rail-btn (1 Home + 2 section + 1 Settings, v3.5 删 usage/entertainment)", () => {
+  it("5 个 .icon-rail-btn (Home + AI 助手 + 2 section + Settings)", () => {
     const { container } = render(<IconRail />);
     const buttons = container.querySelectorAll("button.icon-rail-btn");
-    expect(buttons.length).toBe(4);
+    expect(buttons.length).toBe(5);
+  });
+
+  it("AI 助手按钮切换到 assistant nav", () => {
+    const { container } = render(<IconRail />);
+    const assistantBtn = container.querySelector('button[aria-label="AI 助手"]');
+    expect(assistantBtn).toBeTruthy();
+    fireEvent.click(assistantBtn!);
+    expect(mockSetActiveNav).toHaveBeenCalledWith("assistant");
   });
 
   it("2 个 section 按钮各带 data-section attr (news/system, v3.5)", () => {

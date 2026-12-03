@@ -99,14 +99,15 @@ describe("NavDrawer — section 过滤", () => {
     expect(items.length).toBe(2);
   });
 
-  it("section=system → 渲染四个独立页面入口", () => {
+  it("section=system → 渲染五个独立页面入口", () => {
     const { container } = render(<NavDrawer section="system" />);
     const items = container.querySelectorAll(".nav-drawer-item");
-    expect(items.length).toBe(4);
+    expect(items.length).toBe(5);
     expect(Array.from(items).map((item) => item.getAttribute("data-nav"))).toEqual([
       "library",
       "diagnostics",
       "settings",
+      "assistant",
       "codex-accounts",
     ]);
   });

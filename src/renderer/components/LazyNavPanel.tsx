@@ -8,6 +8,12 @@ import type { ComponentType } from 'preact';
 import { VersionsLayout } from './VersionsLayout.tsx';
 
 const LOADERS = {
+  assistant: () =>
+    import('../assistant/GlobalChatDrawer.tsx').then((m) => () => (
+      <div class="assistant-page">
+        <m.GlobalChatDrawer inline />
+      </div>
+    )),
   // P-N+: 'news' 单 nav 合并 IT 新闻 + 微博热搜, 容器做 sub-tab 切换.
   // 子 layout (ithome / wechat-hot) 仍走独立 chunk, 这里不再单独暴露.
   // (v3.4: invest/goofish/vault loader 已随三模块移除)

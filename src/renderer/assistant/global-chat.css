@@ -34,6 +34,17 @@
   overflow: hidden;
   -webkit-app-region: no-drag;
 }
+
+.assistant-page .global-chat-drawer {
+  position: static;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  border-left: none;
+  box-shadow: none;
+  z-index: auto;
+}
+
 .global-chat-drawer__header {
   flex-shrink: 0;
   flex-direction: column;

@@ -378,6 +378,7 @@ export function IconLoader({ size = 14 }) {
 const NAV_ICON: Record<string, IconComponent> = {
   ithome: IconNews,
   news: IconNews,
+  assistant: IconSparkles,
   'wechat-hot': IconFlame,
   versions: IconRefresh,
   library: IconList,

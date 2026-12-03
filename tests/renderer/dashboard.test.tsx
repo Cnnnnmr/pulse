@@ -171,10 +171,10 @@ describe("Dashboard — Tiles 按 section 分组", () => {
     expect(labels).toEqual(["资讯", "系统"]);
   });
 
-  it("展示四个模块磁贴，包括 Codex 账号", () => {
+  it("展示五个模块磁贴，包括 AI 助手与 Codex 账号", () => {
     const { container } = render(<Dashboard />);
     const tiles = container.querySelectorAll(".dashboard-tile");
-    expect(tiles.length).toBe(4);
+    expect(tiles.length).toBe(5);
     expect(container.textContent).toContain("Codex 账号");
   });
 });

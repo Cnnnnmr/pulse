@@ -27,7 +27,7 @@ import {
   type NavSectionId,
 } from "../../shared/nav-keys.ts";
 import { collectNavStatusCtx, sectionBadge } from "./nav-status.ts";
-import { IconHome, IconSettings, IconGlobe, IconLayers } from "./icons.tsx";
+import { IconHome, IconSettings, IconGlobe, IconLayers, IconSparkles } from "./icons.tsx";
 import { navigateTo } from "../store/route-store.ts";
 
 // section → 代表图标组件 (NAV_REGISTRY 无 section-icon 字段, 这里映射).
@@ -71,6 +71,19 @@ export function IconRail({ onHoverSection, onLeaveSection, openSection = null }:
       >
         <span class="icon-rail-glyph" aria-hidden="true">
           <IconHome size={20} />
+        </span>
+      </button>
+
+      <button
+        type="button"
+        class={`icon-rail-btn icon-rail-assistant${current === "assistant" ? " is-active" : ""}`}
+        onClick={() => setActiveNav("assistant")}
+        title="AI 助手"
+        aria-label="AI 助手"
+        aria-current={current === "assistant" ? "page" : undefined}
+      >
+        <span class="icon-rail-glyph" aria-hidden="true">
+          <IconSparkles size={20} />
         </span>
       </button>
 

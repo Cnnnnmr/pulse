@@ -148,7 +148,8 @@ function msgTime(ts?: number): string {
   return d.toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" });
 }
 
-export function GlobalChatDrawer() {
+export function GlobalChatDrawer(props: { inline?: boolean }) {
+  const inline = props.inline === true;
   const open = globalChatOpen.value;
   const messages = chatMessages.value;
   const threads = chatThreads.value;
@@ -586,16 +587,16 @@ export function GlobalChatDrawer() {
 
   return (
     <DrawerShell
-      open={open}
+      open={inline || open}
       onClose={closeGlobalChat}
       drawerClass={drawerClass}
       bodyClass="global-chat-drawer__body"
-      showOverlay
+      showOverlay={!inline}
       overlayClass="global-chat-overlay"
-      usePortal
+      usePortal={!inline}
       ariaLabel="AI 助手对话"
       header={(
-        <header class="drawer-header global-chat-drawer__header">
+        <header class={`drawer-header global-chat-drawer__header${inline ? " is-inline" : ""}`}>
           <span class="global-chat-drawer__assistant-mark" aria-hidden="true">
             <IconSparkles size={15} />
           </span>
@@ -699,14 +700,16 @@ export function GlobalChatDrawer() {
               </div>
             </div>
           </details>
-          <button
-            type="button"
-            class="drawer-icon-btn"
-            onClick={closeGlobalChat}
-            aria-label="关闭"
-          >
-            <IconX size={16} />
-          </button>
+          {!inline && (
+            <button
+              type="button"
+              class="drawer-icon-btn"
+              onClick={closeGlobalChat}
+              aria-label="关闭"
+            >
+              <IconX size={16} />
+            </button>
+          )}
         </header>
       )}
       footer={

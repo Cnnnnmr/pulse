@@ -22,6 +22,7 @@
 
 export type NavKey =
   | 'home'
+  | 'assistant'
   | 'news'
   | 'versions'
   | 'codex-accounts'
@@ -41,7 +42,8 @@ export interface NavRegistryEntry {
     | 'refresh'
     | 'layers'
     | 'users'
-    | 'star';
+    | 'star'
+    | 'sparkles';
   /** 归属分组 */
   section: NavSectionId;
   /** 首页磁贴标题 (短); 缺省用 label */
@@ -67,6 +69,15 @@ export const NAV_SECTIONS: NavSection[] = [
 // ─── 模块 registry (顺序 = 默认侧栏/磁贴顺序) ────────
 
 export const NAV_REGISTRY: NavRegistryEntry[] = [
+  {
+    key: 'assistant',
+    label: 'AI 助手',
+    tooltip: '应用内 AI 助手（保留右下角快捷入口）',
+    accent: 'purple',
+    icon: 'sparkles',
+    section: 'system',
+    subtitle: '问答、工具调用与待处理项',
+  },
   {
     key: 'news',
     label: '新闻',
