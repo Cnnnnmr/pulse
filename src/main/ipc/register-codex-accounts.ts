@@ -63,9 +63,11 @@ function readCredential(path: string, importing = false) {
     const email = identity.email ?? object(access["https://api.openai.com/profile"]).email ?? access.email;
     const plan = identityAuth.chatgpt_plan_type ?? accessAuth.chatgpt_plan_type;
     const expires = typeof access.exp === "number" ? access.exp * 1000 : NaN;
+    const accountId = accessAuth.chatgpt_account_id ?? tokens.account_id;
     const account: CodexAccount = {
       name: basename(path, ".json"),
       email: typeof email === "string" && /^[^\s@]+@[^\s@]+$/.test(email) ? email : null,
+      accountId: typeof accountId === "string" && accountId ? accountId : null,
       plan: typeof plan === "string" ? plan : null,
       refreshedAt: date(data.last_refresh),
       expiresAt: Number.isFinite(expires) && Math.abs(expires) <= 8.64e15 ? expires : null,
@@ -74,7 +76,6 @@ function readCredential(path: string, importing = false) {
     };
     const valid = !!account.email && [tokens.id_token, tokens.access_token, tokens.refresh_token]
       .every((token) => typeof token === "string" && token.length > 0);
-    const accountId = accessAuth.chatgpt_account_id ?? tokens.account_id;
     return { account, raw, path, valid, accountId, accessToken: tokens.access_token };
   } finally {
     closeSync(fd);
