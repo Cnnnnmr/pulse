@@ -30,6 +30,26 @@ describe("assistant-model-route", () => {
     ).toBe(false);
   });
 
+  it("does not fast-path IT digest or read-aloud requests", () => {
+    for (const content of [
+      "今天科技圈重点",
+      "今天科技圈有什么重点",
+      "今天新闻汇总",
+      "IT 日报",
+      "把这篇读给我听",
+      "朗读这篇新闻",
+    ]) {
+      expect(
+        shouldUseFastAssistantPath(
+          [{ role: "user", content }],
+          "glm-5.2",
+          "glm-5-turbo",
+        ),
+        content,
+      ).toBe(false);
+    }
+  });
+
   it("does not route greeting compounded with open intent", () => {
     expect(
       shouldUseFastAssistantPath(

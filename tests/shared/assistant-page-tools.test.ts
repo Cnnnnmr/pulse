@@ -3,8 +3,33 @@ import {
   extractFcPageContext,
   resolveAssistantPageKey,
   resolveToolNamesForPage,
+  type AssistantPageCtx,
 } from "../../src/shared/assistant-page-tools";
-import { resolveFcToolPolicy, buildOpenAiFcRequest } from "../../src/ai/fc-tool-policy";
+import {
+  resolveFcToolPolicy,
+  buildOpenAiFcRequest,
+  buildAnthropicFcRequest,
+} from "../../src/ai/fc-tool-policy";
+import { wantsUiTool } from "../../src/shared/pulse-infer-registry";
+
+const ITHOME_DIGEST_QUERY = "今天科技圈有什么重点";
+
+/** 非 UI 意图下，两个 provider 实际发给模型的工具名。 */
+function fcToolNames(pageCtx: AssistantPageCtx, userText = ITHOME_DIGEST_QUERY) {
+  expect(wantsUiTool({ userText })).toBe(false);
+  const uiCtx = { userText };
+  const opts = { model: "test", pageCtx };
+  const openAi = buildOpenAiFcRequest(
+    [{ role: "user", content: userText }],
+    uiCtx,
+    opts,
+  ).tools.map((tool) => tool.function.name);
+  const anthropic = (
+    buildAnthropicFcRequest([{ role: "user", content: userText }], uiCtx, opts)
+      .body.tools as Array<{ name: string }>
+  ).map((tool) => tool.name);
+  return [openAi, anthropic];
+}
 
 describe("assistant-page-tools", () => {
   it("resolveAssistantPageKey handles news sub tabs", () => {
@@ -75,5 +100,82 @@ describe("fc-tool-policy page filtering", () => {
     expect(names).toContain("pulse_open");
     expect(names).toContain("navigate");
     expect(names).not.toContain("query_movies");
+  });
+});
+
+describe("IT news tools reach the model", () => {
+  it.each([
+    ["news:ithome", { activeNav: "news", newsSubTab: "ithome" }],
+    ["news", { activeNav: "news" }],
+    ["news:finance", { activeNav: "news", newsSubTab: "finance" }],
+  ] as const)("offers digest and read-aloud on %s", (_label, pageCtx) => {
+    for (const names of fcToolNames(pageCtx)) {
+      expect(names).toContain("query_ithome_digest");
+      expect(names).toContain("read_ithome_aloud");
+      expect(names).toContain("summarize_ithome");
+    }
+  });
+
+  it("does not offer IT digest tools outside news article pages", () => {
+    for (const pageCtx of [
+      { activeNav: "news", newsSubTab: "wechat-hot" },
+      { activeNav: "github" },
+      { activeNav: "versions" },
+      { activeNav: "home" },
+    ]) {
+      for (const names of fcToolNames(pageCtx)) {
+        expect(names).not.toContain("query_ithome_digest");
+        expect(names).not.toContain("read_ithome_aloud");
+      }
+    }
+  });
+});
+
+describe("assistant page hub profile", () => {
+  const UPGRADE_CONFIRM_TOOLS = [
+    "upgrade_app",
+    "bulk_upgrade_all",
+    "trigger_check",
+  ] as const;
+
+  it("offers read tools across modules and keeps upgrade confirms on versions", () => {
+    const assistant = resolveToolNamesForPage({ activeNav: "assistant" });
+    const versions = resolveToolNamesForPage({ activeNav: "versions" });
+
+    for (const name of [
+      "pulse_open",
+      "query_digest",
+      "remember_fact",
+      "query_apps",
+      "query_github",
+      "open_search_result",
+      "query_ithome_digest",
+      "summarize_ithome",
+      "interpret_finance",
+      "read_ithome_aloud",
+      "open_ithome_article",
+      "open_finance_article",
+    ]) {
+      expect(assistant.has(name)).toBe(true);
+    }
+
+    for (const name of UPGRADE_CONFIRM_TOOLS) {
+      expect(assistant.has(name)).toBe(false);
+      expect(versions.has(name)).toBe(true);
+    }
+
+    for (const names of fcToolNames(
+      { activeNav: "assistant" },
+      "有哪些应用需要更新？今天科技圈有什么重点",
+    )) {
+      expect(names).toContain("query_apps");
+      expect(names).toContain("query_github");
+      expect(names).toContain("query_ithome_digest");
+      expect(names).toContain("summarize_ithome");
+      expect(names).toContain("read_ithome_aloud");
+      expect(names).not.toContain("upgrade_app");
+      expect(names).not.toContain("bulk_upgrade_all");
+      expect(names).not.toContain("trigger_check");
+    }
   });
 });

@@ -35,7 +35,12 @@ const isWin = (typeof window !== 'undefined' && window.platformInfo && window.pl
 
 // 稳定 loader: 模块顶层常量, 避免每次 render 新建函数导致 LazyMount effect 重跑
 const loadGlobalChatDrawer = () =>
-  import('./assistant/GlobalChatDrawer.tsx').then((m) => m.GlobalChatDrawer);
+  import('./assistant/GlobalChatDrawer.tsx').then((m) => {
+    function GlobalChatDrawerMount() {
+      return <m.GlobalChatDrawer />;
+    }
+    return GlobalChatDrawerMount;
+  });
 const loadDigestDrawer = () =>
   import('./digest/DigestDrawer.tsx').then((m) => m.DigestDrawer);
 const loadWatchlistModal = () =>
